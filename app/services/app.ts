@@ -1,0 +1,116 @@
+import { getImagePipeline } from '@nativescript-community/ui-image';
+import { type Readable, readable } from 'svelte/store';
+import { MusicHub } from '~/core/hub/MusicHub';
+import { artworkUrl } from '~/core/model/artwork';
+import type { Track } from '~/core/model/types';
+import { PlayerController, type PlayerState, type QueueContext } from '~/core/player/PlayerController';
+import { SqlLinkStore } from '~/core/db/LinkStore';
+import { TidalAuth } from '~/sources/tidal/auth';
+import { TidalClient } from '~/sources/tidal/client';
+import { TidalSource } from '~/sources/tidal/TidalSource';
+import { LocalSource } from '~/sources/local/LocalSource';
+import { YouTubeSource } from '~/sources/youtube/YouTubeSource';
+import { getDatabase } from './db/database';
+import { createDownloads } from './download';
+import { fileExists } from './local/LocalDevice';
+import { localStore } from './local/store';
+import { nativeHttp } from './http';
+import { getNowPlayingPublisher } from './player/NowPlayingPublisher';
+import { localCopyPorts } from './player/localCopies';
+import { StreamAudioEngine } from './player/StreamAudioEngine';
+import { playHistory } from './library/stores';
+import { randomBytes, tidalClientUniqueKey, tidalTokenStore } from './secrets';
+import { currentSettings } from './settings';
+
+export const tidalAuth = new TidalAuth(nativeHttp, tidalTokenStore, randomBytes, tidalClientUniqueKey(), Date.now, TIDAL_DEVICE_CLIENT_SECRET);
+
+export const hub = new MusicHub(
+    {
+        tidal: new TidalSource(new TidalClient(nativeHttp, tidalAuth)),
+        youtube: new YouTubeSource(nativeHttp, { mp4Only: __IOS__ }),
+        local: new LocalSource(localStore, { exists: fileExists })
+    },
+    currentSettings,
+    {
+        get: async (ref, target) => (await linkStore()).get(ref, target),
+        put: async (ref, target, counterpart) => (await linkStore()).put(ref, target, counterpart)
+    },
+    localCopyPorts
+);
+
+let links: Promise<SqlLinkStore> | undefined;
+function linkStore() {
+    links ??= getDatabase().then((port) => new SqlLinkStore(port));
+    return links;
+}
+
+export const player = new PlayerController(new StreamAudioEngine(), (track, options) => hub.resolve(track, undefined, options), {
+    onListened: (track, listenedMs) => void playHistory.record(track, listenedMs).catch((error) => console.error('play history', error)),
+    autoplay: (seed) => hub.radio(seed)
+});
+
+export const playerState: Readable<PlayerState> = readable(player.current, (set) => player.subscribe(set));
+
+export const downloads = createDownloads((ref, context) => hub.resolveRef(ref, context));
+
+export function playTracks(tracks: readonly Track[], index = 0, context?: QueueContext) {
+    return player.playQueue(tracks, index, context);
+}
+
+const publisher = getNowPlayingPublisher();
+publisher.setHandler({
+    play: () => void player.play(),
+    pause: () => void player.pause(),
+    toggle: () => void player.toggle(),
+    next: () => void player.next(),
+    previous: () => void player.previous(),
+    seek: (positionMs) => void player.seek(positionMs),
+    seekBy: (deltaMs) => void player.seek(player.current.positionMs + deltaMs),
+    stop: () => void player.stop(),
+    toggleShuffle: () => player.setShuffle(!player.queue.shuffle),
+    cycleRepeat: () => player.setRepeat(player.queue.repeat === 'off' ? 'all' : player.queue.repeat === 'all' ? 'one' : 'off')
+});
+
+const SOURCE_LABEL = { tidal: 'Tidal', youtube: 'YouTube Music', local: 'Library' } as const;
+const COPY_LABEL = { downloaded: 'Downloaded', library: 'On this device' } as const;
+const NOTIFICATION_COVER_SIZE = 640;
+
+let prefetchedArtwork: string | undefined;
+
+let lastPublished = '';
+
+player.subscribe((state) => {
+    const publishKey = [state.track?.refs[0]?.id, state.status, state.playing?.ref.id, state.canNext, state.canPrevious, state.shuffle, state.repeat].join('|');
+    const next = player.queue.peekNext()?.artwork;
+    const nextUrl = artworkUrl(next, NOTIFICATION_COVER_SIZE);
+    if (nextUrl && nextUrl !== prefetchedArtwork) {
+        prefetchedArtwork = nextUrl;
+        void getImagePipeline().prefetchToDiskCache(nextUrl).catch(() => undefined);
+    }
+    if (publishKey === lastPublished) {
+        return;
+    }
+    lastPublished = publishKey;
+    if (!state.track || state.status === 'idle') {
+        publisher.update(undefined);
+        return;
+    }
+    const playing = state.playing;
+    DEV_LOG && console.log('[player] now playing', state.track.title, state.status, playing ? `${playing.ref.source}${playing.ref.origin ? `/${playing.ref.origin}` : ''} copy=${playing.copy ?? 'none'} ${playing.stream.url.slice(0, 80)}` : '-');
+    const quality = playing?.stream.quality;
+    const detail = quality?.codec ? ` · ${quality.codec.toUpperCase()}` : quality?.tier ? ` · ${quality.tier}` : '';
+    publisher.update({
+        title: state.track.title,
+        artist: state.track.artists.map((artist) => artist.name).join(', '),
+        album: state.track.album?.title,
+        artworkUrl: artworkUrl(state.track.artwork, NOTIFICATION_COVER_SIZE),
+        sourceLabel: playing ? `${playing.copy ? COPY_LABEL[playing.copy] : SOURCE_LABEL[playing.ref.source]}${detail}` : undefined,
+        durationMs: state.durationMs,
+        positionMs: state.positionMs,
+        playing: state.status === 'playing',
+        canNext: state.canNext,
+        canPrevious: state.canPrevious,
+        shuffle: state.shuffle,
+        repeat: state.repeat
+    });
+});
