@@ -1,0 +1,163 @@
+<script lang="ts">
+    import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
+    import { showMenu } from '@nativescript-community/ui-menu';
+    import { goBack } from '@shared/utils/svelte/ui';
+    import { onMount } from 'svelte';
+    import type { DownloadItem } from '~/core/download/DownloadManager';
+    import { CODEC_FAMILY_LABEL, type StorageSlice, codecLabel, formatBytes, groupDownloads, percentText, storageBreakdown } from '~/core/download/view';
+    import { SOURCE_NAMES, optionOf } from '~/core/settings/audio';
+    import { downloads, playTracks } from '~/services/app';
+    import { downloadTidalTier, downloadYoutubeTier, downloadsPaused } from '~/services/download/downloadSettings';
+    import { freeStorageBytes } from '~/services/download/files';
+    import { windowInset } from '~/variables';
+    import AppScreen from './common/AppScreen.svelte';
+    import Artwork from './common/Artwork.svelte';
+    import EmptyState from './common/EmptyState.svelte';
+    import Icon from './common/Icon.svelte';
+    import { stableId } from './common/listKeys';
+    import QualityPill from './common/QualityPill.svelte';
+    import { type Segment, segmentClass, segmentOf } from './common/segment';
+    import { showToast } from './common/toast';
+    import ProgressLine from './library/ProgressLine.svelte';
+    import { ARTWORK_RADIUS } from '~/utils/platform';
+
+    type Row =
+        | { type: 'storage'; key: string }
+        | { type: 'head'; key: string; title: string; action?: { text: string; onTap: () => void } }
+        | { type: 'active'; key: string; item: DownloadItem; segment: Segment }
+        | { type: 'done'; key: string; item: DownloadItem; segment: Segment };
+
+    let items = $state.raw<DownloadItem[]>([]);
+    let freeBytes = $state(0);
+    const sections = $derived(groupDownloads(items));
+    const storage = $derived(storageBreakdown(items));
+    const waiting = $derived([...sections.downloading, ...sections.queued, ...sections.failed]);
+    const completedTracks = $derived(sections.completed.map((item) => item.track));
+
+    const rows = $derived.by<Row[]>(() => {
+        const list: Row[] = [{ type: 'storage', key: 'storage' }];
+        if (waiting.length) {
+            list.push({ type: 'head', key: 'head:active', title: `Downloading · ${waiting.length}`, action: { text: $downloadsPaused ? 'Resume all' : 'Pause all', onTap: () => downloadsPaused.update((paused) => !paused) } });
+            waiting.forEach((item, index) => list.push({ type: 'active', key: `active:${item.key}`, item, segment: segmentOf(index, waiting.length) }));
+        }
+        if (sections.completed.length) {
+            list.push({ type: 'head', key: 'head:done', title: 'Completed' });
+            sections.completed.forEach((item, index) => list.push({ type: 'done', key: `done:${item.key}`, item, segment: segmentOf(index, sections.completed.length) }));
+        }
+        return list;
+    });
+
+    const tierLabel = (item: DownloadItem) => (item.quality ? (codecLabel(item.quality) ?? '') : optionOf(item.source, item.source === 'tidal' ? $downloadTidalTier : $downloadYoutubeTier).detail);
+    const subtitleOf = (item: DownloadItem) => {
+        if (item.status === 'failed') {
+            return `${SOURCE_NAMES[item.source]} · ${tierLabel(item)} · Failed`;
+        }
+        return [item.track.album?.title, tierLabel(item)].filter(Boolean).join(' · ');
+    };
+
+    async function openMenu(view: unknown, item: DownloadItem) {
+        const done = item.status === 'done';
+        const chosen = await showMenu({ anchor: view as never, items: [{ id: 'remove', title: done ? 'Remove download' : 'Cancel download', destructive: true }] });
+        if (chosen?.id === 'remove') {
+            await (done ? downloads.remove(item.key) : Promise.resolve(downloads.cancel(item.key)));
+            await showToast(done ? 'Download removed' : 'Download cancelled');
+        }
+    }
+
+    async function retryOrOpen(item: DownloadItem) {
+        if (item.status === 'failed') {
+            downloads.retry(item.key);
+        }
+    }
+
+    onMount(() =>
+        downloads.subscribe((list) => {
+            items = [...list];
+            freeBytes = freeStorageBytes();
+        })
+    );
+
+    // not `common/safeArea`: it imports services/app, and this page is part of an import cycle with it
+    const drawUnderPadding = (event: { object?: unknown }) => (event.object as { nativeViewProtected?: { setClipToPadding?(value: boolean): void } }).nativeViewProtected?.setClipToPadding?.(false);
+    const selectTemplate = (row: Row) => row.type;
+    const SLICE_CLASS = { flac: 'mpStorageFlac', opus: 'mpStorageOpus', aac: 'mpStorageAac' } as const;
+    const visibleSlices = (slices: StorageSlice[]) => slices.filter((slice) => slice.bytes > 0);
+    const columnsOf = (slices: StorageSlice[]) => visibleSlices(slices).map((slice) => `${Math.max(1, Math.round(slice.fraction * 1000))}*`).join(',') || '*';
+</script>
+
+<AppScreen bottom={false} large={true} onBack={() => goBack()} miniPlayer={true} title="Downloads">
+    <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
+        {#snippet template_storage({ item })}
+            {#if item.type === 'storage'}
+                <stacklayout class="mpStorageCard" accessibilityLabel={`${formatBytes(storage.totalBytes)} used, ${formatBytes(freeBytes)} free`} accessible={true}>
+                    <gridlayout rows="auto" columns="*,auto">
+                        <label class="mpStorageTotal" text={formatBytes(storage.totalBytes)} />
+                        <label class="mpStorageFree" col={1} text={`${formatBytes(freeBytes)} free`} verticalAlignment="bottom" />
+                    </gridlayout>
+                    <gridlayout rows="auto" class="mpStorageBar" columns={columnsOf(storage.slices)} height={6} marginTop={10}>
+                        {#each visibleSlices(storage.slices) as slice, index (slice.family)}
+                            <stacklayout class={SLICE_CLASS[slice.family]} col={index} />
+                        {/each}
+                    </gridlayout>
+                    <stacklayout marginTop={10} orientation="horizontal">
+                        {#each storage.slices as slice (slice.family)}
+                            <label class="mpStorageLegend" marginRight={16} text={`${CODEC_FAMILY_LABEL[slice.family]} ${formatBytes(slice.bytes)}`} />
+                        {/each}
+                    </stacklayout>
+                </stacklayout>
+            {/if}
+        {/snippet}
+        {#snippet template_head({ item })}
+            {#if item.type === 'head'}
+                <gridlayout rows="auto" class="mpSectionHead" columns="*,auto">
+                    <label class="mpSectionTitle" text={item.title} verticalAlignment="middle" />
+                    {#if item.action}
+                        <label class="mpSectionAction" accessibilityLabel={item.action.text} col={1} ontap={item.action.onTap} text={item.action.text} verticalAlignment="middle" />
+                    {/if}
+                </gridlayout>
+            {/if}
+        {/snippet}
+        {#snippet template_active({ item })}
+            {#if item.type === 'active'}
+                {@const download = item.item}
+                <gridlayout rows="auto" class={`mpTrackRow ${segmentClass(item.segment)}`} columns="auto,*,auto" onlongPress={(event) => openMenu(event.object, download)}>
+                    <Artwork artwork={download.track.artwork} radius={ARTWORK_RADIUS.track} size={48} />
+                    <stacklayout col={1} marginLeft={12} verticalAlignment="middle">
+                        <label class="mpTrackTitle" lineBreak="end" maxLines={1} text={download.track.title} />
+                        <label class={download.status === 'failed' ? 'mpTrackSub mpDanger' : 'mpTrackSub'} lineBreak="end" maxLines={1} text={subtitleOf(download)} />
+                        {#if download.status === 'running'}
+                            <ProgressLine marginTop={6} value={download.progress} />
+                        {/if}
+                    </stacklayout>
+                    {#if download.status === 'failed'}
+                        <label class="mpSectionAction" accessibilityLabel="Retry" col={2} marginLeft={12} ontap={() => retryOrOpen(download)} text="Retry" verticalAlignment="middle" />
+                    {:else}
+                        <label class="mpDownloadState" col={2} marginLeft={12} text={download.status === 'running' ? percentText(download.progress) : 'Queued'} verticalAlignment="middle" />
+                    {/if}
+                </gridlayout>
+            {/if}
+        {/snippet}
+        {#snippet template_done({ item })}
+            {#if item.type === 'done'}
+                {@const download = item.item}
+                <gridlayout rows="auto" class={`mpTrackRow ${segmentClass(item.segment)}`} columns="auto,*,auto,auto" onlongPress={(event) => openMenu(event.object, download)} ontap={() => playTracks(completedTracks, Math.max(0, completedTracks.indexOf(download.track)))}>
+                    <Artwork artwork={download.track.artwork} radius={ARTWORK_RADIUS.track} size={48} />
+                    <stacklayout col={1} marginLeft={12} verticalAlignment="middle">
+                        <label class="mpTrackTitle" lineBreak="end" maxLines={1} text={download.track.title} />
+                        <stacklayout orientation="horizontal">
+                            {#if download.quality}
+                                <QualityPill marginRight={6} text={codecLabel(download.quality) ?? ''} />
+                            {/if}
+                            <label class="mpTrackSub" text={formatBytes(download.bytes)} verticalAlignment="middle" />
+                        </stacklayout>
+                    </stacklayout>
+                    <Icon class="mpDownloadDone" col={2} marginLeft={8} name="ph-check-circle" size={22} verticalAlignment="middle" />
+                    <Icon accessibilityLabel="More" class="mpTrackMore" col={3} decorative={false} marginLeft={6} name="ph-dots-three-vertical" ontap={(event) => openMenu(event.object, download)} size={20} verticalAlignment="middle" />
+                </gridlayout>
+            {/if}
+        {/snippet}
+    </CollectionView>
+    {#if !items.length}
+        <EmptyState icon="ph-cloud-arrow-down" marginTop={200} text="Long press a track, album or playlist to download it." title="Nothing downloaded yet" verticalAlignment="top" />
+    {/if}
+</AppScreen>
