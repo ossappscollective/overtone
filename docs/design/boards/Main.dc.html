@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design direction</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1880px;height:1180px;box-sizing:border-box;padding:64px;background:#0E0E14;color:#E8E6F2;font-family:'Figtree',system-ui,sans-serif;display:flex;flex-direction:column;gap:40px;overflow:hidden">
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:1000px">
+<div style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#B7A9FF;letter-spacing:.08em;text-transform:uppercase">Musicplayer · design direction v2</div>
+<h1 style="margin:0;font-size:64px;line-height:1;font-weight:800;letter-spacing:-.03em">Quiet, tonal, artwork-led.</h1>
+<div style="font-size:20px;line-height:1.45;color:#BDBACB;font-weight:500">One layout for Tidal, YouTube Music and your own files. The same screens on both platforms, dressed natively: Liquid Glass on iOS 26, Material 3 Expressive on Android. The cover art carries the colour; violet is only for actions.</div>
+</div>
+<div style="display:flex;gap:10px;align-items:center">
+<div style="padding:10px 16px;border-radius:999px;background:#21212B;font-size:14px;font-weight:600;color:#E8E6F2">8 screens × 2 platforms</div>
+<div style="padding:10px 16px;border-radius:999px;background:#21212B;font-size:14px;font-weight:600;color:#E8E6F2">Dark + light</div>
+<div style="padding:10px 16px;border-radius:999px;background:#3A2C94;font-size:14px;font-weight:600;color:#E3DEFF">Tap through in Play mode</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px">
+
+<div style="background:#17171F;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:18px;height:324px;box-sizing:border-box">
+<div style="font-size:22px;font-weight:700">One scope, three sources</div>
+<div style="font-size:15px;line-height:1.5;color:#BDBACB">A single control (All · Tidal · YouTube · Local) sits on Home, Search and Library and follows you between tabs. In All, one row carries small source badges.</div>
+<div style="display:flex;gap:8px">
+<div style="padding:8px 14px;border-radius:12px;background:#3A2C94;color:#E3DEFF;font-size:14px;font-weight:600">All</div>
+<div style="padding:8px 14px;border-radius:12px;border:1px solid #3A3A48;color:#BDBACB;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center"><span style="width:8px;height:8px;border-radius:4px;background:#4DD6E3"></span>Tidal</div>
+<div style="padding:8px 14px;border-radius:12px;border:1px solid #3A3A48;color:#BDBACB;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center"><span style="width:8px;height:8px;border-radius:4px;background:#FF8A8E"></span>YouTube</div>
+<div style="padding:8px 14px;border-radius:12px;border:1px solid #3A3A48;color:#BDBACB;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center"><span style="width:8px;height:8px;border-radius:4px;background:#7FD79B"></span>Local</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:12px;align-items:center">
+<div style="width:20px;height:20px;border-radius:6px;background:#4DD6E3;color:#0E0E14;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">T</div>
+<div style="width:20px;height:20px;border-radius:6px;box-sizing:border-box;border:1.5px solid #FF8A8E;color:#BDBACB;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">Y</div>
+<div style="font-size:14px;color:#BDBACB">Filled plays now, outlined is the fallback.</div>
+</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<div style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:3px 8px;border-radius:7px;background:#3A2C94;color:#E3DEFF">FLAC 24/96</div>
+<div style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:3px 8px;border-radius:7px;background:#3A2C94;color:#E3DEFF">AAC 256</div>
+<div style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:3px 8px;border-radius:7px;background:#3A2C94;color:#E3DEFF">Opus 160</div>
+<div style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:3px 8px;border-radius:7px;background:#3A2C94;color:#E3DEFF">Atmos</div>
+<div style="font-size:14px;color:#BDBACB">Quality is always visible.</div>
+</div>
+</div>
+</div>
+
+<div style="background:#17171F;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:18px;height:324px;box-sizing:border-box">
+<div style="font-size:22px;font-weight:700">Four tabs, one player</div>
+<div style="font-size:15px;line-height:1.5;color:#BDBACB">Nothing is more than two taps from playing. The mini player stays above the tabs everywhere and opens the same Now playing sheet.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<div style="padding:8px 14px;border-radius:999px;background:#21212B;font-size:14px;font-weight:600">Home</div>
+<div style="padding:8px 14px;border-radius:999px;background:#21212B;font-size:14px;font-weight:600">Search</div>
+<div style="padding:8px 14px;border-radius:999px;background:#21212B;font-size:14px;font-weight:600">Library</div>
+<div style="padding:8px 14px;border-radius:999px;background:#21212B;font-size:14px;font-weight:600">Settings</div>
+<div style="color:#8C899C;font-size:18px">→</div>
+<div style="padding:8px 14px;border-radius:999px;background:#3A2C94;color:#E3DEFF;font-size:14px;font-weight:600">Mini player</div>
+<div style="color:#8C899C;font-size:18px">→</div>
+<div style="padding:8px 14px;border-radius:999px;background:#3A2C94;color:#E3DEFF;font-size:14px;font-weight:600">Now playing</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4;color:#BDBACB">
+<div>· Long press or ⋯ on any song opens <span style="color:#E8E6F2;font-weight:600">Play from…</span> with the fallback order.</div>
+<div>· Artist and album names are always links.</div>
+<div>· Sources and their order live in Settings, one screen.</div>
+</div>
+</div>
+
+<div style="background:#17171F;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:16px;height:324px;box-sizing:border-box">
+<div style="font-size:22px;font-weight:700">Colour from the cover</div>
+<div style="font-size:15px;line-height:1.5;color:#BDBACB">Neutral violet-grey surfaces, one primary. Album and Now playing take a tint from the artwork. Tokens are unchanged from <span style="font-family:'IBM Plex Mono',monospace;font-size:13px">design/tokens.json</span>, except light ink3.</div>
+<div style="display:flex;gap:8px">
+<div style="flex:1;height:44px;border-radius:12px;background:#0E0E14;border:1px solid #2B2B37"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#17171F;border:1px solid #2B2B37"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#21212B"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#3A2C94"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#B7A9FF"></div>
+</div>
+<div style="display:flex;gap:8px">
+<div style="flex:1;height:44px;border-radius:12px;background:#F7F6FB"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#ECEAF4"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#E1DEEC"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#E3DEFF"></div>
+<div style="flex:1;height:44px;border-radius:12px;background:#5B45D6"></div>
+</div>
+<div style="display:flex;gap:8px">
+<div style="flex:1;height:30px;border-radius:999px;background:#4DD6E3"></div>
+<div style="flex:1;height:30px;border-radius:999px;background:#FF8A8E"></div>
+<div style="flex:1;height:30px;border-radius:999px;background:#7FD79B"></div>
+<div style="flex:2;height:30px;border-radius:999px;background:linear-gradient(90deg,#4663D8,#0E0E14)"></div>
+</div>
+<div style="font-size:13px;color:#8C899C">Surfaces · primary · source colours (dots and badges only) · cover tint</div>
+</div>
+
+<div style="background:#17171F;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px;height:410px;box-sizing:border-box">
+<div style="font-size:22px;font-weight:700">Figtree for words, Plex Mono for numbers</div>
+<div style="font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.03em">Harbour Lights</div>
+<div style="font-size:22px;font-weight:700">Night Ferry</div>
+<div style="font-size:15px;line-height:1.5;font-weight:500;color:#BDBACB">Body 15/20. Titles are bold, everything else medium, so the cover art stays the loudest thing on screen.</div>
+<div style="font-family:'IBM Plex Mono',monospace;font-size:14px;color:#E8E6F2">03:41 · 44.1 kHz · 24-bit · FLAC</div>
+<div style="font-size:14px;line-height:1.5;color:#8C899C">Sizes: display 34 / title 22 / head 17 / body 15 / label 13 / caption 12. Everything follows the system font scale.</div>
+</div>
+
+<div style="background:#17171F;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:16px;height:410px;box-sizing:border-box">
+<div style="font-size:22px;font-weight:700">Shape language</div>
+<div style="display:flex;gap:20px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:13px;font-weight:700;color:#B7A9FF;letter-spacing:.06em;text-transform:uppercase">iOS 26</div>
+<div style="display:flex;gap:12px;align-items:center">
+<div style="width:56px;height:56px;border-radius:28px;background:linear-gradient(135deg,#FF7A59,#6C8CFF)"></div>
+<div style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,#3EE0C5,#2B8CA3)"></div>
+</div>
+<div style="height:48px;border-radius:24px;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600">Glass capsule</div>
+<div style="height:4px;border-radius:2px;background:#3A3A48;position:relative"><div style="position:absolute;left:0;top:0;width:40%;height:4px;border-radius:2px;background:#E8E6F2"></div></div>
+<div style="font-size:13px;line-height:1.45;color:#BDBACB">Circles, continuous corners, glass for navigation chrome only. Content never gets a blur.</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:13px;font-weight:700;color:#B7A9FF;letter-spacing:.06em;text-transform:uppercase">Android · M3 Expressive</div>
+<div style="display:flex;gap:12px;align-items:center">
+<div style="position:relative;width:56px;height:56px">
+<div style="position:absolute;inset:6px;border-radius:14px;background:linear-gradient(135deg,#FF7A59,#6C8CFF)"></div>
+<div style="position:absolute;inset:6px;border-radius:14px;background:linear-gradient(135deg,#FF7A59,#6C8CFF);transform:rotate(45deg)"></div>
+</div>
+<div style="width:56px;height:56px;border-radius:20px;background:linear-gradient(135deg,#3EE0C5,#2B8CA3)"></div>
+</div>
+<div style="display:flex;gap:3px;height:48px">
+<div style="flex:1;border-radius:24px 8px 8px 24px;background:#B7A9FF;color:#1D0F66;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">Play</div>
+<div style="flex:1;border-radius:8px 24px 24px 8px;background:#3A2C94;color:#E3DEFF;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">Shuffle</div>
+</div>
+<svg width="100%" height="16" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q 6 0 12 8 T 24 8 T 36 8 T 48 8 T 60 8 T 72 8 T 84 8" fill="none" stroke="#B7A9FF" stroke-width="3" stroke-linecap="round"/><path d="M90 8 H200" stroke="#3A3A48" stroke-width="3" stroke-linecap="round"/></svg>
+<div style="font-size:13px;line-height:1.45;color:#BDBACB">Cookie shapes, connected button groups, wavy progress while playing, tonal surfaces.</div>
+</div>
+</div>
+</div>
+
+<div style="background:#17171F;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:6px;height:410px;box-sizing:border-box">
+<div style="font-size:22px;font-weight:700;margin-bottom:8px">Same layout, native skin</div>
+<div style="display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:10px 16px;font-size:13px;line-height:1.35">
+<div style="color:#8C899C;font-weight:600"></div><div style="color:#B7A9FF;font-weight:700">iOS 26</div><div style="color:#B7A9FF;font-weight:700">Android</div>
+<div style="color:#8C899C;font-weight:600">Tab bar</div><div>Floating glass capsule</div><div>Nav bar, pill indicator</div>
+<div style="color:#8C899C;font-weight:600">Mini player</div><div>Glass accessory above tabs</div><div>Tonal pill, thin progress</div>
+<div style="color:#8C899C;font-weight:600">Title</div><div>Large title, glass buttons</div><div>Large app bar, tonal buttons</div>
+<div style="color:#8C899C;font-weight:600">Scope control</div><div>Glass segmented capsule</div><div>Filter chips</div>
+<div style="color:#8C899C;font-weight:600">Primary actions</div><div>Capsule + glass circles</div><div>Connected button group</div>
+<div style="color:#8C899C;font-weight:600">Lists</div><div>Flat rows, no dividers</div><div>Grouped tonal segments</div>
+<div style="color:#8C899C;font-weight:600">Artists</div><div>Circles</div><div>9-lobe cookies</div>
+<div style="color:#8C899C;font-weight:600">Seek bar</div><div>Thin slider</div><div>Wavy while playing</div>
+<div style="color:#8C899C;font-weight:600">Sheets</div><div>Glass, detents</div><div>Modal, drag handle</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
