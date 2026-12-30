@@ -1,5 +1,5 @@
 import { emptySearchResults, SOURCE_IDS, type Album, type AlbumPage, type Artist, type ArtistPage, type BrowseMode, type Entity, type Playlist, type PlaylistPage, type SearchResults, type SourceId, type SourceRef, type Track } from '../model/types';
-import { pickAlbumCounterpart, pickArtistCounterpart, pickTrackCounterpart } from '../unify/bridge';
+import { bridgeQuery, pickAlbumCounterpart, pickArtistCounterpart, pickTrackCounterpart } from '../unify/bridge';
 import { mergeSearchResults, fuseRanks, type UnifiedSearchResults } from '../unify/fusion';
 import { mergeAlbums, mergeArtistCopies, mergeTrackCopies, mergeTracks } from '../unify/merge';
 import { type ResolvedPlayback, resolvePlayback } from '../unify/playback';
@@ -7,6 +7,7 @@ import { type PriorityConfig, sortRefs } from '../unify/priority';
 import { findLocalCopies, type LocalCopyPorts } from '../player/localCopy';
 import type { ResolveOptions } from '../player/PlayerController';
 import type { Source, StreamContext, StreamInfo } from '../source';
+import { mergeRadio, type RadioList } from './radio';
 
 export interface HubSettings {
     mode: BrowseMode;
@@ -52,6 +53,20 @@ function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
     });
 }
 
+/** What a radio asked of each source, for the log: how many tracks it gave, or why it gave none. */
+export interface RadioReport {
+    seed: string;
+    sources: Partial<Record<SourceId, { count: number } | { error: string }>>;
+    /** Tracks in the merged radio. */
+    total: number;
+}
+
+export interface HubHooks {
+    /** What the user played lately, newest first: a radio leaves those songs out. */
+    recentlyPlayed?: () => Promise<readonly Track[]>;
+    onRadio?: (report: RadioReport) => void;
+}
+
 export interface SearchProgress {
     results: UnifiedSearchResults;
     answered: SourceId[];
@@ -65,7 +80,8 @@ export class MusicHub {
         private readonly sources: Partial<Record<SourceId, Source>>,
         private readonly settings: () => HubSettings,
         private readonly links: LinkStore = memoryLinkStore(),
-        private readonly localFiles?: Omit<LocalCopyPorts, 'counterparts'>
+        private readonly localFiles?: Omit<LocalCopyPorts, 'counterparts'>,
+        private readonly hooks: HubHooks = {}
     ) {}
 
     enabledSources(): Source[] {
@@ -162,29 +178,82 @@ export class MusicHub {
         return { album: mergedAlbum, tracks };
     }
 
-    /** Tracks that sound like the seed: each source's radio, merged by rank fusion so songs several sources agree on come first. */
+    /**
+     * Tracks that sound like the seed. Every enabled source is asked in parallel for its own radio (the seed is looked up in a source that does not have it first), a failing or slow source is left out,
+     * and the answers are merged as `mergeRadio` says: interleaved by source priority, the seed and what was played lately removed.
+     */
     async radio(seed: Entity): Promise<Track[]> {
-        const { priority } = this.settings();
-        const lists = await Promise.all(
-            this.enabledSources()
-                .filter((source) => source.capabilities.radio)
-                .map(async (source) => {
-                    try {
-                        return { source: source.id, items: await source.radio(seed) };
-                    } catch {
-                        return { source: source.id, items: [] as Track[] };
-                    }
-                })
-        );
-        const merged = mergeTracks(
-            lists.flatMap((list) => list.items),
-            priority
-        );
-        const byRef = new Map(merged.flatMap((track) => track.refs.map((ref) => [`${ref.source}:${ref.id}`, track] as const)));
-        return fuseRanks(
-            lists.map((list) => ({ source: list.source, items: list.items.map((item) => byRef.get(`${item.refs[0].source}:${item.refs[0].id}`)).filter((track): track is Track => !!track) })),
-            priority
-        ).map(({ item }) => item);
+        const { priority, searchTimeoutMs } = this.settings();
+        const origin = seed.kind === 'album' ? artistOfAlbum(seed) : seed;
+        if (!origin) {
+            return [];
+        }
+        const report: RadioReport['sources'] = {};
+        const [lists, recent] = await Promise.all([
+            Promise.all(
+                this.enabledSources()
+                    .filter((source) => source.capabilities.radio)
+                    .map(async (source): Promise<RadioList> => {
+                        try {
+                            const tracks = await withTimeout(this.radioOf(source, origin), searchTimeoutMs * 2);
+                            report[source.id] = { count: tracks.length };
+                            return { source: source.id, tracks };
+                        } catch (error) {
+                            report[source.id] = { error: error instanceof Error ? error.message : String(error) };
+                            return { source: source.id, tracks: [] };
+                        }
+                    })
+            ),
+            Promise.resolve(this.hooks.recentlyPlayed?.()).then((played) => played ?? [], () => [])
+        ]);
+        const tracks = mergeRadio(lists, { priority, seed: origin, recent });
+        this.hooks.onRadio?.({ seed: origin.kind === 'artist' ? origin.name : origin.kind === 'track' ? origin.title : '', sources: report, total: tracks.length });
+        return tracks;
+    }
+
+    private async radioOf(source: Source, seed: Entity): Promise<Track[]> {
+        const target = await this.seedIn(source, seed);
+        return target ? source.radio(target) : [];
+    }
+
+    /** The seed as `source` knows it: itself when it has a ref there, else its counterpart found by search (remembered), else for a song its lead artist. */
+    private async seedIn(source: Source, seed: Entity): Promise<Entity | undefined> {
+        if (seed.refs.some((ref) => ref.source === source.id)) {
+            return seed;
+        }
+        if (this.settings().mode !== 'unified' || !source.capabilities.search) {
+            return undefined;
+        }
+        if (seed.kind === 'artist') {
+            return this.findArtist(source, seed);
+        }
+        if (seed.kind !== 'track') {
+            return undefined;
+        }
+        const home = seed.refs[0];
+        const cached = home ? await this.links.get(home, source.id) : undefined;
+        if (cached) {
+            return { ...seed, refs: [cached] };
+        }
+        if (cached === undefined) {
+            const match = pickTrackCounterpart(seed, (await source.search(bridgeQuery(seed), { limit: 10 })).tracks);
+            if (home) {
+                await this.links.put(home, source.id, match?.candidate.refs[0] ?? null);
+            }
+            if (match) {
+                return match.candidate;
+            }
+        }
+        const lead = seed.artists[0];
+        if (!lead) {
+            return undefined;
+        }
+        const artist: Artist = { kind: 'artist', name: lead.name, mbid: lead.mbid, refs: lead.refs };
+        return artist.refs.some((ref) => ref.source === source.id) ? artist : this.findArtist(source, artist);
+    }
+
+    private async findArtist(source: Source, artist: Artist): Promise<Artist | undefined> {
+        return pickArtistCounterpart(artist, (await source.search(artist.name, { limit: 10 })).artists)?.candidate;
     }
 
     /** The tracks of a playlist, from the first source of its refs that answers. */
@@ -342,6 +411,11 @@ export class MusicHub {
         );
         return refs;
     }
+}
+
+function artistOfAlbum(album: Album): Artist | undefined {
+    const lead = album.artists[0];
+    return lead && { kind: 'artist', name: lead.name, mbid: lead.mbid, refs: lead.refs };
 }
 
 function mergeAllArtists(artists: readonly Artist[], priority: PriorityConfig): Artist[] {
