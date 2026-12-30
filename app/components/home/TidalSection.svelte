@@ -6,9 +6,10 @@
     import type { BrowseModule } from '~/sources/tidal/pages';
     import ModuleView from '../browse/ModuleView.svelte';
     import { openTidalHome } from '../browse/navigation';
+    import Chip from '../common/Chip.svelte';
     import HomeSection from './HomeSection.svelte';
 
-    // The shelves of Tidal's own home feed ("For you"), below the ones the app builds from the library. Only for a signed in account and a scope that includes Tidal.
+    // The shelves of Tidal's own home feed ("For you"), with Staff picks and Uploads as chips below, below the ones the app builds from the library. Only for a signed in account and a scope that includes Tidal.
     interface Props {
         /** Changes when Home reloads: the shelves are asked again. */
         version: number;
@@ -51,4 +52,9 @@
             {/each}
         {/snippet}
     </HomeSection>
+    <!-- the other tabs of Tidal's music page: whole feeds of their own -->
+    <stacklayout margin="8 16 0" orientation="horizontal">
+        <Chip icon="ph-star" onTap={() => void openTidalHome('editorial', 'Staff picks')} text="Staff picks" />
+        <Chip icon="ph-upload-simple" onTap={() => void openTidalHome('uploads', 'Uploads')} text="Uploads" />
+    </stacklayout>
 {/if}

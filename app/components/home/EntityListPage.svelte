@@ -7,7 +7,7 @@
     import EmptyState from '../common/EmptyState.svelte';
     import EntityRow from '../common/EntityRow.svelte';
     import { rowKey, stableId } from '../common/listKeys';
-    import { drawUnderPadding, pageBottom } from '../common/safeArea';
+    import { drawUnderPadding, pageBottom } from '../common/pageInsets';
     import Skeleton from '../common/Skeleton.svelte';
     import { openEntity } from './openEntity';
 

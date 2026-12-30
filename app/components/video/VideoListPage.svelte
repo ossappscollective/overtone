@@ -6,7 +6,7 @@
     import AppScreen from '../common/AppScreen.svelte';
     import EmptyState from '../common/EmptyState.svelte';
     import { stableId } from '../common/listKeys';
-    import { drawUnderPadding, pageBottom } from '../common/safeArea';
+    import { drawUnderPadding, pageBottom } from '../common/pageInsets';
     import { type Segment, segmentOf } from '../common/segment';
     import Skeleton from '../common/Skeleton.svelte';
     import { openVideo } from './openVideo';

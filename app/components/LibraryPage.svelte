@@ -10,7 +10,7 @@
     import type { Entity, Playlist, Track } from '~/core/model/types';
     import { formatBytes } from '~/core/download/view';
     import { downloads, playTracks } from '~/services/app';
-    import { collectionFollows, collectionVersion, createTidalPlaylist, favourites, loadAlbumItems, loadArtistItems, loadTrackItems, playlistLinks, playlists, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion } from '~/services/library';
+    import { collectionFollows, collectionVersion, createTidalPlaylist, favourites, loadAlbumItems, loadArtistItems, loadTrackItems, playlistLinks, playlists, syncTidalNow, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion } from '~/services/library';
     import { scanState } from '~/services/local/scan';
     import { offline } from '~/services/offline';
     import { browseMode } from '~/services/settings';
@@ -23,7 +23,7 @@
     import LargeHeader from './common/LargeHeader.svelte';
     import ListRow from './common/ListRow.svelte';
     import { rowKey, stableId } from './common/listKeys';
-    import { drawUnderPadding } from './common/safeArea';
+    import { drawUnderPadding } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import ScopeControl from './common/ScopeControl.svelte';
     import ShapedIcon from './common/ShapedIcon.svelte';
@@ -68,6 +68,7 @@
     let downloadedBytes = $state(0);
     let downloadedCount = $state(0);
     let reloads = $state(0);
+    let refreshing = $state(false);
     let lastLoad = 0;
     let latestLoad = 0;
 
@@ -165,6 +166,22 @@
         }
     });
 
+    // pull to refresh: the "Sync favourites now" of the Tidal source settings, then the list again
+    async function refresh() {
+        refreshing = true;
+        try {
+            const summary = await syncTidalNow();
+            await load(category);
+            if ($tidalSession.loggedIn) {
+                await showToast(summary);
+            }
+        } catch (error) {
+            console.error('library refresh', error);
+        } finally {
+            refreshing = false;
+        }
+    }
+
     async function newPlaylist() {
         const result = await openPlaylistEdit({ chooseDestination: $tidalSession.loggedIn });
         if (!result) {
@@ -225,7 +242,7 @@
     const FIND_HINT = { playlists: 'Filter playlists', albums: 'Filter albums', artists: 'Filter artists', songs: 'Filter songs', mixes: 'Filter mixes' } as const;
 </script>
 
-<gridlayout>
+<uirefreshlayout {refreshing} onrefresh={refresh}>
     <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
         {#snippet template_header({ item })}
             {#if item.type === 'header'}
@@ -289,4 +306,4 @@
             {/if}
         {/snippet}
     </CollectionView>
-</gridlayout>
+</uirefreshlayout>

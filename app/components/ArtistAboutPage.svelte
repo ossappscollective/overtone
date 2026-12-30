@@ -3,7 +3,7 @@
     import type { Artist, ArtistPage } from '~/core/model/types';
     import { SOURCE_LABEL } from '~/core/library/availability';
     import { artworkUrl } from '~/core/model/artwork';
-    import { pageBottom } from './common/safeArea';
+    import { pageBottom } from './common/pageInsets';
     import AppScreen from './common/AppScreen.svelte';
     import ArtistCircle from './common/ArtistCircle.svelte';
     import { entityMenuItems } from './common/entityMenu';

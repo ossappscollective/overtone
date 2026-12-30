@@ -17,7 +17,7 @@
     import Icon from './common/Icon.svelte';
     import { stableId } from './common/listKeys';
     import { listOffset } from './common/heroOffset';
-    import { drawUnderPadding, pageBottom } from './common/safeArea';
+    import { drawUnderPadding, pageBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import SectionHeader from './common/SectionHeader.svelte';
     import Skeleton from './common/Skeleton.svelte';

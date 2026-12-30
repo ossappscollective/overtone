@@ -21,7 +21,7 @@
     import { stableId } from './common/listKeys';
     import QualityPill from './common/QualityPill.svelte';
     import { heroBarHeight, listOffset } from './common/heroOffset';
-    import { drawUnderPadding, pageBottom } from './common/safeArea';
+    import { drawUnderPadding, pageBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import Skeleton from './common/Skeleton.svelte';
     import SourceBadge from './common/SourceBadge.svelte';

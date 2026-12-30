@@ -16,7 +16,7 @@
     import { openEntityMenu } from '../common/entityMenu';
     import { stableId } from '../common/listKeys';
     import { listOffset } from '../common/heroOffset';
-    import { drawUnderPadding, pageBottom } from '../common/safeArea';
+    import { drawUnderPadding, pageBottom } from '../common/pageInsets';
     import { type Segment, segmentOf } from '../common/segment';
     import Skeleton from '../common/Skeleton.svelte';
     import { showToast } from '../common/toast';

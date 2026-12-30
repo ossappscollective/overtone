@@ -5,7 +5,7 @@
     import AppScreen from '../common/AppScreen.svelte';
     import Button from '../common/Button.svelte';
     import EmptyState from '../common/EmptyState.svelte';
-    import { drawUnderPadding, pageBottom } from '../common/safeArea';
+    import { drawUnderPadding, pageBottom } from '../common/pageInsets';
     import Skeleton from '../common/Skeleton.svelte';
     import ModuleView from './ModuleView.svelte';
     import type { PageLoader } from './navigation';
@@ -22,6 +22,7 @@
     let heading = $state<string | undefined>();
     let error = $state<string | undefined>();
     let loadingMore = $state(false);
+    let refreshing = $state(false);
 
     async function run(more = false) {
         error = undefined;
@@ -36,22 +37,29 @@
             error = caught instanceof Error ? caught.message : String(caught);
         } finally {
             loadingMore = false;
+            refreshing = false;
         }
+    }
+    function refresh() {
+        refreshing = true;
+        return run();
     }
     onMount(() => void run());
 </script>
 
 <AppScreen bottom={false} large={true} onBack={() => goBack()} miniPlayer={true} title={title || heading || ''}>
-    <scrollview onloaded={drawUnderPadding} paddingBottom={$pageBottom?.list ?? 0}>
-        <stacklayout paddingBottom={24}>
-            {#each modules ?? [] as module (module.id)}
-                <ModuleView {module} trackLimit={10} />
-            {/each}
-            {#if cursor && modules}
-                <Button compact={true} disabled={loadingMore} horizontalAlignment="center" margin="16 0 0" onTap={() => run(true)} text={loadingMore ? 'Loading…' : 'Load more'} variant="tonal" />
-            {/if}
-        </stacklayout>
-    </scrollview>
+    <uirefreshlayout {refreshing} onrefresh={refresh}>
+        <scrollview onloaded={drawUnderPadding} paddingBottom={$pageBottom?.list ?? 0}>
+            <stacklayout paddingBottom={24}>
+                {#each modules ?? [] as module (module.id)}
+                    <ModuleView {module} trackLimit={10} />
+                {/each}
+                {#if cursor && modules}
+                    <Button compact={true} disabled={loadingMore} horizontalAlignment="center" margin="16 0 0" onTap={() => run(true)} text={loadingMore ? 'Loading…' : 'Load more'} variant="tonal" />
+                {/if}
+            </stacklayout>
+        </scrollview>
+    </uirefreshlayout>
     {#if error && !modules}
         <EmptyState action="Retry" icon="ph-warning-circle" onAction={() => run()} text={error} title="Could not load this page" />
     {:else if !modules}

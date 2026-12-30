@@ -9,7 +9,7 @@
     import EmptyState from '../common/EmptyState.svelte';
     import EntityRow from '../common/EntityRow.svelte';
     import { rowKey, stableId } from '../common/listKeys';
-    import { drawUnderPadding, pageBottom } from '../common/safeArea';
+    import { drawUnderPadding, pageBottom } from '../common/pageInsets';
     import Skeleton from '../common/Skeleton.svelte';
     import { openEntity } from '../home/openEntity';
 
@@ -17,6 +17,7 @@
     let entries = $state.raw<FeedEntry[] | undefined>();
     let fallback = $state(false);
     let error = $state<string | undefined>();
+    let refreshing = $state(false);
     const rows = $derived((entries ?? []).map((entry, index) => ({ entity: entry.kind === 'album' ? entry.album : entry.mix, key: `feed:${index}` })));
 
     async function run() {
@@ -27,7 +28,13 @@
             fallback = result.fallback;
         } catch (caught) {
             error = caught instanceof Error ? caught.message : String(caught);
+        } finally {
+            refreshing = false;
         }
+    }
+    function refresh() {
+        refreshing = true;
+        return run();
     }
     onMount(() => void run());
 </script>
@@ -36,11 +43,13 @@
     {#if fallback}
         <Callout icon="ph-info" margin="0 20 8" text="No activity yet: the latest releases of the artists you follow." />
     {/if}
-    <CollectionView items={rows} itemIdGenerator={(row) => stableId(`${rowKey('feed', row.entity)}:${row.key}`)} onloaded={drawUnderPadding} paddingBottom={$pageBottom?.list ?? 0} row={1}>
-        {#snippet children({ item: row })}
-            <EntityRow item={row.entity} ontap={() => openEntity(row.entity)} />
-        {/snippet}
-    </CollectionView>
+    <uirefreshlayout {refreshing} onrefresh={refresh} row={1}>
+        <CollectionView items={rows} itemIdGenerator={(row) => stableId(`${rowKey('feed', row.entity)}:${row.key}`)} onloaded={drawUnderPadding} paddingBottom={$pageBottom?.list ?? 0}>
+            {#snippet children({ item: row })}
+                <EntityRow item={row.entity} ontap={() => openEntity(row.entity)} />
+            {/snippet}
+        </CollectionView>
+    </uirefreshlayout>
     {#if error}
         <EmptyState action="Retry" icon="ph-warning-circle" onAction={run} row={1} text={error} title="Could not load the feed" />
     {:else if !entries}

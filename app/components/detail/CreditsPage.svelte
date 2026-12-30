@@ -6,7 +6,7 @@
     import type { Credit } from '~/sources/tidal/credits';
     import AppScreen from '../common/AppScreen.svelte';
     import EmptyState from '../common/EmptyState.svelte';
-    import { pageBottom } from '../common/safeArea';
+    import { pageBottom } from '../common/pageInsets';
     import Skeleton from '../common/Skeleton.svelte';
     import MiniPlayer from '../player/MiniPlayer.svelte';
 

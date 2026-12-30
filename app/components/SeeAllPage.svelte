@@ -15,7 +15,7 @@
     import EntityRow from './common/EntityRow.svelte';
     import { openEntityMenu } from './common/entityMenu';
     import { rowKey, stableId } from './common/listKeys';
-    import { drawUnderPadding, pageBottom } from './common/safeArea';
+    import { drawUnderPadding, pageBottom } from './common/pageInsets';
     import Skeleton from './common/Skeleton.svelte';
     import SourceBadges from './common/SourceBadges.svelte';
 
