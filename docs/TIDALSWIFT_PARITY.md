@@ -45,27 +45,28 @@ Not a TidalSwift option but asked for the Tidal page: **Client secret / Client I
 
 ## Features
 
-Audit date 2026-12-30, read-only. Method: TidalSwift screens, menus, `Player.swift`, `TidalSwiftApp.swift` commands and the `TidalSwiftLib` Session endpoints enumerated, each one grepped in `app/` and `docs/ROADMAP.md`.
+Audit date 2026-12-30, re-audited the same day after the browse / credits / links / offline / blocking / preferences batch (every non-N/A row re-checked against `app/`, new TidalSwift capabilities added as rows A12 C13 I2 M14 N17 O8). Method: TidalSwift screens, menus, `Player.swift`, `TidalSwiftApp.swift` commands and the `TidalSwiftLib` Session endpoints enumerated, each one grepped in `app/` and `docs/ROADMAP.md`.
 
 Refs: `TS/` = `TidalSwift/TidalSwift/` (views), `Lib/` = `TidalSwift/TidalSwiftLib/Sources/TidalSwiftLib/`. App paths are relative to `app/`.
 Status: DONE = in the app (may be "written, not run on device" per ROADMAP) · PARTIAL · MISSING · N/A = desktop only or not a TidalSwift feature. Mobile: H(igh) / M / L / N/A. Effort: S (<1 d) / M (1-3 d) / L (>3 d).
-Wiring note: all Tidal HTTP goes through `sources/tidal/client.ts` (`TidalClient.v1/openApi` private helpers); every MISSING API row needs those opened up once (see WP0).
+Wiring note: all Tidal HTTP goes through `sources/tidal/client.ts`; each topic has its own `sources/tidal/<topic>.ts` (`pages`, `feed`, `credits`, `videos`, `collection`, `similarTracks`, `accountInfo`) built on `getJson` of `http.ts`. Statuses with a parenthesis say what was verified: "Android verified" = seen on `Medium_Phone_2`; "unit tested" / "node tested" = vitest only; iOS was never built or run, so every iOS path is "type-correct, unverified".
 
 ### A. Browse, home, explore
 
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
-| A1 | Music tab = Tidal v2 home feed (editorial shelves, per-user modules) | `TS/Detail Views/MusicView.swift`, `Lib/Session/Search.swift` `homeFeed`, `homeFeedViewAll` | DONE | Home "From Tidal" section = first 4 shelves of v2 `home/feed/static` (`sources/tidal/pages.ts` `homeFeed`, `components/home/TidalSection.svelte`), header opens the whole feed (`PageScreen`, cursor paging). Seen on device (Android, light). Staff picks / Uploads slugs are supported by `homeFeed(slug)` but have no tab yet | H | M |
+| A1 | Music tab = Tidal v2 home feed (editorial shelves, per-user modules) | `TS/Detail Views/MusicView.swift`, `Lib/Session/Search.swift` `homeFeed`, `homeFeedViewAll` | DONE | Home "From Tidal" section = first 4 shelves of v2 `home/feed/static` (`sources/tidal/pages.ts` `homeFeed`, `components/home/TidalSection.svelte`), header opens the whole feed (`PageScreen`, cursor paging). Seen on device (Android, light). Staff picks / Uploads tabs: see A12 | H | M |
 | A2 | Generic page renderer for Tidal `pages/*` modules (album/artist/track/playlist/video/mix lists, featured promotions, page links, highlight, text block) | `TS/Partial Views/PageCardDispatch.swift`, `ModuleCardDispatch.swift`, `Detail Views/PageView.swift`, `Lib/Codables/Page.swift` | DONE | `pages.ts` `parsePage` / `loadPage` + `components/browse/{ModuleView,PageScreen}.svelte`: albums, artists, playlists, mixes, songs, mixed lists, promotions, link tiles and clouds, highlight, text block. Seen on device with real v1 (explore, genre page) and v2 (home feed) answers. Video lists are parsed but not drawn (no video screen yet); highlight module shape not seen live | H | L |
 | A3 | Explore hub (`pages/explore`) | `TS/Detail Views/ExploreView.swift`, `RefreshExplore.swift` | DONE | `loadExplore` (`pages/explore` + `moods` + `promotions`), `openExplore()`, Home header button and Search start chip. Seen on device | M | M (needs A2) |
 | A4 | Feed: new releases from followed artists | `TS/Detail Views/FeedView.swift`, `Lib/Session/FeedActivities.swift` `feedActivities` | DONE | `sources/tidal/feed.ts` `loadFeed` (`v2/feed/activities`, fallback to latest releases of followed artists), `components/browse/FeedScreen.svelte`, Home header bell and Search start chip. Seen on device (real NEW_HISTORY_MIX entries); the fallback is tested in node only | M | M |
-| A5 | "View all" paged lists with columns (title/artist/album/BPM/key/time), Load more | `TS/Detail Views/ViewAllPage.swift`, `Lib/Session/Search.swift` `pagedList` | PARTIAL | `SeeAllPage` `remote` mode pages any `pages/data/...`, `genres/...` or v2 view-all list 50 at a time with "Load more" (`loadBatch`). Written and node-tested, not seen on device. No column table (title / artist / album / BPM / key / time) yet: rows are `EntityRow` | M | S (with A2) |
+| A5 | "View all" paged lists with columns (title/artist/album/BPM/key/time), Load more | `TS/Detail Views/ViewAllPage.swift`, `Lib/Session/Search.swift` `pagedList` | DONE (node tested, not seen on device) | `SeeAllPage` `remote` mode pages any `pages/data/...`, `genres/...` or v2 view-all list 50 at a time with "Load more" (`loadBatch`). The column table (title / artist / album / BPM / key / time) is N/A on a phone: rows are `EntityRow`, BPM and key show in `TrackRow` (Preferences "Audio metadata"). Remote paging never seen on device | M | - |
 | A6 | Genres browse: list, then genre tracks / albums / playlists | `Lib/Session/Featured.swift` `genres`, `genreTracks`, `genreAlbums`, `genrePlaylists` | DONE | Genre tile opens `genrePage` (playlists, albums, songs of `genres/<path>/...`, each with View all) via `openGenre`; a name Tidal does not list still searches. Explore's own genre chips open `pages/genre_*` (seen on device). The Search start tile path itself not seen on device | H | S |
 | A7 | Moods list + mood playlists | `Lib/Session/Featured.swift` `moods`, `moodPlaylists` | DONE | `moods` + `moods/<path>/playlists` list; Explore keeps Tidal's own "Moods & Activities" cloud (seen) and adds a Moods row when the page has none | M | S |
 | A8 | Featured items | `Lib/Session/Featured.swift` `featured` | DONE | `featured` (`promotions`) as a "Featured" promotions rail at the top of Explore; seen on device (EXTURL items toast "opens in a browser") | L | S |
 | A9 | Magazine cards | `TS/Grid Items/MagazineGridItem.swift` | DONE | v2 `MAGAZINE` items and v1 promotions are `Promotion` cards (square `MixCard`, title over the image); magazine cards not seen live in the home feed answer | L | S |
-| A10 | Pull to refresh / per-view refresh | `TS/Helpers/View Refreshing/*` | DONE | pull to refresh on artist / album / home pages (ROADMAP UI) | H | - |
+| A10 | Pull to refresh / per-view refresh | `TS/Helpers/View Refreshing/*` | PARTIAL | Pull to refresh (`uirefreshlayout`) only on `ArtistPage.svelte` and `AlbumPage.svelte`. None on Home, Library, Playlist / Mix page, `PageScreen` (Explore, genre, home feed), `FeedScreen`, Downloads, Search start. TidalSwift refreshes every view (`View Refreshing/*`, Cmd+Shift+R). Library has "Sync now" in Settings | H | S |
 | A11 | Back / forward history, Cmd+[ / ] | `TidalSwiftApp.swift` `CommandGroup(after: .toolbar)` | N/A | system back + `goBack()` | N/A | - |
+| A12 | Music tabs For you / Staff picks / Uploads | `TS/Detail Views/MusicView.swift` `MusicTab` (slugs `static`, `editorial`, `uploads`) | MISSING | `homeFeed(client, slug)` (`sources/tidal/pages.ts`) and `openTidalHome(slug, title)` (`browse/navigation.ts`) take any slug, but only `static` is ever opened (`TidalSection.svelte`). No entry for `editorial` / `uploads` | M | S |
 
 ### B. Search
 
@@ -73,8 +74,8 @@ Wiring note: all Tidal HTTP goes through `sources/tidal/client.ts` (`TidalClient
 |---|---|---|---|---|---|---|
 | B1 | Search artists / albums / tracks / playlists | `TS/Grids/SearchView.swift`, `Lib/Session/Search.swift` `search` | DONE | `components/SearchPage.svelte`, `search/SearchResults.svelte` (merged with YouTube + local, beyond) | H | - |
 | B2 | Search videos section | `SearchView.swift` "Videos" | DONE (Android verified) | `components/video/VideoSearchSection.svelte` (mounted at the end of `SearchResults.svelte`, own debounced `search/?types=VIDEOS`, Tidal scopes only), `sources/tidal/videos.ts` `searchVideos` | H | - |
-| B3 | Filter field inside lists | `TS/Partial Views/FilterField.swift` | PARTIAL | text filter field in every Library list (`LibraryPage.svelte` `uisearchbar`, `matchesText` in `core/library/query.ts`: all words, case and accent blind; title, artists, album, owner, description); none yet inside a playlist / album / downloads page. Verified on device (Android) | M | S |
-| B4 | Sort menus (title, artists, date added, release date, popularity, duration, type, created, last updated) | `TS/Partial Views/SortMenu.swift`, `Helpers/SortingState.swift` | PARTIAL | Library sorts now: recently added, title, artist, release date, most played, duration, created, last updated (`sortsFor(category)` hides the ones a list has no data for, `effectiveSort` falls back); no popularity / type; sorts inside a playlist page not done. Written + unit tested, sort sheet not seen on device | M | S |
+| B3 | Filter field inside lists | `TS/Partial Views/FilterField.swift` | PARTIAL | text filter field in every Library list (`LibraryPage.svelte` `uisearchbar`, `matchesText` in `core/library/query.ts`: all words, case and accent blind; title, artists, album, owner, description). Re-checked: none inside a Playlist, Album, Artist songs or Downloads page (TidalSwift `FilterField` is on track lists and offline overviews). Verified on device (Android) for Library | M | S |
+| B4 | Sort menus (title, artists, date added, release date, popularity, duration, type, created, last updated) | `TS/Partial Views/SortMenu.swift`, `Helpers/SortingState.swift` | PARTIAL | Library sorts: recently added, title, artist, release date, most played, duration, created, last updated (`sortsFor(category)`, `effectiveSort`); no popularity / type. Re-checked: no sort inside a Playlist page nor on Downloads (TidalSwift: `SortMenu` on playlist tracks and Offline overviews, DownloadsView by date added / title / artist / album). Library sort sheet unit tested, not seen on device | M | S |
 | B5 | Recent searches, top result, show-all songs | not in TidalSwift | DONE (beyond) | `search/SearchStart.svelte`, `SearchResults.svelte` | H | - |
 
 ### C. Artist
@@ -90,9 +91,10 @@ Wiring note: all Tidal HTTP goes through `sources/tidal/client.ts` (`TidalClient
 | C7 | Artist mix (curated "Artist Mix" id) | `Lib/Session/Artist.swift` `artistMix`, `mixPlaylistTracks` | DONE (Android verified) | menu item "Artist mix" (`entityMenu.ts`) -> `sources/tidal/similarTracks.ts` `artistMixCard` (`artists/{id}/mix`) -> mix playlist page; no mix = toast | M | S |
 | C8 | Follow / favourite artist | `ArtistView` Favorite, `Lib/Favorites.swift` | DONE | `ArtistPage.svelte` `toggleFollow` + `core/library/LikeSync.ts` outbox to Tidal | H | - |
 | C9 | Artist picture in own window | `ArtistContextMenu` "Picture", `ImageWindowController` | DONE (Android verified) | artist hero tap and menu "Show picture" -> `components/common/ImageViewer.svelte` (full screen, aspect fit, tap to close; no pinch zoom) | L | S (shared, see D6) |
-| C10 | Block / unblock artist | `ArtistContextMenu`, `Player.block` | MISSING | no block list anywhere in `app/` | M | M (see G12) |
+| C10 | Block / unblock artist | `ArtistContextMenu`, `Player.block` | DONE (unit tested, not seen on device) | artist menu "Block artist" / "Unblock artist" and the primary artist of a track / album menu (`entityMenu.ts` `blockArtist` / `unblockArtist`, store `blockedContent` in `tidalSettings.ts`), list with Unblock in `settings/BlockedSheet.svelte`. See G12 | M | - |
 | C11 | Download all albums of the artist | `ArtistContextMenu` "Download all Albums" | DONE (unit tested, not run on device) | artist menu "Download all albums": albums + singles (not appearances) of `hub.artist`, tracks of each album, one `downloads.enqueue` | M | S |
 | C12 | Share artist | `ArtistView` Share | DONE | `components/menus/shareLink.ts` | H | - |
+| C13 | Artist: Add Now / Next / Last (queue the artist) | `TS/Context Menus/ArtistContextMenu.swift`, `Player.add(artist:)` | MISSING | the artist branch of `entityMenu.ts` has Radio, Artist mix, Download all albums, Show picture, Share, Block, no Play next / Add to queue and no follow toggle (the page heart does it). `ArtistPage` plays top songs | L | S |
 
 ### D. Album
 
@@ -119,11 +121,11 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | E5 | Remove track from playlist | `RemoveFromPlaylistView.swift`, `removeItem` | DONE | `removeTidalPlaylistItem`, entity menu "Remove from playlist" | H | - |
 | E6 | Reorder tracks (drag) | `PlaylistEditing.swift` `moveItem` | DONE | `PlaylistPage.svelte` "Edit order", `moveInTidalPlaylist`; written, not exercised on device | H | - |
 | E7 | Add track(s) to playlist, duplicate handling | `AddToPlaylistView.swift`, `addTracks(duplicate:)` | DONE | `menus/AddToPlaylistSheet.svelte`, `addToTidalPlaylist` (own playlists writable, others disabled) | H | - |
-| E8 | Add whole album / playlist / mix / video to a playlist | `AlbumContextMenu`, `PlaylistContextMenu`, `MixContextMenu`, `VideoContextMenu` "Add to Playlist …" | PARTIAL | albums and playlists (and mixes, they are playlists) have "Add to playlist" in `entityMenu.ts` (unit tested); video entity is WP4 | M | S |
+| E8 | Add whole album / playlist / mix / video to a playlist | `AlbumContextMenu`, `PlaylistContextMenu`, `MixContextMenu`, `VideoContextMenu` "Add to Playlist …" | PARTIAL | albums and playlists (and mixes, they are playlists) have "Add to playlist" in `entityMenu.ts` (unit tested). Video: `components/video/videoMenu.ts` offers only favourite and go to artist, `AddToPlaylistSheet` takes tracks only (TidalSwift `VideoContextMenu` "Add to Playlist") | M | S |
 | E9 | Add the queue to a playlist | `TidalSwiftApp.swift` "Add Queue to Playlist" | DONE (not run on device) | Queue sheet "To playlist" opens `QueuePlaylistSheet.svelte` (own and Tidal-owned playlists + New playlist), calls `addQueueToPlaylist` / `addQueueMessage` of `services/library`. Written, not run on device (see WP5 note) | H | - |
 | E10 | Favourite (follow) someone else's playlist | `Lib/Favorites.swift` `addPlaylist` / `removePlaylist`, `PlaylistContextMenu` | DONE | heart on a Tidal playlist page = follow / unfollow (`setFollowed`, `core/library/CollectionFollows.ts`: local first, `collection_follow` table, sent by `CollectionSync`, retried with backoff, imported / mirrored at start and by Sync now; `sources/tidal/collection.ts` `favorites/playlists`). Real API checked: unfollow then re-follow, account re-fetched each time. Heart tap itself seen only on a mix | H | S |
 | E11 | Playlist mosaic cover | `PlaylistMosaicImage.swift`, `playlistArtworkTiles` | DONE | `components/common/PlaylistCollage.svelte` | H | - |
-| E12 | Created / updated dates, creator, public flag | `PlaylistView.swift` line 138, `HomeFeed.swift` `publicPlaylist` | PARTIAL | playlist page shows Public / Private, description, `Created` / `Updated` dates (`mapPlaylist` keeps `created`, `lastUpdated`, `duration`, `publicPlaylist`; `playlistMeta.ts`); creator was already shown. Created date + Private seen on device; Updated / Public not seen | L | S |
+| E12 | Created / updated dates, creator, public flag | `PlaylistView.swift` line 138, `HomeFeed.swift` `publicPlaylist` | DONE (Created and Private seen on device) | playlist page shows Public / Private, description, `Created` / `Updated` dates (`mapPlaylist` keeps `created`, `lastUpdated`, `duration`, `publicPlaylist`; `playlistMeta.ts`), creator. Updated and Public not seen on device | L | - |
 | E13 | Sidebar playlist list | `TopDetailView.swift` | N/A | Library tab Playlists segment | N/A | - |
 | E14 | Playlist folders | not in TidalSwift | N/A | local playlists only | - | - |
 | E15 | Collaborative playlists | not in TidalSwift | N/A | - | - | - |
@@ -156,7 +158,7 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | G9 | Cover viewer | same | DONE (Android verified) | track menu "Show cover" -> `ImageViewer.svelte` | L | S |
 | G10 | Share track / Copy URL | same | DONE | `shareLink.ts` (Tidal + YouTube Music links) | H | - |
 | G11 | Download / Remove download | same | DONE | `entityMenu.ts` download, removeDownload | H | - |
-| G12 | Block / unblock track and artist (skipped by player, autoplay, shuffle) | `TrackContextMenu` lines 237-241, `Player.isBlocked`, `Player.block`, `PlayerInfoView` `BlockButton` | MISSING | no block store; `PlayerController` skips only unplayable tracks | M | M |
+| G12 | Block / unblock track and artist (skipped by player, autoplay, shuffle) | `TrackContextMenu` lines 237-241, `Player.isBlocked`, `Player.block`, `PlayerInfoView` `BlockButton` | DONE (unit tested, not seen on device) | menu items Block / Unblock track and artist (`entityMenu.ts`); `PlayerController` `isBlocked` skips them (never preloaded), search / radio / autoplay leave them out (`MusicHub` `allowTrack`), `TrackRow` dims them; match by source id and by artist name / track fingerprint (`core/content/content.ts`) | M | - |
 | G13 | "Track not available" disabled state | `TrackContextMenu` | DONE | `availability` in `PlaylistPage.svelte`, `PlayFromSheet` | H | - |
 | G14 | Show in Finder / Save files to Downloads folder | `TrackContextMenu`, `DownloadActions.swift` | N/A | downloads already live in the user folder (`core/download`); no export step | N/A | - |
 | G15 | Play from… source picker | not in TidalSwift | DONE (beyond) | `menus/PlayFromSheet.svelte` | H | - |
@@ -171,7 +173,7 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | H4 | Playlists (own + favourited) | `playlists`, `favoritedPlaylists` | DONE | own + followed listed; follow / unfollow via E10; own playlists no longer counted as follows (`favorites/playlists` also lists the user's own) | H | S |
 | H5 | Mixes & Radio | `collectionMixes` | DONE | see F2 (`collectionMixes` read, add, remove) | M | S |
 | H6 | Favourite videos | `Favorites.swift` `videos`, `addVideo` | DONE (Android verified) | Library shortcut "Videos" (signed in only) opens `VideoListPage`; heart on the player and long press menu add / remove (`favouriteVideos`, `addFavouriteVideo`, `removeFavouriteVideo`; optimistic id set in `services/video/videos.ts`) | M | - |
-| H7 | Profiles (followed profiles) | `TS/Top-Level Views/CollectionScreens.swift`, `RefreshCollectionProfiles.swift` | MISSING | not done in WP3 (low value, needs a profile page): no endpoint ported | L | M |
+| H7 | Profiles (followed profiles) | `TS/Top-Level Views/CollectionScreens.swift` `CollectionProfiles`, `RefreshCollectionProfiles.swift` | DONE (same data as H3) | TidalSwift's "Profiles" screen loads `favorites.artists(order: .dateAdded)` and draws them as circles: it is the favourite artists list, which is Library Artists here (H3). No separate profile endpoint exists in TidalSwiftLib. The previous audit row (MISSING, "needs a profile page") was wrong | L | - |
 | H8 | Purchases | `TopDetailView.swift` "Coming soon" | N/A | - | - | - |
 | H9 | Server-side order (`order`, `orderDirection`) for favourites | `Favorites.swift` | N/A | sorting is local (B4) | - | - |
 | H10 | "Downloaded only" filter | README Offline | DONE | `LibraryPage.svelte` chip | H | - |
@@ -181,7 +183,8 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
-| I1 | Video entity, grid, page, playback (HLS), quality, context menu, favourite, artist videos, search | `TS/Grids/VideoGrid.swift`, `Grid Items/VideoGridItem.swift`, `Extra Views/VideoPlayerController.swift`, `Context Menus/VideoContextMenu.swift`, `Lib/Session/Video.swift` `video`, `ContentUrls.swift` `videoUrl` | PARTIAL (Android verified, iOS unverified) | `Video` in `core/model/types.ts` (not in `Entity`), `sources/tidal/videos.ts`, `components/video/*`. Missing: quality choice (always `videoquality=HIGH`), full screen / landscape, PiP, add video to playlist (E8) | M | S |
+| I1 | Video entity, grid, page, playback (HLS), quality, context menu, favourite, artist videos, search | `TS/Grids/VideoGrid.swift`, `Grid Items/VideoGridItem.swift`, `Extra Views/VideoPlayerController.swift`, `Context Menus/VideoContextMenu.swift`, `Lib/Session/Video.swift` `video`, `ContentUrls.swift` `videoUrl` | PARTIAL (Android verified, iOS unverified) | `Video` in `core/model/types.ts` (not in `Entity`), `sources/tidal/videos.ts`, `components/video/*`; drawn in browse modules (`ModuleView` `VideoCards`), search, artist rail, Library shortcut. Re-checked missing: quality choice (`videoquality: 'HIGH'` literal, `videos.ts`), full screen / landscape, PiP (no `supportsPictureInPicture` in `AndroidManifest.xml`), add video to playlist (E8). iOS `VideoView.ios.ts` never run | M | S |
+| I2 | Download video, "Preview image" of a video | `Lib/Download.swift` `download(video:)`, `VideoContextMenu` "Preview Image" | N/A | TidalSwift has no UI caller for `download(video:)` (grep) and "Preview Image" only does `print`: nothing to match | - | - |
 
 ### J. Lyrics
 
@@ -190,7 +193,7 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | J1 | Synced + plain lyrics (Tidal) | `Lib/Session/Lyrics.swift` `trackLyrics`, `TS/Extra Views/LyricsContentView.swift` | DONE | `core/lyrics/providers.ts`, `components/player/Lyrics.svelte`, verified live | H | - |
 | J2 | LRCLIB fallback, best match by duration | `Lyrics.swift` `lrclibLyrics`, `bestLRCLIBMatch`, `LRCParser` | DONE | `core/lyrics/LyricsService.ts`, `lrc.ts` | H | - |
 | J3 | Lyrics panel / overlay window | `LyricsPanel.swift`, `LyricsOverlay.swift` | N/A | second page of the Now playing pager (beyond: tap to seek, blur, share) | N/A | - |
-| J4 | Lyrics display settings (size, etc.) | `TS/Helpers/LyricsSettings.swift` | PARTIAL | "Aa" button per ROADMAP; no persisted setting checked | L | S |
+| J4 | Lyrics display settings (size, etc.) | `TS/Helpers/LyricsSettings.swift` | DONE | TidalSwift's only lyrics setting is the LRCLIB fallback (`LyricsSettings.swift`): `lyricsUseLrclib`, see Preferences. Beyond: the "Aa" button cycles 3 text sizes and persists it (`Lyrics.svelte` `KEY_SIZE`) | L | - |
 | J5 | Lyrics cache | `Lyrics.swift` `perform` | DONE | `services/library/lyrics.ts` | H | - |
 
 ### K. Credits
@@ -206,7 +209,7 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 |---|---|---|---|---|---|---|
 | L1 | Artist bio with links stripped / linked | `ArtistBioView.swift`, `LinkedText.swift`, `artistBio(linksRemoved:)` | DONE | `ArtistAboutPage.svelte` | H | - |
 | L2 | Album review | not in TidalSwift (`Album.swift` has only credits) | N/A | - | - | - |
-| L3 | Info sheet (track / album technical info) | `TS/Extra Views/InfoSheetView.swift` | MISSING | quality pill only (`common/QualityPill.svelte`) | L | S |
+| L3 | Info sheet (track / album technical info) | `TS/Extra Views/InfoSheetView.swift` | DONE (as TidalSwift) | TidalSwift's `InfoSheetView` is only the glass panel that holds artist bio, track / album credits, a full size picture and account info; there is no technical-info sheet. All four contents exist: C4, K1 / K2, G9 / D6 / C9, O5. The quality pill (`common/QualityPill.svelte`) carries codec / depth / rate | L | - |
 
 ### M. Downloads, offline, cache
 
@@ -225,6 +228,7 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | M11 | Stream prefetch (N tracks ahead) + on-disk playback cache with LRU | `Lib/PlaybackCache.swift`, `PlaybackCacheEviction.swift`, `Player.prefetchUpcoming` | PARTIAL (app side done, the cache needs the plugin) | Prefetch picker: Off, Next track, 2, 3, 5, 10. `StreamPrefetcher` (`core/download/streamCache.ts`, wired in `services/app.ts`) resolves the tracks after the next one ahead and fetches the first segments of their HLS stream into the shared OkHttp cache (`StreamPlayer` uses the same client); the player takes a prepared stream once. Not verified that ExoPlayer hits that cache. No whole-track LRU byte cache: Media3 `SimpleCache` in `audio-stream`; precise gap and the optional `PrefetchingEngine` hook in `docs/AUDIO_PLUGIN_GAPS.md`. | H | M |
 | M12 | Offline grace period / subscription validity | `AccountInfoView.swift` | DONE (Android verified) | Account page: valid until with days left, offline grace period (`offlineGracePeriod`, days). | L | S |
 | M13 | Download indicator badge on rows | `TS/Partial Views/DownloadIndicator.swift` | DONE | `LibraryRow.svelte`, Now playing download state | H | - |
+| M14 | Download only the missing tracks of a list ("Download Missing") | `TS/Partial Views/DownloadActions.swift` | DONE | `DownloadManager.enqueue` queues what is not downloaded or queued yet and only adds `reasons` to the rest, so Download on a partly offline album / playlist fetches only the gap | M | - |
 
 ### N. Queue and player behaviour
 
@@ -246,6 +250,7 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | N14 | Dolby Atmos playback | README Audio quality | DONE (logic, not heard) | `TidalSource.resolveStream` asks `EAC3_JOC` first when the track has the tag, "Prefer Dolby Atmos" is on and the ceiling is High or more, falls back to the stereo ladder on a refusal (tests in `preferences.test.ts`). Not verified on a device: needs an Atmos track and a decoder | M | - |
 | N15 | Mini player window, volume keys, menu bar, Touch Bar, shortcuts | `MiniplayerWindowController`, `TouchBarView`, `TidalSwiftApp.swift` | N/A | mini player bar exists (`player/MiniPlayer.svelte`) | N/A | - |
 | N16 | Queue persisted across launches | AppModel save loop | DONE (written, verified in node) | The table existed but nothing wrote it. `core/queue/QueueStateStore.ts` (tested on sqlite), `services/player/queuePersistence.ts` saves the queue 1.5 s after a change and every 15 s while playing, `PlayerController.restore` brings it back paused at its second; the first play loads the track | H | - |
+| N17 | Quick audio quality switch while playing | `TidalSwiftApp.swift` Control > Audio Quality, `Player.setAudioQuality` | MISSING | quality is set in Settings > Audio and playback and the Tidal page only; Now playing shows the pill (`QualityPill`) but has no picker | L | S |
 
 ### O. Account and session
 
@@ -258,13 +263,14 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | O5 | Account info (name, e-mail, country, subscription, valid until, highest quality) | `TS/Pop-Ups/AccountInfoView.swift`, `Lib/Session/User.swift` `subscriptionInfo`, `user` | DONE (Android verified) | `components/settings/AccountPage.svelte`: name, country, e-mail, plan, valid until, highest quality, grace, refresh (`sources/tidal/accountInfo.ts`: `users/{id}`, `users/{id}/subscription`). Opened from the Settings account card and the "Your plan" row of the Tidal page. | M | S |
 | O6 | Logout with "also remove downloads" choice | `TidalSwiftApp.logout(removeDownloads:)` | DONE (dialog seen up to Cancel) | `confirmLogout`: Sign out / Cancel / "Sign out and remove downloads" (Tidal downloads and kept playlists only), buttons in danger. Used by the Account and Tidal pages. | M | S |
 | O7 | Quality tiers allowed by the subscription | `Lib/AudioQualityPolicy.swift` | DONE (Android verified) | Refreshing the Account page sets the plan and highest tier (`tidalHighestTier`) that cap the pickers (`subscriptionCap`). | M | S (with O5) |
+| O8 | Account info extras (date of birth, gender, Facebook id, newsletter, EULA, payment type, account created, user id) | `TS/Pop-Ups/AccountInfoView.swift` | N/A | trivia of a desktop info window and personal data nobody needs on a phone; name, country, e-mail, plan, status, valid until, highest quality, grace period are in `AccountPage` (O5) | - | - |
 
 ### P. Sharing and links
 
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
 | P1 | Share / copy URL of track, album, artist, playlist | `*ContextMenu` "Share", "Copy URL" | DONE | `menus/shareLink.ts`, `services/share.ts` | H | - |
-| P2 | Open Tidal links in the app (`tidal.com/browse/...`, `tidal://track/...`) | `Lib/TidalLink.swift`, `TidalLinkHandling.swift`, `TS/Helpers/TidalLinks.swift` | PARTIAL | `core/tidal/links.ts` (track, album, artist, playlist, mix, video; `findTidalLink` in a shared text), `services/tidal/tidalLinks.ts` routes them, activity-alias with the https and `tidal://` filters, paste or submit of a link in Search. All routes run on the Android emulator. https links open in the browser unless the app is chosen (App Links cannot be verified for `tidal.com`); iOS: only the `tidal://` scheme (a universal link needs an association file on tidal.com), cold start from a link not handled | H | - |
+| P2 | Open Tidal links in the app (`tidal.com/browse/...`, `tidal://track/...`) | `Lib/TidalLink.swift`, `TidalLinkHandling.swift`, `TS/Helpers/TidalLinks.swift` | PARTIAL | `core/tidal/links.ts` (track, album, artist, playlist, mix, video; `findTidalLink` in a shared text), `services/tidal/tidalLinks.ts` routes them, Android `activity-alias` `.TidalLinks` with the https and `tidal://` filters (switch = Preferences "Handle TIDAL links"), paste or submit of a link in Search. All routes run on the Android emulator. Open: https links open in the browser unless the user picks the app (App Links cannot be verified for `tidal.com`); iOS has only the `tidal://` scheme (no universal link: needs an association file on tidal.com), routing through the scene delegate hook, cold start from a link not handled; nothing run on iOS | H | - |
 
 ### Q. Now playing and notifications
 
@@ -292,62 +298,55 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 
 ## Features: counts
 
+Re-audit 2026-12-30 (after the browse / credits / links / offline / blocking / preferences batch). Rows counted by the first word of the Status column.
+
 | Status | Rows |
 |---|---|
-| DONE (incl. 4 beyond TidalSwift: B5 E16 F7 G15) | 68 |
-| PARTIAL | 21 |
-| MISSING | 41 (about 30 distinct gaps: credits G8/K1/D4/K2, cover viewer G9/D6/C9, download-all C11/M2, video B2/C3/H6/I1 count once each row) |
-| N/A (desktop only, or not a TidalSwift feature) | 16 |
+| DONE (incl. 4 beyond TidalSwift: B5 E16 F7 G15) | 123 |
+| PARTIAL | 7 |
+| MISSING | 4 |
+| N/A (desktop only, or nothing to match in TidalSwift) | 18 |
 | Cross-reference to the Preferences section (R7) | 1 |
-| Total rows | 147 |
+| Total rows | 153 |
 
-Parity of what applies to mobile: 68 of 130 rows (52 %) DONE, 21 PARTIAL, 41 MISSING.
+Before this re-audit the table had 116 DONE / 9 PARTIAL / 5 MISSING / 16 N/A / 1 cross-reference over 147 rows, and the counts block here still said 68 / 21 / 41 / 16 (never refreshed). Mobile applicable rows = 153 - 18 N/A - 1 cross-reference - 4 beyond = 130: 119 DONE (92 %), 7 PARTIAL, 4 MISSING. Changes: C10 G12 (block) H7 (profiles = favourite artists) MISSING to DONE, A5 E12 J4 L3 PARTIAL / MISSING to DONE, A10 DONE to PARTIAL (pull to refresh only on Artist and Album), 6 new rows (A12 C13 I2 M14 N17 O8).
 
-In flight at audit time (uncommitted work of another agent, not counted as DONE): `app/core/content/` (block list + explicit filter, tested: core of G12 / C10, no UI or player hook yet), `app/core/tidal/links.ts` (Tidal link parser: core of P2, no intent filter or routing yet), `app/core/tidal/audioMeta.ts`. WP2 and WP5 below build on these instead of restarting.
+PARTIAL: A10 B3 B4 E8 I1 M11 P2.
+MISSING: A12 C13 N13 N17.
 
-PARTIAL: A1 A5 A6 B3 B4 E2 E3 E8 E12 F2 G4 G6 H4 H5 J4 M5 M9 M11 N7 N14 O6.
-MISSING: A2 A3 A4 A7 A8 A9 B2 C2 C3 C7 C9 C10 C11 D4 D6 E9 E10 F4 F5 G8 G9 G12 H6 H7 I1 K1 K2 L3 M2 M4 M8 M12 N4 N5 N13 O3 O5 O7 P2 Q2 Q3.
+### Verification debt (DONE does not mean seen on a device)
 
-## Features: prioritised gaps
+- Node only (vitest, never run on a device): C10 G12 (block), C11 M2 (download all albums), G4 G6 (menu favourite, per-artist go to), M8 (re-download), M5 resync, N14 Atmos (and the Preferences Atmos rows, nothing Atmos played), N16 queue restore, A5 remote paging, A4 feed fallback, E9 (queue to playlist), E6 (drag reorder), Q2 Q3 (remote like, skip 15 s).
+- Written, partly seen: A2 highlight module shape, A6 Search start genre tile, A9 magazine cards, E10 heart tap on a playlist page, E12 Updated / Public, O1 (a real PKCE login never completed), O3 (a real token never tried), O6 (dialog seen up to Cancel), M1 native tag step re-run pending, M11 (not proven that ExoPlayer hits the warmed HTTP cache).
+- iOS: nothing was ever built or run (`ns prepare ios` open in ROADMAP). Every iOS path is "type-correct, unverified": N6 gapless, N11 output picker, Q1 `MPNowPlayingInfoCenter` / remote commands, Q2 Q3 (lock screen may show skip instead of next / previous), O1 `ASWebAuthenticationSession`, P2 `tidal://` routing and cold start, I1 `VideoView.ios.ts` (`AVPlayerLayer`), lyrics blur, Preferences "Handle TIDAL links", `NowPlayingPublisher.ios.ts`, `QuartzCore` typings.
 
-Order = mobile value over effort. Cross-package rule: a package adds new files and only mounts into shared screens with a 1-5 line edit; shared files have one owner (below).
+## Features: what is still missing
 
 | Rank | Gap | IDs | Eff | WP |
 |---|---|---|---|---|
-| 1 | Open Tidal / share links in the app | P2 | M | 5 |
-| 2 | Tidal v2 home feed + page renderer (Explore, genre / mood pages, View all) | A1 A2 A3 A5 A6 A7 | L | 1 |
-| 3 | Credits (track + album) | K1 K2 G8 D4 | M | 2 |
-| 4 | Videos end to end | I1 B2 C3 H6 E8 | L | 4 |
-| 5 | Block track / artist | G12 C10 | M | 2 |
-| 6 | Follow Tidal playlists, save mixes, create / edit with description, add playlist or queue to a playlist | E2 E3 E8 E9 E10 F2 H4 H5 | M | 3 |
-| 7 | Auto-offline for liked songs, playlist resync, disk cache + prefetch depth | M4 M5 M11 | M | 6 |
-| 8 | Similar-tracks panel, track mix, artist mix | F4 F5 C7 | M | 2 |
-| 9 | Feed of new releases | A4 | M | 1 |
-| 10 | Queue clear, pause after current, normalisation setting wired, like / skip remote commands | N4 N5 N7 Q2 Q3 | S | 5 |
-| 11 | Per-artist go-to, appearances rail, download all albums, cover viewer | G6 C2 C11 D6 C9 | S | 2 |
-| 12 | Account info, logout + remove downloads, manual token | O3 O5 O6 O7 M9 M12 | S | 6 |
+| 1 | Pull to refresh on every list page | A10 | S | 1 |
+| 2 | Staff picks / Uploads tabs of the Tidal home | A12 | S | 1 |
+| 3 | Filter and sort inside Playlist, Downloads | B3 B4 | S | 2 |
+| 4 | Artist Play next / Add to queue, video to playlist | C13 E8 | S | 3 |
+| 5 | Video quality, full screen, PiP | I1 | M | 4 |
+| 6 | Tidal links on iOS (universal link, cold start), quick quality switch, iOS device pass | P2 N17 | M | 5 |
+| 7 | View history of opened pages | N13 | S | 1 |
+| 8 | Whole-track disk cache with LRU (plugin) | M11 | L | blocked |
 
 ### Work packages (parallel, disjoint files)
 
-**WP0 (prerequisite, 1 h, do first by whoever starts)**: make `TidalClient.v1`, `v2`/`openApi` helpers public and expose `TidalSource.client` (`sources/tidal/client.ts`, `TidalSource.ts`). After it, every package adds endpoint code in its own new `sources/tidal/<topic>.ts` (the `mixes.ts` / `similar.ts` pattern: pure parser + a function taking the client) and never edits `client.ts`, `TidalSource.ts` or `core/source.ts` again.
+Rule: a package owns the files listed and mounts into a shared screen only with a 1-5 line edit. Endpoint code goes in the package's own `sources/tidal/<topic>.ts`; `client.ts`, `TidalSource.ts`, `core/source.ts` are not touched.
 
-**WP1 Browse and discovery** (A1 A2 A3 A4 A5 A6 A7 A8 A9). Port `Session.homeFeed`, `page(path:)`, `pagedList`, `featured`, `moods`, `genreTracks/Albums/Playlists` and `feedActivities` into new `sources/tidal/pages.ts`, `feed.ts`; build a module renderer over the existing card components (`components/browse/*`, new): track / album / artist / playlist / mix lists, featured promotions, page links, text block. Mount a "From Tidal" section on Home and an Explore + Feed entry, make the genre tile open a genre page, and let `SeeAllPage` page remotely. Owns: `components/HomePage.svelte`, `components/home/*`, `components/SeeAllPage.svelte`, `components/search/SearchStart.svelte`, new `components/browse/*`, new `sources/tidal/pages.ts`. Does not touch `entityMenu.ts`, `ArtistPage`, `LibraryPage`. Fixtures: capture one real page JSON per module type for node tests.
+**WP1 Browse tabs, refresh, view history** (A10 A12 N13). Owns `components/HomePage.svelte`, `components/home/*`, `components/browse/*`, `components/LibraryPage.svelte`, `components/search/SearchStart.svelte`. A12: Staff picks and Uploads next to "For you" on the Tidal part of Home: a segmented control or two Chips that call `openTidalHome('editorial' | 'uploads', title)` (already in `browse/navigation.ts`; `pages.ts` `homeFeed` takes the slug and paginates by cursor). A10: wrap Home, Library, `PageScreen`, `FeedScreen` in `uirefreshlayout` as `AlbumPage.svelte` / `ArtistPage.svelte` do, each reloading its own sections (Library: sync now + reload). N13: a short "Recently opened" list (page kind + id + title, last 50, persisted in a new `services/library/viewHistory.ts` + one migration or ApplicationSettings) recorded from `openEntity` / `navigation.ts`, shown as a list page from the Home header next to Recently played; low value, drop first if time is short.
 
-**WP2 Details, credits, menus** (K1 K2 D4 G8 G4 G6 G12 C10 C2 C7 C9 C11 D6 F4 F5 E8 M2). One owner for `components/common/entityMenu.ts`, `components/menus/*`, `ArtistPage.svelte`, `AlbumPage.svelte`, `components/ArtistAboutPage.svelte`. New: `sources/tidal/credits.ts` (`tracks/{id}/credits`, `albums/{id}/credits`) + `components/detail/CreditsPage.svelte`; block list (new SQLite migration, `core/library/BlockStore.ts`, a `PlayerController` filter hook for skip / autoplay / shuffle, menu items Block / Unblock; the management list lives in the Preferences section's Blocked content, coordinate the store API); similar-tracks sheet from Now playing (`components/player/SimilarSheet.svelte`, `sources/tidal/similarTracks.ts`, `trackSimilar`, `trackMixesRadio`, artist mix); Go to artist per artist; appearances rail; "Download all albums"; cover / picture full-screen viewer (`components/common/ImageViewer.svelte`); "Add to playlist" for playlists and albums. Edits to `NowPlaying.svelte` limited to one menu entry that opens the sheet.
+**WP2 Filter and sort in detail lists** (B3 B4, plus A10 for these pages). Owns `components/PlaylistPage.svelte`, `components/DownloadsPage.svelte`, `components/detail/ListHeader.svelte`, `components/library/SortSheet.svelte`, `core/library/query.ts`. Reuse `matchesText` and the sort sheet pattern of `LibraryPage` for a filter field and a sort (title, artist, album, date added, duration; custom order stays the default and disables drag when another sort is active) on the playlist page, and for the Downloads list (date added, title, artist, album as TidalSwift `DownloadsView`). Add pull to refresh to both pages. No other file.
 
-**WP3 Library, playlists, favourites** (E2 E3 E9 E10 E12 F2 H4 H5 H7 B3 B4). Owns `LibraryPage.svelte`, `components/library/*`, `PlaylistPage.svelte`, `services/library/*`, `core/library/*`. Add `playlist` (and `mix`) to the Tidal favourite sync (`favorites/playlists`, `collectionMixes` add / remove) via a new `sources/tidal/collection.ts`; follow button on the playlist page; Mixes segment in Library; create / edit sheet with title + description (new `components/library/PlaylistEditSheet.svelte`); text filter field and the missing sorts (duration, created, updated); "Add queue to playlist" as a function exported from `services/library` that WP5 mounts in the queue sheet; profiles list last (low value). Does not touch `entityMenu.ts` (WP2).
+**WP3 Menus and playlists** (C13 E8). Owns `components/common/entityMenu.ts`, `components/menus/AddToPlaylistSheet.svelte`, `components/menus/addToPlaylist.ts`, `components/video/videoMenu.ts`, `services/library/*`. C13: Play next / Add to queue in the artist menu (top tracks of the artist, `hub.artist`, same source as `playTracks`; unit test in `entityMenu.test.ts`). E8: "Add to playlist" for a video: `PlaylistEditing.addTracks` takes item ids, check on a real playlist that Tidal accepts a video id on `playlists/{id}/items`, then extend `addToTidalPlaylist` and the sheet to accept a `Video`. Local playlists keep rejecting videos.
 
-**WP4 Videos** (I1 B2 C3 H6 + video rows of E8). Self-contained vertical: `Video` entity in `core/model/types.ts` (add-only), `sources/tidal/videos.ts` (`videos/{id}`, `videoUrl`, favourites `videos`, artist videos, search), a video player screen (`components/video/VideoPlayerPage.svelte`; native view via the platform video widget, pause the audio engine while it plays, resume on exit, system PiP where available), video grid / rail components, Library "Videos" segment mount (3 lines), Search "Videos" section mount (3 lines in `SearchResults.svelte`), artist Videos rail (3 lines in `ArtistPage.svelte`, rebase on WP2). Owns `components/video/*`, `sources/tidal/videos.ts`. Biggest unknown: native HLS video playback in NativeScript (the audio engine is audio only); spike it first (1 day), Android Media3 `PlayerView` and iOS `AVPlayerViewController`.
+**WP4 Video playback** (I1). Owns `components/video/*` (except `videoMenu.ts`), `sources/tidal/videos.ts`, `services/video/*`, and the single `android:supportsPictureInPicture` line of `AndroidManifest.xml`. Quality picker (`videoquality` LOW / MEDIUM / HIGH of `videos/{id}/playbackinfo`, persisted, default HIGH), full screen with landscape (hide the system bars, keep the 250 ms poll), PiP on Android (`enterPictureInPictureMode` on leave while playing, pause on the way out of PiP when dismissed). Technical base from the spike: Android `VideoView.android.ts` is its own Media3 `ExoPlayer` on a `TextureView` (the Media3 `Player.Listener` proxy never fires: poll), iOS `VideoView.ios.ts` is `AVPlayer` + `AVPlayerLayer`, the screen pauses the audio player on entry and resumes it only if it paused it. Verify the picker and full screen on the emulator; iOS stays unverified.
 
-**WP4 spike result (2026-12-30).** Native HLS video works with no plugin change and no new dependency.
-- **Android**: `@nativescript-community/audio-stream` already bundles `media3-exoplayer` + `-exoplayer-hls` (not `media3-ui`, so no `PlayerView`). `components/video/VideoView.android.ts` creates its own `ExoPlayer` and draws it on a plain `android.view.TextureView` (`setVideoTextureView`); the only app change is `android.view:TextureView` in `App_Resources/Android/native-api-usage.json` (the Media3 classes come through the plugin's own usage list). Seen playing on `Medium_Phone_2`: Tidal `playbackinfo` manifest, HLS master, picture and sound, pause / resume, seek, 10 s skip. As with the audio player the Media3 `Player.Listener` proxy never fires, so the view is polled (250 ms) by the screen.
-- **iOS** (written, never run): `VideoView.ios.ts` is an `AVPlayer` in an `AVPlayerLayer` on a `UIView` (frame set in `onLayout`), state from `timeControlStatus` / `AVPlayerItemStatus`, end from `AVPlayerItemDidPlayToEndTimeNotification`. `AVPlayerViewController` was not used: the screen draws its own controls so both platforms share one layout. `QuartzCore` typings added to `typings/references.d.ts`.
-- **Audio engine**: the video screen pauses the audio player when it opens (`player.pause()`, only if it was `playing`) and resumes it on the way out only if the screen paused it and the player is still `paused` (a track chosen meanwhile stays). Verified in the engine log: `paused` on entry, `playing` on back. The video has its own ExoPlayer (movie audio attributes, audio focus) and is released with the screen, so nothing leaks into the queue or the media session. The app going to the background pauses the video, it does not resume by itself.
-- **Not done**: quality picker (HIGH only), full screen / landscape, system PiP (needs `android:supportsPictureInPicture` on the activity, WP5 owns the manifest), background audio of a video, add video to a playlist (E8), no board in `docs/design` for the player: the screen extends Now playing (title / artist type, heart, `SeekBar`) with a 16:9 black stage.
-- Quirk to know: favourites need `userId`, which `TidalClient` keeps private, so `videos.ts` functions take it as an argument (`tidalAuth.session.userId` in `services/video/videos.ts`).
+**WP5 iOS pass and Tidal links** (P2 N17, and every iOS-unverified line). Owns `services/tidal/linkHandler.ios.ts`, `services/tidal/TidalLoginService.ts`, `App_Resources/iOS/*`, `services/player/*.ios.ts`, `components/player/NowPlaying.svelte` (one button). P2: iOS cold start from `tidal://` (queue the URL until the app is ready, route through `tidalLinks.ts`), an associated domain for `tidal.com` is out of reach (it needs Tidal's own association file): keep the scheme, Android: nothing left except the user choosing the app for https. N17: a Quality row in the Now playing "..." menu that opens the existing quality option sheet (`settings/pickQuality.ts`) for the current network and applies from the next track. iOS: run `ns prepare ios`, then on a simulator: gapless, output picker, lock screen commands (like, skip 15 s vs next / previous), Tidal login, video, lyrics; list what fails in ROADMAP. Needs a Mac with Xcode and a signed-in Tidal account.
 
-**WP5 Player behaviour and links** (P2 N4 N5 N7 N8 Q2 Q3 N14 N16 verify). Owns `core/player/*`, `core/queue/*`, `services/player/*`, `components/player/*` (except the one WP2 menu line), `App_Resources/**` manifest / plist. P2: parse `https://tidal.com/browse/{track|album|artist|playlist|mix}/..` and `tidal://` (new `services/links/tidalLink.ts`, tested), Android App Links intent filter and iOS associated domain / `onOpenURL`, route to `goTo`; also accept the same links in the Search field (paste). Queue: Clear, "Add queue to playlist" button (calls WP3 export), Pause after current (flag in `PlayerController`, honoured in `advance`). Wire the Normalisation setting (Off / Track / Album) to `setReplayGain` with the album gain; decide crossfade: implement or remove the slider. Register like / skip remote commands in both now-playing publishers. Device-verify gapless and queue restore on iOS.
+**Blocked on the plugin** (M11): the whole-track LRU byte cache needs Media3 `SimpleCache` and a prefetch hook in `@nativescript-community/audio-stream` (`docs/AUDIO_PLUGIN_GAPS.md`). App side is done (`StreamPrefetcher`, `cacheSizeMb` for the HTTP cache). Crossfade and equaliser (N8) are in the same gap list and are not TidalSwift features.
 
-**WP6 Offline, cache, account** (M4 M5 M8 M9 M11 M12 O3 O5 O6 O7). Owns `core/download/*`, `services/download/*`, `components/DownloadsPage.svelte`, new `components/AccountPage.svelte`, `services/tidal/TidalLoginService.ts`. "Keep my liked songs offline" (subscribe to `LikeSync` changes, download on like, remove on unlike when no other reason keeps the file, Wi-Fi only option), playlist downloads that resync when the remote changes (use the `etag` already stored in `playlist_link`), on-disk stream cache with LRU and prefetch depth (new `services/player/StreamCache` consumed through one `AudioEngine` hook; coordinate with WP5 on that one interface), downloads used-size line and "re-download for the current format", `subscriptionInfo` + `user` into an Account page (name, country, plan, valid until, highest quality; also feeds O7 tier limits), logout dialog with "remove downloads", manual refresh-token entry. The Settings page row that opens Account is a 3-line mount owned by the Preferences agent's file; send them the route name.
-
-Conflicts to watch: `SettingsPage.svelte` (Preferences agent), `entityMenu.ts` (WP2 only), `ArtistPage.svelte` (WP2, then WP4 mount), `core/model/types.ts` (WP4 add-only), `AudioEngine` interface (WP5 owns, WP6 consumes).
+Conflicts to watch: `LibraryPage.svelte` (WP1 only), `PlaylistPage.svelte` (WP2 only), `entityMenu.ts` (WP3 only), `AndroidManifest.xml` (WP4 PiP line, WP5 none), `NowPlaying.svelte` (WP5 one button).
