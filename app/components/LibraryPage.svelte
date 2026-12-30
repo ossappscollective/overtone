@@ -1,15 +1,16 @@
 <script lang="ts">
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
-    import { action } from '@nativescript-community/ui-dialogs';
+    import { View } from '@nativescript/core';
     import { onMount, untrack } from 'svelte';
-    import { type LibraryCategory, OFFLINE_DISABLED_SOURCES, countText, effectiveFilter, playlistItems, remotePlaylistItems, sortLabel } from '~/core/library/libraryView';
+    import { type LibraryCategory, OFFLINE_DISABLED_SOURCES, countText, effectiveFilter, effectiveSort, mixItems, playlistItems, remotePlaylistItems, sortLabel, withFollows } from '~/core/library/libraryView';
+    import type { FollowEntry } from '~/core/library/CollectionFollows';
     import type { PlaylistInfo } from '~/core/library/PlaylistStore';
     import { type LibraryFilter, type LibraryItem, queryLibrary } from '~/core/library/query';
     import type { Entity, Playlist, Track } from '~/core/model/types';
     import { formatBytes } from '~/core/download/view';
     import { downloads, playTracks } from '~/services/app';
-    import { createTidalPlaylist, favourites, loadAlbumItems, loadArtistItems, loadTrackItems, playlistLinks, playlists, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion } from '~/services/library';
+    import { collectionFollows, collectionVersion, createTidalPlaylist, favourites, loadAlbumItems, loadArtistItems, loadTrackItems, playlistLinks, playlists, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion } from '~/services/library';
     import { scanState } from '~/services/local/scan';
     import { offline } from '~/services/offline';
     import { browseMode } from '~/services/settings';
@@ -17,7 +18,6 @@
     import { tidalSession } from '~/services/tidal/TidalLoginService';
     import { windowInset } from '~/variables';
     import EmptyState from './common/EmptyState.svelte';
-    import { textPrompt } from './common/textPrompt';
     import Chip from './common/Chip.svelte';
     import Icon from './common/Icon.svelte';
     import LargeHeader from './common/LargeHeader.svelte';
@@ -29,16 +29,20 @@
     import ShapedIcon from './common/ShapedIcon.svelte';
     import { showToast } from './common/toast';
     import { openRecentlyPlayed } from './home/homeActions';
+    import { openFavouriteVideos } from './video/openVideo';
     import { openDownloads, openLibraryEntity, openLikedSongs, openPlaylist, openSourcePlaylist } from './library/navigation';
     import LibraryRow from './library/LibraryRow.svelte';
     import LibraryTabs from './library/LibraryTabs.svelte';
+    import { openPlaylistEdit } from './library/openPlaylistEdit';
     import { libraryFilter } from './library/state';
+    import { releaseSearchFocus } from './search/focus';
 
-    type Shortcut = 'liked' | 'downloads' | 'recent';
+    type Shortcut = 'liked' | 'downloads' | 'recent' | 'videos';
     type Row =
         | { type: 'header'; key: string }
         | { type: 'tabs'; key: string }
         | { type: 'scope'; key: string }
+        | { type: 'find'; key: string }
         | { type: 'filters'; key: string }
         | { type: 'shortcut'; key: string; id: Shortcut; segment: Segment }
         | { type: 'gap'; key: string }
@@ -49,7 +53,10 @@
     let songs = $state.raw<LibraryItem<Track>[]>([]);
     let albums = $state.raw<LibraryItem[]>([]);
     let artists = $state.raw<LibraryItem[]>([]);
+    let mixes = $state.raw<LibraryItem[]>([]);
     let playlistInfos = $state.raw<PlaylistInfo[]>([]);
+    // what the Library filter field holds: typed here, not kept between launches
+    let findText = $state('');
     // own playlists that mirror a Tidal one
     let linkedIds = $state.raw(new Set<string>());
     // the playlists of the Tidal account: they open the source's playlist page and are not edited from here
@@ -64,7 +71,8 @@
     let lastLoad = 0;
     let latestLoad = 0;
 
-    const filter = $derived(effectiveFilter($libraryFilter, $browseMode, $offline));
+    const sort = $derived(effectiveSort(category, $libraryFilter.sort));
+    const filter = $derived({ ...effectiveFilter($libraryFilter, $browseMode, $offline), sort, text: findText });
     const items = $derived.by<LibraryItem[]>(() => {
         switch (category) {
             case 'songs':
@@ -73,6 +81,8 @@
                 return albums;
             case 'artists':
                 return artists;
+            case 'mixes':
+                return mixes;
             default:
                 return [...playlistItems(playlistInfos), ...remotePlaylistItems(tidalLists)];
         }
@@ -82,13 +92,16 @@
     // badges only show in All mode: a single-source scope shows none
     const showBadges = $derived($browseMode === 'unified' && !$offline);
 
+    // Tidal videos only exist for a signed in account
+    const shortcuts = $derived<Shortcut[]>($tidalSession.loggedIn ? ['liked', 'downloads', 'recent', 'videos'] : ['liked', 'downloads', 'recent']);
     const rows = $derived.by<Row[]>(() => {
         const list: Row[] = [
             { type: 'header', key: 'header' },
             { type: 'tabs', key: 'tabs' },
             { type: 'scope', key: 'scope' },
+            { type: 'find', key: 'find' },
             { type: 'filters', key: 'filters' },
-            ...(['liked', 'downloads', 'recent'] as const).map((id, index): Row => ({ type: 'shortcut', key: `shortcut:${id}`, id, segment: segmentOf(index, 3) })),
+            ...shortcuts.map((id, index): Row => ({ type: 'shortcut', key: `shortcut:${id}`, id, segment: segmentOf(index, shortcuts.length) })),
             { type: 'gap', key: 'gap' }
         ];
         if (loaded && !shown.length) {
@@ -102,9 +115,9 @@
     async function load(which: LibraryCategory) {
         const current = ++latestLoad;
         lastLoad = Date.now();
-        const result = await (which === 'songs' ? loadTrackItems() : which === 'albums' ? loadAlbumItems() : which === 'artists' ? loadArtistItems() : playlists.list());
+        const result = await (which === 'songs' ? loadTrackItems() : which === 'albums' ? loadAlbumItems() : which === 'artists' ? loadArtistItems() : which === 'mixes' ? collectionFollows.list('mix') : playlists.list());
         const liked = await favourites.count('track');
-        const remote = which === 'playlists' ? await tidalPlaylists() : undefined;
+        const remote = which === 'playlists' ? withFollows(await tidalPlaylists(), await collectionFollows.list('playlist'), await collectionFollows.pending('playlist')) : undefined;
         const linked = which === 'playlists' ? await playlistLinks.list() : [];
         if (current !== latestLoad) {
             return;
@@ -115,6 +128,8 @@
             albums = result as LibraryItem[];
         } else if (which === 'artists') {
             artists = result as LibraryItem[];
+        } else if (which === 'mixes') {
+            mixes = mixItems((result as FollowEntry[]).map((entry) => ({ playlist: entry.entity, savedAt: entry.followedAt })));
         } else {
             playlistInfos = result as PlaylistInfo[];
             tidalLists = remote ?? [];
@@ -139,7 +154,7 @@
 
     // reload when the category changes, a scan saved something or a download finished
     $effect(() => {
-        void [$scanState.added, $scanState.removed, $scanState.status, reloads, $tidalFavouritesVersion, $tidalPlaylistsVersion];
+        void [$scanState.added, $scanState.removed, $scanState.status, reloads, $tidalFavouritesVersion, $tidalPlaylistsVersion, $collectionVersion];
         void load(category).catch((error) => console.error('library load failed', error));
     });
 
@@ -151,16 +166,15 @@
     });
 
     async function newPlaylist() {
-        const name = await textPrompt({ title: 'New playlist', label: 'Playlist name', action: 'Create' });
-        if (!name) {
+        const result = await openPlaylistEdit({ chooseDestination: $tidalSession.loggedIn });
+        if (!result) {
             return;
         }
         try {
-            const onTidal = $tidalSession.loggedIn && (await action({ title: 'Where?', actions: ['On Tidal'], cancelButtonText: 'On this device', cancelable: false })) === 'On Tidal';
-            await (onTidal ? createTidalPlaylist(name) : playlists.create({ name }));
+            await (result.onTidal ? createTidalPlaylist(result.title, result.description) : playlists.create({ name: result.title, description: result.description }));
             category = 'playlists';
             reloads++;
-            await showToast(`Created ${name}`);
+            await showToast(`Created ${result.title}`);
         } catch (error) {
             console.error('create playlist', error);
             await showToast('Could not create the playlist');
@@ -169,7 +183,7 @@
 
     async function openSort() {
         const SortSheet = (await import('./library/SortSheet.svelte')).default;
-        const next = await showBottomSheet<LibraryFilter | undefined>({ view: SortSheet, props: { category, items, filter: $libraryFilter }, detents: [{ fraction: 0.74 }], dismissOnDraggingDownSheet: true });
+        const next = await showBottomSheet<LibraryFilter | undefined>({ view: SortSheet, props: { category, items, filter: { ...$libraryFilter, sort }, text: findText }, detents: [{ fraction: 0.74 }], dismissOnDraggingDownSheet: true });
         if (next) {
             libraryFilter.set(next);
         }
@@ -188,17 +202,27 @@
     const SHORTCUT = {
         liked: { icon: 'ph-fill-heart', title: 'Liked songs', strong: true },
         downloads: { icon: 'ph-check-circle', title: 'Downloads', strong: false },
-        recent: { icon: 'ph-clock', title: 'Recently played', strong: false }
+        recent: { icon: 'ph-clock', title: 'Recently played', strong: false },
+        videos: { icon: 'ph-video', title: 'Videos', strong: false }
     } as const;
-    const shortcutSubtitle = (id: Shortcut) => (id === 'liked' ? `Playlist · ${countText(likedCount, 'song')}` : id === 'downloads' ? `${formatBytes(downloadedBytes)} · ${countText(downloadedCount, 'song')}` : 'Last 30 days');
-    const openShortcut = (id: Shortcut) => (id === 'liked' ? openLikedSongs() : id === 'downloads' ? openDownloads() : openRecentlyPlayed());
+    const shortcutSubtitle = (id: Shortcut) => (id === 'videos' ? 'Favourites on Tidal' : id === 'liked' ? `Playlist · ${countText(likedCount, 'song')}` : id === 'downloads' ? `${formatBytes(downloadedBytes)} · ${countText(downloadedCount, 'song')}` : 'Last 30 days');
+    const openShortcut = (id: Shortcut) => (id === 'videos' ? openFavouriteVideos() : id === 'liked' ? openLikedSongs() : id === 'downloads' ? openDownloads() : openRecentlyPlayed());
+    // the Android search view takes the focus (and the keyboard) when it is created, and a recycled row creates it again: give it back, a tap brings the keyboard
+    function keepOffFind(bar: unknown) {
+        if (bar instanceof View) {
+            releaseSearchFocus(bar);
+            [50, 300].forEach((delay) => setTimeout(() => releaseSearchFocus(bar), delay));
+        }
+    }
     const selectTemplate = (row: Row) => row.type;
     const EMPTY = {
         playlists: { icon: 'ph-playlist', title: 'No playlists yet', text: 'Create one with the + button.' },
         albums: { icon: 'ph-vinyl-record', title: 'No albums yet', text: 'Like an album, download one or scan this device.' },
         artists: { icon: 'ph-microphone-stage', title: 'No artists yet', text: 'Like an artist or scan this device.' },
-        songs: { icon: 'ph-music-notes', title: 'No songs yet', text: 'Like a song, download one or scan this device.' }
+        songs: { icon: 'ph-music-notes', title: 'No songs yet', text: 'Like a song, download one or scan this device.' },
+        mixes: { icon: 'ph-sparkle', title: 'No saved mixes', text: 'Open a mix on Tidal and tap the heart to keep it here.' }
     } as const;
+    const FIND_HINT = { playlists: 'Filter playlists', albums: 'Filter albums', artists: 'Filter artists', songs: 'Filter songs', mixes: 'Filter mixes' } as const;
 </script>
 
 <gridlayout>
@@ -223,12 +247,17 @@
                 <ScopeControl disabled={$offline ? [...OFFLINE_DISABLED_SOURCES] : []} />
             {/if}
         {/snippet}
+        {#snippet template_find({ item })}
+            {#if item.type === 'find'}
+                <uisearchbar class="mpSearchField" hint={FIND_HINT[category]} margin="4 16 0" onloaded={(event) => keepOffFind(event.object)} onclear={() => (findText = '')} ontextChange={(event) => (findText = event.value ?? '')} text={findText} />
+            {/if}
+        {/snippet}
         {#snippet template_filters({ item })}
             {#if item.type === 'filters'}
                 <gridlayout rows="auto" columns="auto,*,auto" margin="6 16 4 16">
                     <Chip icon="ph-check-circle" onTap={() => libraryFilter.update((current) => ({ ...current, downloadedOnly: !current.downloadedOnly }))} selected={$libraryFilter.downloadedOnly} text="Downloaded only" />
-                    <gridlayout rows="auto" accessibilityLabel={`Sort: ${sortLabel($libraryFilter.sort)}`} class="mpSortLabel" col={2} columns="auto,auto" ontap={openSort} verticalAlignment="middle">
-                        <label class="mpSortLabelText" text={sortLabel($libraryFilter.sort)} verticalAlignment="middle" />
+                    <gridlayout rows="auto" accessibilityLabel={`Sort: ${sortLabel(sort)}`} class="mpSortLabel" col={2} columns="auto,auto" ontap={openSort} verticalAlignment="middle">
+                        <label class="mpSortLabelText" text={sortLabel(sort)} verticalAlignment="middle" />
                         <Icon class="mpSortLabelIcon" col={1} marginLeft={4} name="ph-caret-down" size={16} verticalAlignment="middle" />
                     </gridlayout>
                 </gridlayout>
@@ -251,7 +280,7 @@
         {/snippet}
         {#snippet template_empty({ item })}
             {#if item.type === 'empty'}
-                <EmptyState icon={EMPTY[category].icon} text={$libraryFilter.downloadedOnly || filter.sources.length ? 'Nothing matches the filter.' : EMPTY[category].text} title={EMPTY[category].title} />
+                <EmptyState icon={EMPTY[category].icon} text={$libraryFilter.downloadedOnly || filter.sources.length || findText.trim() ? 'Nothing matches the filter.' : EMPTY[category].text} title={EMPTY[category].title} />
             {/if}
         {/snippet}
         {#snippet template_entry({ item })}

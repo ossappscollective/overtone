@@ -17,7 +17,7 @@
     <SegmentedControl onSelect={(id) => onSelect(id as LibraryCategory)} options={LIBRARY_CATEGORIES.map((category) => ({ value: category.id, label: category.label }))} {value} {...rest} />
 {:else}
     <!-- Android: text tabs, a 3 high primary line under the selected one over a hairline -->
-    <gridlayout rows="auto" class="mpLibraryTabs" columns="auto,auto,auto,auto" {...rest}>
+    <gridlayout rows="auto" class="mpLibraryTabs" columns={LIBRARY_CATEGORIES.map(() => 'auto').join(',')} {...rest}>
         {#each LIBRARY_CATEGORIES as category, index (category.id)}
             {@const selected = category.id === value}
             <stacklayout accessibilityLabel={category.label} accessibilityRole={AccessibilityRole.Button} accessibilityState={selected ? AccessibilityState.Selected : undefined} accessible={true} col={index} ontap={() => onSelect(category.id)}>

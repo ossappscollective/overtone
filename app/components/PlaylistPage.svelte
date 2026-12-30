@@ -2,7 +2,6 @@
     import type { CollectionViewReorderEventData } from '@nativescript-community/ui-collectionview';
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { goBack } from '@shared/utils/svelte/ui';
-    import { textPrompt } from './common/textPrompt';
     import { showMenu } from '@nativescript-community/ui-menu';
     import { confirm } from '@nativescript-community/ui-dialogs';
     import type { View } from '@nativescript/core';
@@ -16,7 +15,7 @@
     import { currentRealTheme } from '~/helpers/theme';
     import { tokenColors } from '~/helpers/tokens';
     import { downloads, hub, playerState, playTracks, player } from '~/services/app';
-    import { deleteTidalPlaylist, enabledSources, exportToTidal, isOwnTidalPlaylist, moveInTidalPlaylist, playlistLinks, playlists, removeTidalPlaylistItem, renameTidalPlaylist, saveSourcePlaylistLocally, syncWithTidal, tidalLinkOf } from '~/services/library';
+    import { collectionVersion, deleteTidalPlaylist, enabledSources, exportToTidal, followKindOf, isFollowed, isOwnTidalPlaylist, moveInTidalPlaylist, playlistLinks, playlists, removeTidalPlaylistItem, renameTidalPlaylist, saveSourcePlaylistLocally, setFollowed, syncWithTidal, tidalLinkOf } from '~/services/library';
     import { isIOS } from '~/utils/platform';
     import { isSameTrack } from './albumRows';
     import AppScreen from './common/AppScreen.svelte';
@@ -24,18 +23,18 @@
     import Icon from './common/Icon.svelte';
     import { openEntityMenu } from './common/entityMenu';
     import { stableId } from './common/listKeys';
-    import { heroBarHeight } from './common/heroOffset';
+    import { heroBarHeight, listOffset } from './common/heroOffset';
     import { drawUnderPadding, pageBottom } from './common/safeArea';
     import { type Segment, segmentOf } from './common/segment';
     import Skeleton from './common/Skeleton.svelte';
-    import SourceBadges from './common/SourceBadges.svelte';
     import { showToast } from './common/toast';
     import TrackRow from './common/TrackRow.svelte';
-    import ActionRow from './detail/ActionRow.svelte';
-    import { longDuration } from './detail/format';
-    import PlaylistCollage from './detail/PlaylistCollage.svelte';
+    import { firstCovers } from './detail/format';
+    import ListHeader from './detail/ListHeader.svelte';
     import { tintGradient } from './detail/tint';
     import { openPlaylist } from './library/navigation';
+    import { openPlaylistEdit } from './library/openPlaylistEdit';
+    import { datesLine, playlistMeta } from './library/playlistMeta';
     import { openExportResult, openPlayFrom } from './menus/sheets';
     import MiniPlayer from './player/MiniPlayer.svelte';
 
@@ -50,6 +49,9 @@
     // what the source answered for the playlist: it names the owner even when the page was opened from a search result
     let fetched = $state.raw<Playlist | undefined>();
     let renamedTitle = $state<string | undefined>();
+    let renamedDescription = $state<string | undefined>();
+    // the user follows this Tidal playlist (or has saved this mix)
+    let followed = $state(false);
     let tracks = $state.raw<Track[]>([]);
     let loaded = $state(false);
     let error = $state<string | undefined>();
@@ -63,10 +65,15 @@
     const tidalId = $derived(remote && [remote, fetched].some((candidate) => candidate && isOwnTidalPlaylist(candidate)) ? remote.refs.find((ref) => ref.source === 'tidal')?.id : undefined);
     const title = $derived(info?.name ?? renamedTitle ?? remote?.title ?? '');
     const owner = $derived(info?.owner ?? remote?.owner ?? (playlistId ? 'You' : ''));
-    const covers = $derived<Artwork[]>(info ? info.cover : remote?.artwork ? [remote.artwork] : tracks.flatMap((track) => (track.artwork ? [track.artwork] : [])).filter((artwork, index, all) => all.findIndex((other) => other.url === artwork.url) === index).slice(0, 4));
+    const covers = $derived<Artwork[]>(info ? info.cover : remote?.artwork ? [remote.artwork] : firstCovers(tracks));
     const sources = $derived(info?.sources ?? [...new Set(tracks.flatMap((track) => track.refs.map((ref) => ref.source)))]);
     const totalMs = $derived(info?.durationMs ?? tracks.reduce((sum, track) => sum + track.durationMs, 0));
-    const meta = $derived(['Playlist', tracks.length ? `${tracks.length} songs` : '', longDuration(totalMs), playlistId ? 'Private' : '', tidalLink ? 'Linked to Tidal' : ''].filter(Boolean).join(' · '));
+    const description = $derived(renamedDescription ?? info?.description ?? fetched?.description ?? remote?.description ?? '');
+    const dates = $derived(info ? [info.createdAt, info.updatedAt] : [fetched?.createdAt ?? remote?.createdAt, fetched?.updatedAt ?? remote?.updatedAt]);
+    const visibility = $derived(playlistId ? 'private' : (fetched ?? remote)?.public === undefined ? undefined : (fetched ?? remote)?.public ? 'public' : 'private');
+    const meta = $derived(playlistMeta({ songs: tracks.length, durationMs: totalMs, visibility, linked: !!tidalLink }));
+    const notes = $derived([description, datesLine(dates[0], dates[1])].filter(Boolean));
+    const followKind = $derived(remote && !tidalId && !(fetched && isOwnTidalPlaylist(fetched)) ? followKindOf(remote) : undefined);
     const tintAlpha = $derived(TOKEN_NUMBERS[$currentRealTheme === 'dark' || $currentRealTheme === 'black' ? 'dark' : 'light'].tintAlpha);
     const gradient = $derived(tintGradient($tokenColors.background, $tokenColors.tint, tintAlpha));
 
@@ -91,6 +98,7 @@
                 const page = await hub.playlist(remote, signal);
                 tracks = page.tracks;
                 fetched = page.playlist;
+                followed = await isFollowed(remote);
             }
             loaded = true;
         } catch (caught) {
@@ -121,22 +129,40 @@
         }
     }
 
-    async function rename() {
-        const name = await textPrompt({ title: 'Rename playlist', label: 'Playlist name', message: 'Pick a name you will recognise in your library.', initial: title, action: 'Rename' });
-        if (!name) {
+    async function edit() {
+        const result = await openPlaylistEdit({ initial: { title, description } });
+        if (!result) {
             return;
         }
         if (playlistId) {
-            await playlists.update(playlistId, { name });
+            await playlists.update(playlistId, { name: result.title, description: result.description });
             await load();
         } else if (tidalId) {
             try {
-                await renameTidalPlaylist(tidalId, name, fetched?.description ?? remote?.description);
-                renamedTitle = name;
+                await renameTidalPlaylist(tidalId, result.title, result.description);
+                renamedTitle = result.title;
+                renamedDescription = result.description;
             } catch (caught) {
-                console.error('tidal rename failed', caught);
-                void showToast('Could not rename the playlist');
+                console.error('tidal edit failed', caught);
+                void showToast('Could not save the playlist');
             }
+        }
+    }
+
+    async function toggleFollow() {
+        if (!remote || !followKind) {
+            return;
+        }
+        const next = !followed;
+        followed = next;
+        const source = fetched?.refs.length ? fetched : remote;
+        try {
+            await setFollowed({ ...source, artwork: source.artwork ?? remote.artwork, trackCount: source.trackCount ?? (tracks.length || undefined) }, next);
+            void showToast(followKind === 'mix' ? (next ? `Saved ${title} to your mixes` : `Removed ${title} from your mixes`) : next ? `Following ${title}` : `Unfollowed ${title}`);
+        } catch (caught) {
+            console.error('follow failed', caught);
+            followed = !next;
+            void showToast(followKind === 'mix' ? 'Could not save the mix' : 'Could not follow the playlist');
         }
     }
 
@@ -222,7 +248,7 @@
         }
         return [
             { id: 'edit', title: 'Edit order', onSelect: () => (editing = true) },
-            { id: 'rename', title: 'Rename', onSelect: () => void rename() },
+            { id: 'edit-details', title: 'Edit details', onSelect: () => void edit() },
             { id: 'download', title: 'Download', onSelect: () => void download() },
             ...copy,
             ...(playlistId ? [{ id: 'export', title: 'Export to Tidal', onSelect: () => void exportToTidalNow(false) }] : []),
@@ -253,8 +279,18 @@
     onDestroy(() => controller.abort());
     onMount(load);
 
+    const followLabel = () => (followKind === 'mix' ? (followed ? 'Remove from your mixes' : 'Save mix') : followed ? 'Unfollow playlist' : 'Follow playlist');
+
+    // a follow sent, imported or made from another page changes the heart
+    $effect(() => {
+        void $collectionVersion;
+        const current = remote;
+        if (current && loaded) {
+            void isFollowed(current).then((value) => (followed = value));
+        }
+    });
+
     const selectTemplate = (row: Row) => row.type;
-    const sourceCode = $derived(sources.map((source) => source.charAt(0).toUpperCase()).join(''));
 </script>
 
 <AppScreen bottom={false} hero={true} heroHeight={editing ? 0 : 300} menu={editing ? undefined : menuItems} onBack={() => (editing ? (editing = false) : goBack())} rows="*,auto" {scrollOffset} title={editing ? 'Edit order' : title}>
@@ -262,7 +298,7 @@
         <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
     {/if}
     <CollectionView
-        onscroll={(event) => (scrollOffset = Math.round(event.scrollOffset) || 0)}
+        onscroll={(event) => (scrollOffset = listOffset(event, 300))}
         paddingBottom={$pageBottom?.list ?? 0}
         paddingTop={editing ? $heroBarHeight : 0}
         onloaded={drawUnderPadding}
@@ -273,40 +309,30 @@
         reorderEnabled={editing}
         reorderLongPressEnabled={editing}>
         {#snippet template_header()}
-            <stacklayout>
-                <PlaylistCollage {covers} horizontalAlignment="center" marginTop={$heroBarHeight + 8} size={208} />
-                <label class="mpDetailTitle" horizontalAlignment="center" marginTop={20} padding="0 24" text={title} textWrap={true} />
-                {#if owner}
-                    <label class="mpDetailLink" horizontalAlignment="center" marginTop={4} text={owner} />
-                {/if}
-                <label class="mpDetailMeta" horizontalAlignment="center" marginTop={4} text={meta} />
-                {#if sources.length}
-                    <stacklayout horizontalAlignment="center" marginTop={10} orientation="horizontal">
-                        <SourceBadges code={sourceCode} size={18} />
-                        {#if sources.length > 1}
-                            <label class="mpDetailNote" marginLeft={8} text={`${sources.length} sources · mixed quality`} verticalAlignment="middle" />
-                        {/if}
-                    </stacklayout>
-                {/if}
-                <ActionRow
-                    actions={[
-                        { icon: 'ph-download-simple', label: 'Download', onTap: download },
-                        ...(isIOS ? [{ icon: 'ph-dots-three', label: 'More', onTap: (event: { object: unknown }) => void showMenu({ anchor: event.object as View, items: menuItems() }) }] : [])
-                    ]}
-                    disabled={!playable.length}
-                    margin="20 20 8"
-                    onPlay={() => play(false)}
-                    onShuffle={() => play(true)}>
-                    {#snippet lead()}
-                        {#if playlistId}
-                            <gridlayout class="mpActionPill" accessibilityLabel="Add songs" columns="auto,auto" height={isIOS ? 46 : 48} marginRight={10} ontap={addSongs} padding="0 18">
-                                <Icon marginRight={8} name="ph-plus" size={20} verticalAlignment="middle" />
-                                <label class="mpBtnLabel" col={1} text="Add songs" verticalAlignment="middle" />
-                            </gridlayout>
-                        {/if}
-                    {/snippet}
-                </ActionRow>
-            </stacklayout>
+            <ListHeader
+                actions={[
+                    ...(followKind ? [{ icon: 'ph-heart', activeIcon: 'ph-fill-heart', active: followed, label: followLabel(), onTap: toggleFollow }] : []),
+                    { icon: 'ph-download-simple', label: 'Download', onTap: download },
+                    ...(isIOS ? [{ icon: 'ph-dots-three', label: 'More', onTap: (event: { object: unknown }) => void showMenu({ anchor: event.object as View, items: menuItems() }) }] : [])
+                ]}
+                {covers}
+                disabled={!playable.length}
+                {meta}
+                {notes}
+                onPlay={() => play(false)}
+                onShuffle={() => play(true)}
+                {owner}
+                {sources}
+                {title}>
+                {#snippet lead()}
+                    {#if playlistId}
+                        <gridlayout class="mpActionPill" accessibilityLabel="Add songs" columns="auto,auto" height={isIOS ? 46 : 48} marginRight={10} ontap={addSongs} padding="0 18">
+                            <Icon marginRight={8} name="ph-plus" size={20} verticalAlignment="middle" />
+                            <label class="mpBtnLabel" col={1} text="Add songs" verticalAlignment="middle" />
+                        </gridlayout>
+                    {/if}
+                {/snippet}
+            </ListHeader>
         {/snippet}
         {#snippet template_track({ item })}
             {#if item.type === 'track'}

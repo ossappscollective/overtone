@@ -11,6 +11,7 @@ import { TidalSource } from '~/sources/tidal/TidalSource';
 import { tidalAuth } from '../app';
 import { nativeHttp } from '../http';
 import { tidalSession } from '../tidal/TidalLoginService';
+import { flushCollection, pullCollection, startCollectionSync } from './collection';
 import { libraryPort } from './port';
 import { favourites, likeDeclines, links, remoteFavourites } from './stores';
 
@@ -145,8 +146,10 @@ export async function syncTidalNow(): Promise<string> {
             imported.album ? `${imported.album} ${imported.album === 1 ? 'album' : 'albums'}` : '',
             imported.artist ? `${imported.artist} ${imported.artist === 1 ? 'artist' : 'artists'}` : ''
         ].filter(Boolean);
+        await flushCollection();
+        const collected = await pullCollection(true);
         const removed = result ? result.removed.track + result.removed.album + result.removed.artist : 0;
-        return [parts.length ? `Imported ${parts.join(', ')}` : 'Favourites are up to date', removed ? `${removed} removed on Tidal` : '', matched ? `${matched} found on Tidal` : '', sent ? `sent ${sent}` : '', failed ? `${failed} will be retried` : ''].filter(Boolean).join(' · ');
+        return [parts.length || collected ? `Imported ${[...parts, collected].filter(Boolean).join(', ')}` : 'Favourites are up to date', removed ? `${removed} removed on Tidal` : '', matched ? `${matched} found on Tidal` : '', sent ? `sent ${sent}` : '', failed ? `${failed} will be retried` : ''].filter(Boolean).join(' · ');
     } catch (error) {
         console.error('tidal sync failed', error);
         return 'Could not reach Tidal';
@@ -167,6 +170,7 @@ export function startTidalSync() {
             reconcileTimer = setTimeout(() => void reconcileLikes(true), RECONCILE_DELAY_MS);
         }
     });
+    startCollectionSync();
     let wasLoggedIn = false;
     tidalSession.subscribe(({ loggedIn }) => {
         if (loggedIn && !wasLoggedIn) {
@@ -253,6 +257,12 @@ export async function removeTidalPlaylistItem(playlistId: string, position: numb
 export async function addToTidalPlaylist(playlistId: string, tracks: readonly Track[], allowDuplicates = false): Promise<void> {
     await tidal.account.addToPlaylist(playlistId, tracks, allowDuplicates);
     playlistsChanged();
+}
+
+/** The songs of `candidates` a Tidal playlist already holds. */
+export async function tidalPlaylistHolds(playlistId: string, candidates: readonly Track[]): Promise<Track[]> {
+    const page = await tidal.playlist(playlistId);
+    return candidates.filter((candidate) => positionsOfTidalTrack(page.tracks, candidate).length > 0);
 }
 
 /** Removes every copy of `track` from a Tidal playlist; resolves with how many were removed. */

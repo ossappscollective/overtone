@@ -84,3 +84,65 @@ describe('source order', () => {
         expect(normalizeOrder(['youtube', 'bogus', 'youtube'])).toEqual(['youtube', 'tidal', 'local']);
     });
 });
+
+describe('duration, created and updated sorts', () => {
+    const playlist = (title: string, extra: Partial<LibraryItem> = {}): LibraryItem => ({
+        entity: { kind: 'playlist', title, refs: [{ source: 'tidal', id: title }] },
+        addedAt: 0,
+        playCount: 0,
+        downloaded: false,
+        lossless: false,
+        ...extra
+    });
+    const lists = [playlist('Short', { durationMs: 60_000, createdAt: 30, updatedAt: 5 }), playlist('Long', { durationMs: 900_000, createdAt: 10, updatedAt: 50 }), playlist('Undated')];
+    const names = (list: readonly LibraryItem[]) => list.map((entry) => (entry.entity.kind === 'artist' ? entry.entity.name : entry.entity.title));
+
+    it('puts the longest first and what has no duration last', () => {
+        expect(names(queryLibrary(lists, filter({ sort: 'duration' })))).toEqual(['Long', 'Short', 'Undated']);
+    });
+
+    it('takes the duration of a track from the track', () => {
+        const songs = [item(track('tidal', 'Brief', 'A', { durationMs: 1000 })), item(track('tidal', 'Epic', 'A', { durationMs: 600_000 }))];
+        expect(titles(queryLibrary(songs, filter({ sort: 'duration' })))).toEqual(['Epic', 'Brief']);
+    });
+
+    it('puts the newest created or updated first and the undated last', () => {
+        expect(names(queryLibrary(lists, filter({ sort: 'created' })))).toEqual(['Short', 'Long', 'Undated']);
+        expect(names(queryLibrary(lists, filter({ sort: 'updated' })))).toEqual(['Long', 'Short', 'Undated']);
+    });
+});
+
+describe('text filter', () => {
+    const songs = [
+        item(track('tidal', 'Blue Monday', 'New Order', { album: { title: 'Power, Corruption & Lies', refs: [] } })),
+        item(track('tidal', 'Bizarre Love Triangle', 'New Order')),
+        item(track('youtube', 'Café del Mar', 'Energy 52'))
+    ];
+
+    it('matches the title, an artist or the album, whatever the case or the accents', () => {
+        expect(titles(queryLibrary(songs, filter({ text: 'blue' })))).toEqual(['Blue Monday']);
+        expect(titles(queryLibrary(songs, filter({ text: 'NEW ORDER', sort: 'title' })))).toEqual(['Bizarre Love Triangle', 'Blue Monday']);
+        expect(titles(queryLibrary(songs, filter({ text: 'cafe' })))).toEqual(['Café del Mar']);
+        expect(titles(queryLibrary(songs, filter({ text: 'corruption' })))).toEqual(['Blue Monday']);
+    });
+
+    it('needs every word to match, in any field', () => {
+        expect(titles(queryLibrary(songs, filter({ text: 'order triangle' })))).toEqual(['Bizarre Love Triangle']);
+        expect(titles(queryLibrary(songs, filter({ text: 'order nothing' })))).toEqual([]);
+    });
+
+    it('matches the owner and the description of a playlist, the name of an artist', () => {
+        const entries: LibraryItem[] = [
+            { entity: { kind: 'playlist', title: 'Mix', owner: 'Dana', description: 'for running', refs: [] }, addedAt: 0, playCount: 0, downloaded: false, lossless: false },
+            { entity: { kind: 'artist', name: 'Daft Punk', refs: [] }, addedAt: 0, playCount: 0, downloaded: false, lossless: false }
+        ];
+        expect(queryLibrary(entries, filter({ text: 'dana' }))).toHaveLength(1);
+        expect(queryLibrary(entries, filter({ text: 'running' }))).toHaveLength(1);
+        expect(queryLibrary(entries, filter({ text: 'daft' }))).toHaveLength(1);
+    });
+
+    it('an empty or blank text filters nothing, and the count follows it', () => {
+        expect(queryLibrary(songs, filter({ text: '   ' }))).toHaveLength(3);
+        expect(countLibrary(songs, filter({ text: 'new order' }))).toBe(2);
+    });
+});

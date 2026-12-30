@@ -1,4 +1,4 @@
-import type { Album, AlbumType, Artist, ArtistLite, Artwork, AudioTier, Playlist, QualityInfo, SourceRef, Track } from '~/core/model/types';
+import type { Album, AlbumType, Artist, AudioMeta, ArtistLite, Artwork, AudioTier, Playlist, QualityInfo, SourceRef, Track } from '~/core/model/types';
 import { splitVersion } from '~/core/match/normalize';
 import { TIDAL } from './config';
 
@@ -34,6 +34,9 @@ export interface TidalTrackJson {
     audioQuality?: string;
     mediaMetadata?: { tags?: string[] };
     replayGain?: number;
+    bpm?: number | null;
+    key?: string | null;
+    keyScale?: string | null;
     artist?: TidalArtistJson;
     artists?: TidalArtistJson[];
     album?: TidalAlbumJson;
@@ -51,6 +54,11 @@ export interface TidalPlaylistJson {
     creator?: { id?: number; name?: string };
     /** `EDITORIAL` for Tidal's own lists, whose cover has the title drawn in. */
     type?: string;
+    created?: string;
+    lastUpdated?: string;
+    /** Seconds. */
+    duration?: number;
+    publicPlaylist?: boolean;
 }
 
 const ARTIST_SIZES = [160, 320, 480, 750];
@@ -89,10 +97,17 @@ export function tierOf(audioQuality?: string, tags?: string[]): AudioTier | unde
 
 function qualityOf(json: TidalTrackJson): QualityInfo | undefined {
     const tier = tierOf(json.audioQuality, json.mediaMetadata?.tags);
-    if (json.mediaMetadata?.tags?.includes('DOLBY_ATMOS') && !tier) {
-        return { tier: 'atmos' };
+    const atmos = json.mediaMetadata?.tags?.includes('DOLBY_ATMOS');
+    if (atmos && !tier) {
+        return { tier: 'atmos', atmos: true };
     }
-    return tier ? { tier } : undefined;
+    return tier ? { tier, ...(atmos ? { atmos: true } : {}) } : undefined;
+}
+
+function audioOf(json: TidalTrackJson): AudioMeta | undefined {
+    const bpm = json.bpm || undefined;
+    const key = json.key || undefined;
+    return bpm || key ? { bpm, key, keyScale: json.keyScale || undefined } : undefined;
 }
 
 export function mapArtistLite(json: TidalArtistJson): ArtistLite {
@@ -161,6 +176,7 @@ export function mapTrack(json: TidalTrackJson): Track {
         trackNumber: json.trackNumber,
         discNumber: json.volumeNumber,
         explicit: json.explicit,
+        audio: audioOf(json),
         artwork: tidalImage(json.album?.cover, ALBUM_SIZES),
         refs: [trackRef]
     };
@@ -168,6 +184,23 @@ export function mapTrack(json: TidalTrackJson): Track {
 
 function withTitleInImage(artwork: Artwork | undefined, titleInImage: boolean): Artwork | undefined {
     return artwork && titleInImage ? { ...artwork, titleInImage } : artwork;
+}
+
+/** Tidal writes `2024-01-02T03:04:05.000+0000`: the zone has no colon, which `Date.parse` does not accept everywhere. */
+export function parseTidalDate(text: string | undefined): number | undefined {
+    const time = text ? Date.parse(text.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) : Number.NaN;
+    return Number.isNaN(time) ? undefined : time;
+}
+
+function dateFields(json: TidalPlaylistJson): Pick<Playlist, 'createdAt' | 'updatedAt' | 'durationMs' | 'public'> {
+    const createdAt = parseTidalDate(json.created);
+    const updatedAt = parseTidalDate(json.lastUpdated);
+    return {
+        ...(createdAt === undefined ? {} : { createdAt }),
+        ...(updatedAt === undefined ? {} : { updatedAt }),
+        ...(json.duration ? { durationMs: json.duration * 1000 } : {}),
+        ...(json.publicPlaylist === undefined ? {} : { public: json.publicPlaylist })
+    };
 }
 
 export function mapPlaylist(json: TidalPlaylistJson): Playlist {
@@ -178,6 +211,7 @@ export function mapPlaylist(json: TidalPlaylistJson): Playlist {
         owner: json.creator?.name,
         ownerId: json.creator?.id === undefined ? undefined : String(json.creator.id),
         trackCount: json.numberOfTracks,
+        ...dateFields(json),
         artwork: withTitleInImage(tidalImage(json.squareImage ?? json.image, PLAYLIST_SIZES), json.type === 'EDITORIAL'),
         refs: [ref(json.uuid)]
     };

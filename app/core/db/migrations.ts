@@ -264,7 +264,28 @@ const REMOTE_FAVOURITES: Migration = {
     ]
 };
 
-export const MIGRATIONS: readonly Migration[] = [INITIAL, DOWNLOAD_STATE, LIBRARY_DATA, LIKE_OUTBOX, REMOTE_FAVOURITES, PLAYLIST_LINK, SCROBBLE_OUTBOX];
+export const COLLECTION_FOLLOW: Migration = {
+    version: 8,
+    name: 'collection follow: the source playlists and mixes the user follows, with whether the account has them',
+    statements: [
+        // `followed` is what the user wants, `synced` whether the account says the same; a row that is both unfollowed and synced is deleted
+        `CREATE TABLE collection_follow (
+            source TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('playlist', 'mix')),
+            source_id TEXT NOT NULL,
+            followed INTEGER NOT NULL,
+            synced INTEGER NOT NULL,
+            entity_json TEXT NOT NULL,
+            added_at INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            retry_at INTEGER NOT NULL DEFAULT 0,
+            last_error TEXT,
+            PRIMARY KEY (source, kind, source_id)
+        )`
+    ]
+};
+
+export const MIGRATIONS: readonly Migration[] = [INITIAL, DOWNLOAD_STATE, LIBRARY_DATA, LIKE_OUTBOX, REMOTE_FAVOURITES, PLAYLIST_LINK, SCROBBLE_OUTBOX, COLLECTION_FOLLOW];
 
 const DESTRUCTIVE = /\bDROP\b|\bDELETE\s+FROM\b/i;
 

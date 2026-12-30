@@ -11,7 +11,7 @@
     font-family: $uiFontMedium;
     font-size: 15;
     padding: 10 0;
-    margin-right: 24;
+    margin-right: 20;
 }
 .mpLibraryTabSelected {
     color: var(--mpInk);
@@ -235,6 +235,9 @@
     background-color: var(--mpTint);
     border-radius: 999;
     padding: 6 12;
+}
+.mpConnectedPillGlyph {
+    color: var(--mpOnTint);
 }
 .mpConnectedPillText {
     color: var(--mpOnTint);

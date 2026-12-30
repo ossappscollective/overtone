@@ -10,10 +10,21 @@ export type AudioTier = 'low' | 'medium' | 'high' | 'max' | 'atmos';
 
 export interface QualityInfo {
     tier?: AudioTier;
+    /** The source also serves a Dolby Atmos version of this track. */
+    atmos?: boolean;
     codec?: string;
     bitrateKbps?: number;
     bitDepth?: number;
     sampleRateHz?: number;
+}
+
+/** What the source knows about the sound of a track: tempo and musical key (Tidal gives both). */
+export interface AudioMeta {
+    bpm?: number;
+    /** `C`, `F#`, `Eb`... */
+    key?: string;
+    /** `MAJOR` or `MINOR`. */
+    keyScale?: string;
 }
 
 /** Points to one entity inside one source. A merged entity carries one per source it was found in. */
@@ -68,6 +79,7 @@ export interface Track extends EntityBase {
     trackNumber?: number;
     discNumber?: number;
     explicit?: boolean;
+    audio?: AudioMeta;
     /** Set by "Play from…": only this source plays, no downloaded or scanned copy takes its place. */
     pinnedSource?: SourceId;
 }
@@ -102,9 +114,28 @@ export interface Playlist extends EntityBase {
     ownerId?: string;
     description?: string;
     trackCount?: number;
+    /** Epoch ms, when the source tells. */
+    createdAt?: number;
+    updatedAt?: number;
+    durationMs?: number;
+    /** Anyone with the link can open it. */
+    public?: boolean;
 }
 
 export type Entity = Track | Album | Artist | Playlist;
+
+/** A music video. Not part of `Entity`: the unifier, the queue and the library do not know it; it plays on a screen of its own (`components/video`). */
+export interface Video extends EntityBase {
+    kind: 'video';
+    title: string;
+    artists: ArtistLite[];
+    durationMs: number;
+    explicit?: boolean;
+    /** ISO date, when the source knows it. */
+    releaseDate?: string;
+    /** The source can stream it (Tidal flags some videos as not available in the country). */
+    available: boolean;
+}
 
 export interface SearchResults {
     tracks: Track[];

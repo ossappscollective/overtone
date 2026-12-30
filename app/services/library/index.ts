@@ -11,3 +11,6 @@ export { lineIndexAt } from '~/core/lyrics/lrc';
 export { lyricsFooter, type Lyrics, type LyricLine } from '~/core/lyrics/types';
 export { addToTidalPlaylist, createTidalPlaylist, deleteTidalPlaylist, flushLikes, isOwnTidalPlaylist, likeStateOf, likeStatesOf, likeSyncVersion, reconcileLikes, moveInTidalPlaylist, pullTidalFavourites, removeFromTidalPlaylist, removeTidalPlaylistItem, renameTidalPlaylist, startTidalSync, syncTidalNow, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion, writableTidalPlaylists } from './tidalSync';
 export { exportToTidal, playlistLinks, saveSourcePlaylistLocally, syncWithTidal, tidalLinkOf } from './playlistSync';
+export { collectionFollows, collectionVersion, flushCollection, followKindOf, followedMixes, isFollowed, pullCollection, setFollowed } from './collection';
+export { addQueueToPlaylist, type PlaylistTarget } from './playlistQueue';
+export { addQueueMessage, type AddQueueResult } from '~/core/library/queuePlaylist';

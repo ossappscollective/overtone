@@ -2,6 +2,7 @@
     import type { PlaylistInfo } from '~/core/library/PlaylistStore';
     import type { Entity, SourceRef } from '~/core/model/types';
     import { countText } from '~/core/library/libraryView';
+    import { MIX_REF_PREFIX } from '~/sources/tidal/mixes';
     import { ARTWORK_RADIUS } from '~/utils/platform';
     import Artwork from '../common/Artwork.svelte';
     import Icon from '../common/Icon.svelte';
@@ -33,7 +34,7 @@
             case 'artist':
                 return 'Artist';
             case 'playlist':
-                return playlist ? countText(playlist.trackCount, 'song') : [countText(entity.trackCount ?? 0, 'song'), entity.owner].filter(Boolean).join(' · ');
+                return playlist ? countText(playlist.trackCount, 'song') : [entity.trackCount ? countText(entity.trackCount, 'song') : '', entity.owner ?? (entity.refs[0]?.id.startsWith(MIX_REF_PREFIX) ? entity.description : undefined)].filter(Boolean).join(' · ');
             default:
                 return '';
         }

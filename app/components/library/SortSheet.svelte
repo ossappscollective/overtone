@@ -1,8 +1,8 @@
 <script lang="ts">
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { untrack } from 'svelte';
-    import { type LibraryCategory, effectiveFilter, isDefaultFilter, showCountLabel, toggleSource } from '~/core/library/libraryView';
-    import { DEFAULT_LIBRARY_FILTER, LIBRARY_SORTS, type LibraryFilter, type LibraryItem, countLibrary } from '~/core/library/query';
+    import { type LibraryCategory, effectiveFilter, isDefaultFilter, showCountLabel, sortsFor, toggleSource } from '~/core/library/libraryView';
+    import { DEFAULT_LIBRARY_FILTER, type LibraryFilter, type LibraryItem, countLibrary } from '~/core/library/query';
     import type { SourceId } from '~/core/model/types';
     import { offline } from '~/services/offline';
     import { browseMode } from '~/services/settings';
@@ -19,8 +19,10 @@
         /** The list being filtered, for the live count. */
         items: readonly LibraryItem[];
         filter: LibraryFilter;
+        /** What the filter field of the Library holds: it narrows the count but is not part of the sheet. */
+        text?: string;
     }
-    const { category, filter, items }: Props = $props();
+    const { category, filter, items, text = '' }: Props = $props();
 
     let draft = $state<LibraryFilter>(untrack(() => ({ ...filter, sources: [...filter.sources] })));
     const SOURCES: { id: SourceId; label: string }[] = [
@@ -31,7 +33,7 @@
     // a single-source scope or offline decides the sources, the chips only show it
     const locked = $derived($browseMode !== 'unified' || $offline);
     const shownSources = $derived(effectiveFilter(draft, $browseMode, $offline).sources);
-    const count = $derived(countLibrary(items, effectiveFilter(draft, $browseMode, $offline)));
+    const count = $derived(countLibrary(items, { ...effectiveFilter(draft, $browseMode, $offline), text }));
 </script>
 
 <!-- a bottom sheet is not inside a page: taps need a gesture root -->
@@ -43,7 +45,7 @@
         </gridlayout>
 
         <label class="mpSectionLabel" text="Sort by" />
-        {#each LIBRARY_SORTS as sort (sort.id)}
+        {#each sortsFor(category) as sort (sort.id)}
             {@const selected = draft.sort === sort.id}
             <gridlayout rows="auto" class="mpSheetOption" accessibilityLabel={sort.label} columns="*,auto" ontap={() => (draft = { ...draft, sort: sort.id })}>
                 <label class={selected ? 'mpSheetOptionText mpSheetOptionSelected' : 'mpSheetOptionText'} text={sort.label} verticalAlignment="middle" />
