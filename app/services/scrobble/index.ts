@@ -5,6 +5,7 @@ import type { Track } from '~/core/model/types';
 import { DEFAULT_API_ROOT, ListenBrainzClient, listenBrainzApiRoot, type TokenCheck } from '~/core/scrobble/ListenBrainzClient';
 import { ScrobbleOutbox } from '~/core/scrobble/ScrobbleOutbox';
 import { type ScrobbleStatus, Scrobbler } from '~/core/scrobble/Scrobbler';
+import { serverName, tokenFailureText } from '~/core/scrobble/view';
 import { nativeHttp } from '../http';
 import { libraryPort } from '../library/port';
 import { nativeVault } from '../secureVault';
@@ -15,6 +16,8 @@ const KEY_ENABLED = 'listenbrainz_enabled';
 const KEY_USER = 'listenbrainz_user';
 const KEY_STATUS = 'listenbrainz_status';
 const KEY_SERVER = 'listenbrainz_server';
+const KEY_TOKEN_HINT = 'listenbrainz_token_hint';
+const KEY_CHECKED_AT = 'listenbrainz_checked_at';
 
 function storedStatus(): ScrobbleStatus {
     try {
@@ -29,11 +32,16 @@ export const listenBrainzEnabled = writable<boolean>(ApplicationSettings.getBool
 export const listenBrainzUser = writable<string>(ApplicationSettings.getString(KEY_USER, ''));
 /** API root of the server, the official one unless the user runs their own. */
 export const listenBrainzServer = writable<string>(ApplicationSettings.getString(KEY_SERVER, DEFAULT_API_ROOT));
+/** The last four characters of the saved token (all Settings ever shows of it) and when the server last accepted it. */
+export const listenBrainzTokenHint = writable<string>(ApplicationSettings.getString(KEY_TOKEN_HINT, ''));
+export const listenBrainzCheckedAt = writable<number | undefined>(ApplicationSettings.getNumber(KEY_CHECKED_AT, 0) || undefined);
 export const scrobbleStatus = writable<ScrobbleStatus>(storedStatus());
 
 listenBrainzEnabled.subscribe((value) => ApplicationSettings.setBoolean(KEY_ENABLED, value));
 listenBrainzUser.subscribe((value) => ApplicationSettings.setString(KEY_USER, value));
 listenBrainzServer.subscribe((value) => ApplicationSettings.setString(KEY_SERVER, value));
+listenBrainzTokenHint.subscribe((value) => ApplicationSettings.setString(KEY_TOKEN_HINT, value));
+listenBrainzCheckedAt.subscribe((value) => ApplicationSettings.setNumber(KEY_CHECKED_AT, value ?? 0));
 
 const apiRoot = () => get(listenBrainzServer);
 
@@ -98,6 +106,8 @@ export async function connectListenBrainz(token: string, server = ''): Promise<T
     const check = await new ListenBrainzClient(nativeHttp, () => root).validateToken(trimmed);
     if (check.kind === 'valid') {
         listenBrainzServer.set(root);
+        listenBrainzTokenHint.set(trimmed.slice(-4));
+        listenBrainzCheckedAt.set(Date.now());
         nativeVault.set(TOKEN_KEY, trimmed);
         listenBrainzUser.set(check.userName);
         listenBrainzEnabled.set(true);
@@ -106,12 +116,43 @@ export async function connectListenBrainz(token: string, server = ''): Promise<T
     return check;
 }
 
+export type TokenSheetResult = { ok: true } | { ok: false; message: string };
+
+/** What the token sheet calls: the token is checked with the server before it is stored, a rejected one is never kept. */
+export async function saveListenBrainzConnection(values: { server: string; token: string }): Promise<TokenSheetResult> {
+    const address = values.server.trim();
+    if (address && !listenBrainzApiRoot(address)) {
+        return { ok: false, message: tokenFailureText({ kind: 'invalid', message: 'The server address must start with http:// or https://' }, '', true) };
+    }
+    const check = await connectListenBrainz(values.token, address);
+    if (check.kind === 'valid') {
+        return { ok: true };
+    }
+    return { ok: false, message: tokenFailureText(check, serverName(address ? (listenBrainzApiRoot(address) ?? address) : DEFAULT_API_ROOT)) };
+}
+
+/** "Test connection": the saved token against the saved server. */
+export async function testListenBrainzConnection(): Promise<string> {
+    const token = nativeVault.get(TOKEN_KEY);
+    if (!token) {
+        return 'Add a ListenBrainz token first';
+    }
+    const check = await new ListenBrainzClient(nativeHttp, apiRoot).validateToken(token);
+    if (check.kind === 'valid') {
+        listenBrainzCheckedAt.set(Date.now());
+        return `Connected as ${check.userName}`;
+    }
+    return tokenFailureText(check, serverName(get(listenBrainzServer)));
+}
+
 /** Forgets the token. Listens still waiting stay in the outbox until a token is saved again. */
 export function disconnectListenBrainz(): void {
     nativeVault.remove(TOKEN_KEY);
     listenBrainzUser.set('');
     listenBrainzEnabled.set(false);
     listenBrainzServer.set(DEFAULT_API_ROOT);
+    listenBrainzTokenHint.set('');
+    listenBrainzCheckedAt.set(undefined);
 }
 
 /** "Submit pending": sends everything waiting now and says what happened in one line. */

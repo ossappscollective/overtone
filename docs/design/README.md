@@ -4,7 +4,7 @@ This folder is the visual design of the app. `docs/DESIGN.md` stays the source o
 
 Read in this order:
 
-1. Look at `previews/` (PNG, all 47 boards, labelled with the board file name).
+1. Look at `previews/` (PNG, all 57 boards, labelled with the board file name).
 2. Read [`SCREENS.md`](SCREENS.md): layout, sizes, states and platform differences per screen, and which existing component to use.
 3. When you need an exact value (padding, radius, colour of one element), open the board in `boards/` and read its inline `style`. Every number in the design is written there, nothing is computed at run time.
 
@@ -18,6 +18,7 @@ Read in this order:
 | `boards/{Ios,Android}{Home,Search,Artist,Album,NowPlaying,Library,Settings,TrackMenu}.dc.html` | The 16 dark screens, 390 × 844. |
 | `boards/{Ios,Android}{Home,NowPlaying,Library,Settings}Light.dc.html` | The light variants. |
 | `boards/{Ios,Android}{SearchStart,Playlist,ArtistAbout,Lyrics,Queue,ContextMenu,AddToPlaylist,SortFilter,Downloads,AudioQuality,Welcome}.dc.html` | The 22 second-pass screens (menus, sheets, playlist, lyrics, bio, downloads, audio, onboarding). |
+| `boards/{Ios,Android}{SourceDetail,TokenEmpty,TokenBusy,TokenError,TextPrompt}.dc.html` | Text input patterns: source detail page, API token sheet in its three states, short text prompt. |
 | `boards/canvas.json` | Position of each board on the design canvas. |
 | `generator/build_boards.py` | Python script that writes every board from shared functions (`python3 build_boards.py <out dir>`). Change a shared component there and all screens follow. |
 

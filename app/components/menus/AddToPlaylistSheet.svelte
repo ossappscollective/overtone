@@ -1,7 +1,6 @@
 <script lang="ts">
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
-    import { prompt } from '@nativescript-community/ui-dialogs';
     import { onMount } from 'svelte';
     import { type AddTarget, addTargets } from '~/core/library/availability';
     import type { Track } from '~/core/model/types';
@@ -12,6 +11,7 @@
     import Icon from '../common/Icon.svelte';
     import { stableId } from '../common/listKeys';
     import SourceBadge from '../common/SourceBadge.svelte';
+    import { textPrompt } from '../common/textPrompt';
     import { showToast } from '../common/toast';
     import PlaylistCollage from '../detail/PlaylistCollage.svelte';
     import { positionsOf, splitForTidal } from './addToPlaylist';
@@ -91,9 +91,8 @@
     }
 
     async function create() {
-        const answer = await prompt({ title: 'New playlist', hintText: 'Name', okButtonText: 'Create', cancelButtonText: 'Cancel', defaultText: '' });
-        const name = answer.text.trim();
-        if (!answer.result || !name) {
+        const name = await textPrompt({ title: 'New playlist', label: 'Playlist name', action: 'Create' });
+        if (!name) {
             return;
         }
         const playlist = await playlists.create({ name });

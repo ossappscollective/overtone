@@ -376,6 +376,86 @@
    "h": 844,
    "title": "Android \u00b7 Welcome",
    "is_interactive": true
+  },
+  "IosSourceDetail.dc.html": {
+   "x": 0,
+   "y": 7900,
+   "w": 390,
+   "h": 844,
+   "title": "iOS \u00b7 Source detail",
+   "is_interactive": true
+  },
+  "IosTokenEmpty.dc.html": {
+   "x": 470,
+   "y": 7900,
+   "w": 390,
+   "h": 844,
+   "title": "iOS \u00b7 Token sheet \u00b7 empty",
+   "is_interactive": true
+  },
+  "IosTokenBusy.dc.html": {
+   "x": 940,
+   "y": 7900,
+   "w": 390,
+   "h": 844,
+   "title": "iOS \u00b7 Token sheet \u00b7 checking",
+   "is_interactive": true
+  },
+  "IosTokenError.dc.html": {
+   "x": 1410,
+   "y": 7900,
+   "w": 390,
+   "h": 844,
+   "title": "iOS \u00b7 Token sheet \u00b7 error",
+   "is_interactive": true
+  },
+  "IosTextPrompt.dc.html": {
+   "x": 1880,
+   "y": 7900,
+   "w": 390,
+   "h": 844,
+   "title": "iOS \u00b7 Text prompt",
+   "is_interactive": true
+  },
+  "AndroidSourceDetail.dc.html": {
+   "x": 0,
+   "y": 9120,
+   "w": 390,
+   "h": 844,
+   "title": "Android \u00b7 Source detail",
+   "is_interactive": true
+  },
+  "AndroidTokenEmpty.dc.html": {
+   "x": 470,
+   "y": 9120,
+   "w": 390,
+   "h": 844,
+   "title": "Android \u00b7 Token sheet \u00b7 empty",
+   "is_interactive": true
+  },
+  "AndroidTokenBusy.dc.html": {
+   "x": 940,
+   "y": 9120,
+   "w": 390,
+   "h": 844,
+   "title": "Android \u00b7 Token sheet \u00b7 checking",
+   "is_interactive": true
+  },
+  "AndroidTokenError.dc.html": {
+   "x": 1410,
+   "y": 9120,
+   "w": 390,
+   "h": 844,
+   "title": "Android \u00b7 Token sheet \u00b7 error",
+   "is_interactive": true
+  },
+  "AndroidTextPrompt.dc.html": {
+   "x": 1880,
+   "y": 9120,
+   "w": 390,
+   "h": 844,
+   "title": "Android \u00b7 Text prompt",
+   "is_interactive": true
   }
  },
  "order": [
@@ -425,7 +505,17 @@
   "AndroidSortFilter.dc.html",
   "AndroidDownloads.dc.html",
   "AndroidAudioQuality.dc.html",
-  "AndroidWelcome.dc.html"
+  "AndroidWelcome.dc.html",
+  "IosSourceDetail.dc.html",
+  "IosTokenEmpty.dc.html",
+  "IosTokenBusy.dc.html",
+  "IosTokenError.dc.html",
+  "IosTextPrompt.dc.html",
+  "AndroidSourceDetail.dc.html",
+  "AndroidTokenEmpty.dc.html",
+  "AndroidTokenBusy.dc.html",
+  "AndroidTokenError.dc.html",
+  "AndroidTextPrompt.dc.html"
  ],
  "notes": {
   "t_ios": {
@@ -455,6 +545,20 @@
    "text": "iOS 26 \u00b7 Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome",
    "kind": "title1",
    "maxW": 5170
+  },
+  "t_ios3": {
+   "x": 0,
+   "y": 7650,
+   "text": "iOS 26 \u00b7 Text input: source detail, API token sheet (empty, checking, error), short text prompt",
+   "kind": "title1",
+   "maxW": 3000
+  },
+  "t_and3": {
+   "x": 0,
+   "y": 8870,
+   "text": "Android \u00b7 Text input: source detail, API token sheet (empty, checking, error), short text prompt",
+   "kind": "title1",
+   "maxW": 3000
   },
   "t_and2": {
    "x": 0,

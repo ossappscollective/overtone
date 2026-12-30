@@ -1,7 +1,7 @@
 <script lang="ts">
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
-    import { action, prompt } from '@nativescript-community/ui-dialogs';
+    import { action } from '@nativescript-community/ui-dialogs';
     import { onMount, untrack } from 'svelte';
     import { type LibraryCategory, OFFLINE_DISABLED_SOURCES, countText, effectiveFilter, playlistItems, remotePlaylistItems, sortLabel } from '~/core/library/libraryView';
     import type { PlaylistInfo } from '~/core/library/PlaylistStore';
@@ -17,6 +17,7 @@
     import { tidalSession } from '~/services/tidal/TidalLoginService';
     import { windowInset } from '~/variables';
     import EmptyState from './common/EmptyState.svelte';
+    import { textPrompt } from './common/textPrompt';
     import Chip from './common/Chip.svelte';
     import Icon from './common/Icon.svelte';
     import LargeHeader from './common/LargeHeader.svelte';
@@ -150,9 +151,8 @@
     });
 
     async function newPlaylist() {
-        const answer = await prompt({ title: 'New playlist', hintText: 'Name', okButtonText: 'Create', cancelButtonText: 'Cancel', defaultText: '' });
-        const name = answer.text?.trim();
-        if (!answer.result || !name) {
+        const name = await textPrompt({ title: 'New playlist', label: 'Playlist name', action: 'Create' });
+        if (!name) {
             return;
         }
         try {

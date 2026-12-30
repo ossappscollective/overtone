@@ -165,7 +165,7 @@ Same rules as above. All are drawn for both platforms (`<Platform><Name>.dc.html
 
 **Artist about (`ArtistAbout`)**: pushed from the "monthly listeners" line on `Artist` (chevron). Scrolls under a small title bar. "Fans also like": circle (iOS) or cookie (Android) rail, 92, with badges below. "About": a card with the artist picture (height 150, radius 18 / 28), three stats (listeners, albums, `on this device`, Plex Mono 22 / 600 with 12.5 label), bio text 15 / line 1.45 `ink`, clamped to 5 lines with `Read more` in `primary`, source line `Biography from Tidal · also on YouTube Music` 12 `ink3`. The bio comes from the first enabled source that has one, in source priority order; show which one.
 
-**Lyrics (`Lyrics`)**: the second page of the Now playing artwork pager (swipe, page dots under it, the Lyrics button of the bottom row toggles it); title, seek bar and transport of Now playing stay below, so the page has only the lines and the footer. Lines 27 / 800, line-height 1.18, tracking -0.6. States per line: current = `ink` (the part already sung is `ink`, the rest `ink` at .55, this is the progress highlight), past and future lines = `ink` at .32 and grow fainter with distance; **iOS** adds a blur (1.5 px per line of distance, max 4). Tap a line = seek there. Footer row of the page: lyrics provider (`Synced lyrics · Tidal`), share, text size (`Aa`). Unsynced lyrics: same view, no highlight, plain scroll, footer says `Not synced`. No lyrics: centred message, no action.
+**Lyrics (`Lyrics`)**: full-screen replacement of the Now playing artwork area, same cover tint, compact title bar (title, artist, "..."), chevron-down returns. Lines 27 / 800, line-height 1.18, tracking -0.6. States per line: current = `ink` (the part already sung is `ink`, the rest `ink` at .55, this is the progress highlight), past and future lines = `ink` at .32 and grow fainter with distance; **iOS** adds a blur (1.5 px per line of distance, max 4). Tap a line = seek there. Bottom: thin seek bar, previous / play / next, then a footer row: lyrics provider (`Synced lyrics · Tidal`), share, text size (`Aa`). Unsynced lyrics: same view, no highlight, plain scroll, footer says `Not synced`. No lyrics: centred message, no action.
 
 **Queue (`Queue`)**: a tall sheet (top 96 pt left uncovered so the mini artwork stays visible) over Now playing. Header: `Queue` 24 / 800, `Done`. Pills: `Shuffle`, `Repeat`, `Autoplay` (the active ones filled `tint`). Sections with the 13 / 700 label: `NOW PLAYING`, `NEXT FROM <ALBUM OR PLAYLIST>`, `AUTOPLAY · <SEED> RADIO` (the part that Autoplay adds, so it can be told apart and cleared). Rows = `TrackRow` with a drag handle at the right instead of "..."; swipe left = remove (iOS), long press the handle = drag (both). The currently playing row is `primary`. Each queue item keeps its `SourceRef`s, so fall-through still works after a reorder.
 
@@ -181,7 +181,37 @@ Same rules as above. All are drawn for both platforms (`<Platform><Name>.dc.html
 
 **Welcome (`Welcome`)**: first launch and `Settings > account`. No tab bar. `Skip` top right, headline 34 / 800 (`Your music, in one place.`) and one line of help, then one card per source: `Local files` (found count and a check, no button: permission is asked when the card appears), `Tidal` (`Sign in to Tidal`, `primary` button), `YouTube Music` (`Sign in` and `Not now`: it works signed out). `Continue` (full width, `primary`) is enabled at once, because Local needs nothing. The footnote says what is connected and that sources can be changed in Settings.
 
-**Links in the prototype** (the boards are clickable): Search tab > SearchStart > (recent) > Search; Artist "monthly listeners" > ArtistAbout; Library sort > SortFilter; Library Downloads row > Downloads; Library "Night drive" > Playlist; Now playing `quote` icon > Lyrics, `queue` icon > Queue; TrackMenu "Add to playlist" > AddToPlaylist; Settings account > Welcome, "Streaming quality" > AudioQuality.
+### Text input in Settings (`SourceDetail`, `TokenEmpty`, `TokenBusy`, `TokenError`, `TextPrompt`)
+
+Rule: **the size and risk of the value decide the container.** One shared component per container, used by every settings input.
+
+| Value | Container | iOS | Android |
+|---|---|---|---|
+| API token, key, server URL, anything long or secret or that needs validating | **Token sheet** | page sheet (`uibottomsheet`), glass | modal bottom sheet, `surface` |
+| Short single value with no validation (rename playlist, new playlist, a number) | **Text prompt** | native alert with one text field (`TextPrompt`) | M3 basic dialog with an outlined field |
+| A source with several fields (account, token, region, test) | **Source detail** page, pushed from the Settings source row | large title page | large title page |
+| Confirmations (sign out, delete downloads, clear recents) | alert / dialog with the destructive button in `danger` | native alert | M3 dialog |
+
+Never use an alert for a token: it truncates a 100+ character value, has no room for help or errors, and cannot show a checking state.
+
+**Source detail** (`SourceDetail`, pushed from the source name in `Settings > Sources and order`): account card (avatar, name, plan, `Connected` pill) then `ACCOUNT` (streaming quality), `ADVANCED` (`API token` with the masked value `•••• 4f2a` and when it was last checked, `Client ID` showing `Built-in` or `Custom`, `Test connection` with `Run` at the right), a hint line, and a separate destructive row `Sign out of Tidal` (`danger`). The tab bar stays. Tapping `API token` opens the token sheet.
+
+**Token sheet** (`TokenEmpty`, `TokenBusy`, `TokenError`): sheet over `SourceDetail` (iOS: top 96, radius 40, glass; Android: top 96, radius 28, `surface`; scrim .55, blurred on iOS). Content, in order:
+1. Grabber. Title row: source badge 28 + `Tidal API token` 21 / 800, `Cancel` at the right (15 / 700 `primary`). Swipe down and back also cancel (confirm only when the field has text).
+2. One short paragraph (14 / `ink2`) saying what the token is for and where it is stored (`Keychain` / `Android Keystore`).
+3. `Where do I find this?` link 14 / 700 `primary` with an `arrow-up-right` glyph (opens the docs in the browser).
+4. The **secret field**: masked by default, Plex Mono 16 with letter-spacing 2, leading `key` glyph on iOS, eye toggle (shows or hides) and clear `x` when it holds text. Empty state shows the placeholder and a `Paste` pill (`tint` / `onTint`, clipboard glyph) inside the field. iOS: filled `hair` field, height 54, radius 18, a 12 / 700 uppercase label above, 2 px `primary` border while focused. Android: outlined field, height 56, radius 12, floating label in `primary` on a notch, 2 px border when focused. Autocorrect, autocapitalise, spell-check and suggestions are all off; keyboard is the secure / password type.
+5. Helper line (12.5): idle = format hint; checking = spinner + `Checking with Tidal...`; error = `warning` glyph + message in `danger`, always saying what the source answered (`401`) and what to try.
+6. Primary button, full width, height 52, radius 26 (iOS) / 16 (Android): `Save` disabled (`surface3`, `ink3` text) while empty; `Checking...` with a spinner while the token is validated (field and Cancel stay enabled, a second tap does nothing); `Try again` after a rejection. On success the sheet closes and the Settings row shows `•••• 4f2a` and `Connected`. The token is validated **before** it is stored; a rejected token is never kept.
+7. The keyboard stays up in `TokenEmpty` and `TokenError` (drawn as a labelled block: it is system UI), and is dismissed in `TokenBusy`.
+
+Never show the saved token again: only the last four characters. Replacing it means pasting a new one. Store it in the Keychain (iOS) and the Keystore (Android), not in the settings store.
+
+**Text prompt** (`TextPrompt`, Rename playlist shown over `Playlist`): **iOS** alert, width 284, radius 34, glass, title 17 / 700, one line of message 13 `ink2`, field height 38 radius 10 with a 1.5 px `primary` border, two equal buttons at 48 (`Cancel` regular, the action in 700) split by hairlines. **Android** M3 dialog, margins 30, radius 28, `surface3`, leading glyph 24 `primary`, title 24 / 600, outlined field with a floating label, text buttons `Cancel` and the action right-aligned (14.5 / 700 `primary`). The field is pre-filled and selected; the action is disabled while the field is empty or unchanged. Default keyboard, capitalise words, no secure entry.
+
+New tokens: none (`danger` was added with the second-pass screens). New components: `SecretField`, `TokenSheet`, `TextPrompt` (see mapping).
+
+**Links in the prototype** (the boards are clickable): Search tab > SearchStart > (recent) > Search; Artist "monthly listeners" > ArtistAbout; Library sort > SortFilter; Library Downloads row > Downloads; Library "Night drive" > Playlist; Now playing `quote` icon > Lyrics, `queue` icon > Queue; TrackMenu "Add to playlist" > AddToPlaylist; Settings account > Welcome, "Streaming quality" > AudioQuality, Settings Tidal row > SourceDetail > API token > TokenEmpty (Rename playlist alert is reached from the Playlist "..." menu, drawn as `TextPrompt`).
 
 New tokens used by these screens: `danger` (dark `#FF8A8E`, light `#B3261E`), for destructive menu rows and failed downloads only.
 
@@ -216,6 +246,9 @@ New tokens used by these screens: `danger` (dark `#FF8A8E`, light `#B3261E`), fo
 | Downloads | `DownloadsPage.svelte` | `CollectionView` |
 | Audio and playback | `settings/AudioSettings.svelte` | `uislider`, `uisegmentedbar`, switches |
 | Welcome | `WelcomePage.svelte` | none, plain `AppScreen` |
+| Source detail | `settings/SourceDetailPage.svelte` | `AppScreen`, `ListRow` |
+| Token sheet (`SecretField`) | `common/SecretField.svelte`, `settings/TokenSheet.svelte` | `uibottomsheet`, native text field with `secureTextEntry` |
+| Text prompt | `common/textPrompt.ts` | `@nativescript/core` `prompt()` or `uialert` style dialog, one field |
 
 ## 8. Suggested build order
 

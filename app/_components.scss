@@ -848,3 +848,112 @@ $scrimMix: #0000009e;
 .mpRecentRemove {
     color: var(--mpInk2);
 }
+
+// Input field (InputField.svelte): iOS is a filled field under an uppercase label, Android an outlined field with the label on the border (_android.scss).
+.mpFieldWrap {
+    margin: 0 0 4 0;
+}
+.mpFieldLabel {
+    color: var(--mpInk3);
+    font-family: $uiFontBold;
+    font-size: 12;
+    letter-spacing: 0.06;
+    padding: 0 4 8 4;
+    text-transform: uppercase;
+}
+.mpFieldLabelError {
+    color: var(--mpDanger);
+}
+.mpField {
+    background-color: var(--mpControlFill);
+    border-color: transparent;
+    border-radius: 18;
+    border-width: 2;
+    height: 54;
+    padding: 0 14 0 16;
+}
+.mpFieldFocused {
+    border-color: var(--mpPrimary);
+}
+.mpFieldError {
+    border-color: var(--mpDanger);
+}
+.mpFieldGlyph {
+    color: var(--mpInk3);
+    margin-right: 10;
+}
+.mpFieldInput {
+    background-color: transparent;
+    border-width: 0;
+    color: var(--mpInk);
+    font-family: $dataFontMedium;
+    font-size: 16;
+    padding: 0;
+    placeholder-color: var(--mpInk3);
+}
+.mpFieldInputSecret {
+    letter-spacing: 0.12;
+}
+.mpFieldAction {
+    color: var(--mpInk2);
+    margin-left: 12;
+}
+.mpFieldPaste {
+    background-color: var(--mpTint);
+    border-radius: 999;
+    height: 34;
+    padding: 0 12;
+}
+.mpFieldPasteGlyph {
+    color: var(--mpOnTint);
+    margin-right: 6;
+}
+.mpFieldPasteText {
+    color: var(--mpOnTint);
+    font-family: $uiFontBold;
+    font-size: 13.5;
+}
+// the line under a field: format hint, checking, error
+.mpFieldHelp {
+    color: var(--mpInk3);
+    font-size: 12.5;
+    line-height: 17;
+    padding: 8 4 0 4;
+}
+.mpFieldHelpError {
+    color: var(--mpDanger);
+    font-family: $uiFontSemiBold;
+}
+
+// Token sheet (settings/TokenSheet.svelte)
+.mpTokenTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 21;
+    letter-spacing: -0.015;
+}
+.mpTokenCancel {
+    color: var(--mpPrimary);
+    font-family: $uiFontBold;
+    font-size: 15;
+    padding: 8 0 8 12;
+}
+.mpTokenText {
+    color: var(--mpInk2);
+    font-size: 14;
+    line-height: 20;
+}
+.mpTokenHelp {
+    margin: 10 0 18 0;
+}
+.mpTokenLink {
+    color: var(--mpPrimary);
+    font-family: $uiFontBold;
+    font-size: 14;
+}
+.mpTokenLinkGlyph {
+    color: var(--mpPrimary);
+}
+.mpTokenStatus {
+    margin-top: 2;
+}

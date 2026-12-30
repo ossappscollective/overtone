@@ -229,3 +229,24 @@
     track-background-color: var(--mpTint);
     track-fill-color: var(--mpPrimary);
 }
+
+// "Connected" pill of an account card (source detail pages)
+.mpConnectedPill {
+    background-color: var(--mpTint);
+    border-radius: 999;
+    padding: 6 12;
+}
+.mpConnectedPillText {
+    color: var(--mpOnTint);
+    font-family: $uiFontBold;
+    font-size: 12.5;
+}
+// "Run" at the end of a row
+.mpRowAction {
+    color: var(--mpPrimary);
+    font-family: $uiFontBold;
+    font-size: 15;
+}
+.mpAvatarGlyph {
+    color: var(--mpOnPrimary);
+}

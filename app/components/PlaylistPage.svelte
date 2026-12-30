@@ -2,8 +2,9 @@
     import type { CollectionViewReorderEventData } from '@nativescript-community/ui-collectionview';
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { goBack } from '@shared/utils/svelte/ui';
+    import { textPrompt } from './common/textPrompt';
     import { showMenu } from '@nativescript-community/ui-menu';
-    import { confirm, prompt } from '@nativescript-community/ui-dialogs';
+    import { confirm } from '@nativescript-community/ui-dialogs';
     import type { View } from '@nativescript/core';
     import { onDestroy, onMount } from 'svelte';
     import { availabilityOf, type TrackAvailability } from '~/core/library/availability';
@@ -121,9 +122,8 @@
     }
 
     async function rename() {
-        const answer = await prompt({ title: 'Rename playlist', hintText: 'Name', defaultText: title, okButtonText: 'Rename', cancelButtonText: 'Cancel' });
-        const name = answer.text?.trim();
-        if (!answer.result || !name) {
+        const name = await textPrompt({ title: 'Rename playlist', label: 'Playlist name', message: 'Pick a name you will recognise in your library.', initial: title, action: 'Rename' });
+        if (!name) {
             return;
         }
         if (playlistId) {

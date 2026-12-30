@@ -654,7 +654,10 @@ def s_settings():
                   ex='background:%s;border-radius:%dpx;padding:14px 16px' % (C['surface'] if IOS() else C['surface2'], 24 if IOS() else 28)), t=18)
 
     def srow(n, s, name, sub, on):
-        return FX([ic('drag', 22, C['ink3']), MONO(str(n), 13, C['ink3'], 'width:10px'), badge(s, True, 28), COL([T(name, 16, 600), T(sub, 12.5, 500, C['ink2'])], gap=2, ex='flex:1;min-width:0'), toggle(on)], gap=12)
+        col = COL([T(name, 16, 600), T(sub, 12.5, 500, C['ink2'])], gap=2, ex='flex:1;min-width:0')
+        if s == 'T':
+            col = A(href('SourceDetail'), col, name, 'display:block;flex:1;min-width:0')
+        return FX([ic('drag', 22, C['ink3']), MONO(str(n), 13, C['ink3'], 'width:10px'), badge(s, True, 28), col, toggle(on)], gap=12)
     src = setgroup([srow(1, 'L', 'Local files', '2,418 songs · plays first', True), srow(2, 'T', 'Tidal', 'HiFi Plus · lossless', True),
                     srow(3, 'Y', 'YouTube Music', 'Signed out · Opus 160', True)])
     hint = pad(T('Playback tries sources from top to bottom and moves on when a track is unavailable. Drag to reorder.', 12.5, 500, C['ink2'], 'line-height:1.4'), t=10, l=28 if IOS() else 24, r=28)
@@ -1026,13 +1029,127 @@ def s_welcome():
     return root(body(title + cards) + skip + foot)
 
 
+# ---------------------------------------------------------------- Text input patterns
+ICONS['eye'] = '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'
+ICONS['clipboard'] = '<rect x="6" y="5" width="12" height="16" rx="2.500"/><path d="M9 5.200V4.500A1.500 1.500 0 0 1 10.500 3h3A1.500 1.500 0 0 1 15 4.500v.7M9.500 11h5M9.500 15h5"/>'
+ICONS['warning'] = '<path d="M12 4.500l8.500 15h-17z"/><path d="M12 10v4.500M12 17.200v.01"/>'
+ICONS['circle-check'] = '<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16.200 9.500"/>'
+ICONS['key'] = '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l2.500 2.500M14 9l2 2"/>'
+ICONS['globe'] = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 2.600 2.800 15.400 0 18M12 3c-2.800 2.600-2.800 15.400 0 18"/>'
+
+
+def spinner(col, size=18):
+    return ('<svg width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round" style="flex-shrink:0"><circle cx="12" cy="12" r="9" opacity=".28"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>' % (size, size, col))
+
+
+def keyboard(secure=True):
+    h = 291 if IOS() else 276
+    return ('<div style="position:absolute;left:0;right:0;bottom:0;height:%dpx;background:%s;border-top:1px solid %s;display:flex;align-items:center;justify-content:center;%s">%s</div>'
+            % (h, C['surface2'] if not IOS() else 'rgba(60,60,80,.55)', C['hair'], '' if not IOS() else 'backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);', T('System keyboard · %s' % (('iOS, secure entry, no suggestions' if IOS() else 'Gboard, password type, no suggestions') if secure else ('iOS, default, capitalise words' if IOS() else 'Gboard, text, capitalise words')), 12.5, 600, C['ink3'])))
+
+
+def tfield(value, label_txt, state='idle', masked=True, placeholder=''):
+    """secret text field. state: idle | focus | busy | error"""
+    border = {'error': C['danger'], 'focus': C['primary'], 'idle': C['outline'], 'busy': C['outline']}[state]
+    txt = ('•' * 26) if (masked and value) else value
+    if value:
+        val = (MONO(txt, 16, C['ink'] if state != 'busy' else C['ink2'], 'letter-spacing:2px;white-space:nowrap;overflow:hidden;flex:1;min-width:0') if masked
+               else T(txt, 16, 500, C['ink'], 'flex:1;min-width:0'))
+    else:
+        val = T(placeholder, 16, 500, C['ink3'], 'flex:1')
+    trail = []
+    if value and state != 'busy' and masked:
+        trail.append(ic('eye', 22, C['ink2']))
+    if not value:
+        trail.append(FX([ic('clipboard', 18, C['onTint'], 2), T('Paste', 13.5, 700, C['onTint'])], gap=6, ex='height:34px;padding:0 12px;border-radius:17px;background:%s' % C['tint']))
+    elif state in ('error', 'focus'):
+        trail.append(ic('x', 20, C['ink3']))
+    if IOS():
+        return (T(label_txt, 12, 700, C['ink3'], 'letter-spacing:.06em;text-transform:uppercase;padding:0 4px 8px')
+                + FX([ic('key', 20, C['ink3'])] + [val] + trail, gap=10, ex='height:54px;padding:0 14px 0 16px;border-radius:18px;background:%s;box-sizing:border-box;border:%spx solid %s' % (C['hair'], 2 if state in ('error', 'focus') else 1, border if state in ('error', 'focus') else 'transparent')))
+    lab = T(label_txt, 12, 600, C['danger'] if state == 'error' else (C['primary'] if state == 'focus' else C['ink2']), 'position:absolute;left:12px;top:-8px;padding:0 4px;background:%s' % C['surface'])
+    return ('<div style="position:relative;margin-top:8px">%s%s</div>' % (lab, FX([val] + trail, gap=10, ex='height:56px;padding:0 16px;border-radius:12px;box-sizing:border-box;border:%spx solid %s' % (2 if state in ('error', 'focus') else 1, border))))
+
+
+def token_sheet(state):
+    base = s_sourcedetail()
+    head = FX([FX([badge('T', True, 28), T('Tidal API token', 21, 800, ex='letter-spacing:-.3px')], gap=10), T('Cancel', 15, 700, C['primary'])], jc='space-between', ex='margin-bottom:12px')
+    why = T('Paste a token from your Tidal developer dashboard. It replaces the built-in client and stays on this device, in the %s.' % ('Keychain' if IOS() else 'Android Keystore'), 14, 500, C['ink2'], 'line-height:1.4')
+    link = FX([T('Where do I find this?', 14, 700, C['primary']), ic('arrow-up-right', 16, C['primary'], 2.2)], gap=4, ex='margin:10px 0 18px')
+    if state == 'empty':
+        fld = tfield('', 'API token', 'focus', True, 'Paste your token')
+        helper = T('Looks like eyJ… and is 100+ characters long.', 12.5, 500, C['ink3'], 'padding:8px 4px 0')
+        save = FX([T('Save', 15.5, 700, C['ink3'])], jc='center', ex='height:52px;border-radius:%dpx;background:%s;margin-top:22px' % (26 if IOS() else 16, C['surface3']))
+        extra = keyboard()
+    elif state == 'busy':
+        fld = tfield('x', 'API token', 'busy', True)
+        helper = FX([spinner(C['primary'], 14), T('Checking with Tidal…', 12.5, 600, C['ink2'])], gap=8, ex='padding:10px 4px 0')
+        save = FX([spinner(C['onPrimary']), T('Checking…', 15.5, 700, C['onPrimary'])], gap=10, jc='center', ex='height:52px;border-radius:%dpx;background:%s;margin-top:22px;opacity:.9' % (26 if IOS() else 16, C['primary']))
+        extra = ''
+    else:
+        fld = tfield('x', 'API token', 'error', True)
+        helper = FX([ic('warning', 16, C['danger'], 2.2), T('Tidal rejected this token (401). Check that it has the playback scope, then paste it again.', 12.5, 600, C['danger'], 'line-height:1.35;flex:1')], gap=8, ai='flex-start', ex='padding:10px 4px 0')
+        save = FX([T('Try again', 15.5, 700, C['onPrimary'])], jc='center', ex='height:52px;border-radius:%dpx;background:%s;margin-top:22px' % (26 if IOS() else 16, C['primary']))
+        extra = keyboard()
+    top = 330 if state == 'busy' else 96
+    return over(base, dim(.55, IOS()) + sheet(head + why + link + fld + helper + save, top) + extra)
+
+
+def s_sourcedetail():
+    hd = push_header('Tidal', 'Settings')
+    acct = pad(FX([shape(56, C['primary'], T('F', 24, 800, C['onPrimary']), 9, 0.06),
+                   COL([T('farfromrefuge', 17, 700), T('HiFi Plus · France', 13, 500, C['ink2'])], gap=3, ex='flex:1'),
+                   FX([ic('circle-check', 16, C['onTint'], 2.2), T('Connected', 12.5, 700, C['onTint'])], gap=5, ex='height:28px;padding:0 10px;border-radius:14px;background:%s' % C['tint'])], gap=14,
+                  ex='background:%s;border-radius:%dpx;padding:14px 16px' % (C['surface'] if IOS() else C['surface2'], 24 if IOS() else 28)), t=16)
+
+    def row(icon, title, sub, trail=None, col=None, link=None):
+        inner = FX([shape(36, C['tint'], ic(icon, 20, C['onTint'])), COL([T(title, 16, 600, col), T(sub, 12.5, 500, C['ink2'])] if sub else [T(title, 16, 600, col)], gap=2, ex='flex:1;min-width:0'),
+                    trail or ic('chev-right', 20, C['ink3'])], gap=14, ex='width:100%')
+        return A(link, inner, title, 'display:block') if link else inner
+    acc = setgroup([row('wave', 'Streaming quality', 'Wi-Fi: Max · Mobile: High', link=href('AudioQuality'))])
+    adv = setgroup([row('key', 'API token', '•••• 4f2a · checked 2 min ago', link=href('TokenEmpty')), row('lock', 'Client ID', 'Built-in'),
+                    row('circle-check', 'Test connection', None, trail=T('Run', 14.5, 700, C['primary']))])
+    hint = pad(T('A custom token replaces the built-in client. Remove it to go back to the default.', 12.5, 500, C['ink2'], 'line-height:1.4'), t=10, l=28 if IOS() else 24, r=28)
+    out = '<div style="margin:22px %dpx 0">%s</div>' % (20 if IOS() else 16, FX([T('Sign out of Tidal', 16, 700, C['danger'])], jc='center', ex='height:52px;border-radius:%dpx;background:%s' % (24 if IOS() else 24, C['surface'])))
+    return root(body(COL([hd, acct, label('Account'), acc, label('Advanced'), adv, hint, out])) + chrome('Settings', False))
+
+
+def s_tokenempty():
+    return token_sheet('empty')
+
+
+def s_tokenbusy():
+    return token_sheet('busy')
+
+
+def s_tokenerror():
+    return token_sheet('error')
+
+
+def s_textprompt():
+    base = s_playlist()
+    if IOS():
+        field = FX([T('Night drive', 16, 500)], ex='height:38px;padding:0 12px;border-radius:10px;background:%s;border:1.5px solid %s;box-sizing:border-box;margin:14px 0 0;width:100%%' % (C['hair'], C['primary']))
+        box = ('<div style="position:absolute;left:50%%;top:250px;transform:translateX(-50%%);width:284px;border-radius:34px;overflow:hidden;%s">%s%s</div>'
+               % (glass('background:%s;' % ('rgba(44,44,60,.78)' if THEME == 'dark' else 'rgba(255,255,255,.88)')),
+                  '<div style="padding:22px 20px 16px;display:flex;flex-direction:column;align-items:center">%s%s%s</div>' % (T('Rename playlist', 17, 700), T('Pick a name you will recognise in your library.', 13, 500, C['ink2'], 'text-align:center;margin-top:4px;line-height:1.35'), field),
+                  '<div style="display:flex;border-top:1px solid %s;height:48px">%s<div style="width:1px;background:%s"></div>%s</div>' % (C['hair'], FX([T('Cancel', 17, 500, C['primary'])], jc='center', ex='flex:1'), C['hair'], FX([T('Rename', 17, 700, C['primary'])], jc='center', ex='flex:1'))))
+    else:
+        field = tfield('Night drive', 'Playlist name', 'focus', False)
+        box = ('<div style="position:absolute;left:30px;right:30px;top:230px;border-radius:28px;background:%s;padding:24px 24px 18px;box-sizing:border-box">%s%s<div style="margin-top:20px"></div>%s%s</div>'
+               % (C['surface3'], ic('playlist', 24, C['primary']), T('Rename playlist', 24, 600, ex='margin-top:14px'),
+                  field.replace(C['surface'], C['surface3']), FX([T('Cancel', 14.5, 700, C['primary']), T('Rename', 14.5, 700, C['primary'])], gap=24, jc='flex-end', ex='margin-top:24px')))
+    return over(base, dim(.5, IOS()) + box + keyboard(False))
+
+
 SCREENS = [('Home', s_home), ('Search', s_search), ('Artist', s_artist), ('Album', s_album), ('NowPlaying', s_now), ('Library', s_library), ('Settings', s_settings), ('TrackMenu', s_trackmenu)]
 LIGHT_SET = ('Home', 'NowPlaying', 'Library', 'Settings')
 EXTRA = [('SearchStart', s_searchstart, 'Search start'), ('Playlist', s_playlist, 'Playlist'), ('ArtistAbout', s_about, 'Artist about'), ('Lyrics', s_lyrics, 'Lyrics'),
          ('Queue', s_queue, 'Queue'), ('ContextMenu', s_menu, 'Context menu'), ('AddToPlaylist', s_addpl, 'Add to playlist'), ('SortFilter', s_sort, 'Sort and filter'),
          ('Downloads', s_downloads, 'Downloads'), ('AudioQuality', s_audio, 'Audio and playback'), ('Welcome', s_welcome, 'Welcome')]
+EXTRA2 = [('SourceDetail', s_sourcedetail, 'Source detail'), ('TokenEmpty', s_tokenempty, 'Token sheet · empty'), ('TokenBusy', s_tokenbusy, 'Token sheet · checking'), ('TokenError', s_tokenerror, 'Token sheet · error'), ('TextPrompt', s_textprompt, 'Text prompt')]
 LABELS = {'Home': 'Home', 'Search': 'Search', 'Artist': 'Artist', 'Album': 'Album', 'NowPlaying': 'Now playing', 'Library': 'Library', 'Settings': 'Settings', 'TrackMenu': 'Play from sheet'}
-LABELS.update(dict((n, l) for n, f, l in EXTRA))
+LABELS.update(dict((n, l) for n, f, l in EXTRA + EXTRA2))
 
 TEMPLATE = '''<!doctype html>
 <html lang="en">
@@ -1081,6 +1198,9 @@ def build():
     for plat, pre, y in (('ios', 'Ios', 5380), ('and', 'Android', 6600)):
         for k, (name, fn, lab) in enumerate(EXTRA):
             jobs.append((plat, pre, name, fn, 'dark', k * 470, y))
+    for plat, pre, y in (('ios', 'Ios', 7900), ('and', 'Android', 9120)):
+        for k, (name, fn, lab) in enumerate(EXTRA2):
+            jobs.append((plat, pre, name, fn, 'dark', k * 470, y))
     for plat, pre, name, fn, theme, x, y in jobs:
         PLAT, PRE, THEME = plat, pre, theme
         C = DARK if theme == 'dark' else LIGHT
@@ -1106,6 +1226,8 @@ def build():
             't_and': {'x': 0, 'y': 2560, 'text': 'Android · Material 3 Expressive', 'kind': 'title1', 'maxW': 3760},
             't_light': {'x': 0, 'y': 3790, 'text': 'Light theme · iOS then Android', 'kind': 'title1', 'maxW': 3760},
             't_ios2': {'x': 0, 'y': 5130, 'text': 'iOS 26 · Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome', 'kind': 'title1', 'maxW': 5170},
+            't_ios3': {'x': 0, 'y': 7650, 'text': 'iOS 26 · Text input: source detail, API token sheet (empty, checking, error), short text prompt', 'kind': 'title1', 'maxW': 3000},
+            't_and3': {'x': 0, 'y': 8870, 'text': 'Android · Text input: source detail, API token sheet (empty, checking, error), short text prompt', 'kind': 'title1', 'maxW': 3000},
             't_and2': {'x': 0, 'y': 6350, 'text': 'Android · Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome', 'kind': 'title1', 'maxW': 5170},
         },
         'designSystems': [],

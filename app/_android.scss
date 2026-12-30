@@ -151,3 +151,34 @@
 }.mpRecentRow {
     padding: 4 14;
 }
+
+// Input field: outlined, 56 high, the label floats on the border in a notch of the sheet colour
+.mpField {
+    background-color: transparent;
+    border-color: var(--mpHairline);
+    border-radius: 12;
+    height: 56;
+    margin-top: 8;
+    padding: 0 16;
+}
+// after .mpField: same specificity, the later rule wins
+.mpFieldFocused {
+    border-color: var(--mpPrimary);
+}
+.mpFieldError {
+    border-color: var(--mpDanger);
+}
+.mpFieldFloat {
+    background-color: var(--mpBackground);
+    color: var(--mpInk2);
+    font-family: $uiFontSemiBold;
+    font-size: 12;
+    margin-left: 12;
+    padding: 0 4;
+}
+.mpFieldFloatFocused {
+    color: var(--mpPrimary);
+}
+.mpFieldFloatError {
+    color: var(--mpDanger);
+}
