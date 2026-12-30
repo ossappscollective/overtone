@@ -1,5 +1,6 @@
 import { emptySearchResults, type Album, type AlbumPage, type Artist, type ArtistPage, type AudioTier, type Entity, type Playlist, type PlaylistPage, type SearchResults, type Shelf, type SourceRef, type Track } from '~/core/model/types';
 import { type PageOptions, type SearchOptions, type Source, type SourceAccount, type SourceCapabilities, type SourceGenre, StreamError, type StreamContext, type StreamInfo } from '~/core/source';
+import { capTier } from '~/core/tidal/account';
 import { TidalLoginError } from './auth';
 import { TidalApiError, type TidalClient } from './client';
 import type { TidalAlbumJson, TidalArtistJson, TidalTrackJson } from './mappers';
@@ -7,6 +8,8 @@ import { mapAlbum, mapArtist, mapPlaylist, mapTrack } from './mappers';
 import { MIX_REF_PREFIX, parseGenres, parseMixes } from './mixes';
 
 const TIER_ORDER: AudioTier[] = ['low', 'medium', 'high', 'max'];
+const rank = (tier: AudioTier) => TIER_ORDER.indexOf(tier === 'atmos' ? 'max' : tier);
+const ATMOS_FORMAT = 'EAC3_JOC';
 
 const FORMAT_OF_TIER: Record<Exclude<AudioTier, 'atmos'>, string> = {
     max: 'FLAC_HIRES',
@@ -26,6 +29,14 @@ const SOUND_QUALITY_OF_TIER: Record<Exclude<AudioTier, 'atmos'>, string> = {
 export function tierLadder(ceiling: AudioTier): Exclude<AudioTier, 'atmos'>[] {
     const start = TIER_ORDER.indexOf(ceiling === 'atmos' ? 'max' : ceiling);
     return TIER_ORDER.slice(0, start + 1).reverse() as Exclude<AudioTier, 'atmos'>[];
+}
+
+/** What the app decides about Tidal playback; read at each play, so a setting changed in Settings applies to the next track. */
+export interface TidalPolicy {
+    /** The best tier the subscription allows; undefined when unknown or when limits are ignored. */
+    tierCap?: () => AudioTier | undefined;
+    /** Plays (or downloads) the Dolby Atmos version of a track that has one. Only used from High up. */
+    preferAtmos?: (forDownload: boolean) => boolean;
 }
 
 function toStreamError(error: unknown, ref: SourceRef): StreamError {
@@ -89,7 +100,10 @@ export class TidalSource implements Source {
     readonly capabilities: SourceCapabilities = { search: true, home: true, similarArtists: true, radio: true, lyrics: false, download: true, account: true };
     readonly account: SourceAccount;
 
-    constructor(private readonly client: TidalClient) {
+    constructor(
+        private readonly client: TidalClient,
+        private readonly policy: TidalPolicy = {}
+    ) {
         this.account = createAccount(client);
     }
 
@@ -178,11 +192,22 @@ export class TidalSource implements Source {
     }
 
     async resolveStream(ref: SourceRef, context: StreamContext): Promise<StreamInfo> {
+        const ceiling = capTier(context.maxTier, this.policy.tierCap?.());
         let lastError: unknown;
-        for (const tier of tierLadder(context.maxTier)) {
+        if (ref.quality?.atmos && rank(ceiling) >= rank('high') && this.policy.preferAtmos?.(context.forDownload === true)) {
             try {
-                const url = await this.client.hlsPlaylistUrl(ref.id, FORMAT_OF_TIER[tier]);
-                return { url, kind: 'hls', quality: { tier } };
+                return this.streamOf(await this.client.hlsManifest(ref.id, ATMOS_FORMAT), 'atmos');
+            } catch (error) {
+                // an Atmos refusal is not the end of the track: the stereo ladder is tried next
+                lastError = error;
+                if (error instanceof TidalLoginError) {
+                    throw toStreamError(error, ref);
+                }
+            }
+        }
+        for (const tier of tierLadder(ceiling)) {
+            try {
+                return this.streamOf(await this.client.hlsManifest(ref.id, FORMAT_OF_TIER[tier]), tier);
             } catch (error) {
                 lastError = error;
                 if (!(error instanceof TidalApiError) || error.status === 401 && !error.isAssetNotReady) {
@@ -191,11 +216,15 @@ export class TidalSource implements Source {
             }
         }
         try {
-            const tier = tierLadder(context.maxTier)[0];
+            const tier = tierLadder(ceiling)[0];
             const url = await this.client.directStreamUrl(ref.id, SOUND_QUALITY_OF_TIER[tier]);
             return { url, kind: 'progressive', quality: { tier: 'high', codec: 'flac' } };
         } catch (error) {
             throw toStreamError(error instanceof TidalApiError || !lastError ? error : lastError, ref);
         }
+    }
+
+    private streamOf(manifest: { url: string; gain?: number; albumGain?: number }, tier: AudioTier): StreamInfo {
+        return { url: manifest.url, kind: 'hls', quality: { tier }, gain: manifest.gain, albumGain: manifest.albumGain };
     }
 }

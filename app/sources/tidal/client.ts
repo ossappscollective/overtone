@@ -21,7 +21,8 @@ export class TidalApiError extends Error {
     }
 }
 
-interface Page<T> {
+/** The envelope of every paged v1 list. */
+export interface Page<T> {
     items: T[];
     totalNumberOfItems?: number;
 }
@@ -33,20 +34,38 @@ export interface TidalSearchJson {
     tracks: Page<TidalTrackJson>;
 }
 
-type Query = Record<string, string | number | undefined>;
+/** Query parameters; an `undefined` value is left out of the url. */
+export type Query = Record<string, string | number | undefined>;
 
 export interface CallOptions {
     signal?: AbortSignal;
 }
 
+export interface RequestOptions extends CallOptions {
+    /** Each helper has its own default: catalog pages for `v1` / `v2`, never for `openApi`. */
+    cache?: HttpCacheOptions;
+}
+
 /** Catalog pages change slowly; a back navigation or a second visit must not hit the network again. */
-const CATALOG_CACHE: HttpCacheOptions = { maxAgeSeconds: 300 };
-const SEARCH_CACHE: HttpCacheOptions = { maxAgeSeconds: 60 };
+export const CATALOG_CACHE: HttpCacheOptions = { maxAgeSeconds: 300 };
+export const SEARCH_CACHE: HttpCacheOptions = { maxAgeSeconds: 60 };
 /** Manifests and stream urls are signed and expire. */
-const NEVER_CACHE: HttpCacheOptions = { policy: 'noCache' };
+export const NEVER_CACHE: HttpCacheOptions = { policy: 'noCache' };
 const PLAYLIST_TRACKS_PAGE = 200;
 const FAVOURITES_PAGE = 1000;
 const PLAYLISTS_PAGE = 50;
+
+export interface TidalSubscriptionJson {
+    subscription?: { type?: string };
+    highestSoundQuality?: string;
+}
+
+export interface TidalProfileJson {
+    firstName?: string | null;
+    lastName?: string | null;
+    username?: string | null;
+    email?: string | null;
+}
 
 export type FavouriteKind = 'track' | 'album' | 'artist';
 
@@ -83,17 +102,28 @@ export class TidalClient {
         return this.auth.session.countryCode ?? 'US';
     }
 
-    async v1<T>(path: string, query: Query = {}, options: CallOptions & { cache?: HttpCacheOptions } = {}): Promise<T> {
+    /** `api.tidal.com/v1/<path>`: the session token plus `X-Tidal-Token`, `countryCode` and `limit=50` unless `query` says otherwise. Cached 5 minutes by default. */
+    async v1<T>(path: string, query: Query = {}, options: RequestOptions = {}): Promise<T> {
         return this.getJson<T>(`${TIDAL.apiUrl}/${path}`, { countryCode: this.countryCode, limit: 50, ...query }, true, options.signal, options.cache ?? CATALOG_CACHE);
     }
 
-    /** openapi host: the session token, no `X-Tidal-Token`. */
-    async openApi<T>(path: string, query: Query = {}, options: CallOptions = {}): Promise<T> {
-        return this.getJson<T>(`${TIDAL.openApiUrl}/${path}`, query, false, options.signal, NEVER_CACHE);
+    /** `api.tidal.com/v2/<path>` (home feed and the like): same identity as `v1`, `countryCode` added, no default `limit`. Cached 5 minutes by default. */
+    async v2<T>(path: string, query: Query = {}, options: RequestOptions = {}): Promise<T> {
+        return this.getJson<T>(`${TIDAL.apiV2Url}/${path}`, { countryCode: this.countryCode, ...query }, true, options.signal, options.cache ?? CATALOG_CACHE);
+    }
+
+    /** `openapi.tidal.com/v2/<path>` (JSON:API): the session token, no `X-Tidal-Token`, nothing added to `query`. Never cached by default. */
+    async openApi<T>(path: string, query: Query = {}, options: RequestOptions = {}): Promise<T> {
+        return this.getJson<T>(`${TIDAL.openApiUrl}/${path}`, query, false, options.signal, options.cache ?? NEVER_CACHE);
     }
 
     search(term: string, limit = 30, options: CallOptions = {}): Promise<TidalSearchJson> {
         return this.v1<TidalSearchJson>('search/', { query: term, limit }, { ...options, cache: SEARCH_CACHE });
+    }
+
+    /** One track, for a link that points to it. */
+    track(id: string, options: CallOptions = {}): Promise<TidalTrackJson> {
+        return this.v1<TidalTrackJson>(`tracks/${id}`, {}, options);
     }
 
     /** The tracks that carry this ISRC in the session's country catalog. */
@@ -175,20 +205,30 @@ export class TidalClient {
         return this.v1<TidalGenreJson[]>('genres', {}, options);
     }
 
-    /** One rung's HLS master playlist; `format` is `FLAC_HIRES`, `FLAC`, `AACLC`, `HEAACV1` or `EAC3_JOC`. */
-    async hlsPlaylistUrl(trackId: string, format: string): Promise<string> {
-        const body = await this.openApi<{ data?: { attributes?: { uri?: string } } }>(`trackManifests/${trackId}`, {
+    /** One rung's HLS master playlist; `format` is `FLAC_HIRES`, `FLAC`, `AACLC`, `HEAACV1` or `EAC3_JOC`. With the ReplayGain of the track and of its album when the manifest carries them. */
+    async hlsManifest(trackId: string, format: string): Promise<{ url: string; gain?: number; albumGain?: number }> {
+        const body = await this.openApi<{ data?: { attributes?: { uri?: string; trackAudioNormalizationData?: { replayGain?: number }; albumAudioNormalizationData?: { replayGain?: number } } } }>(`trackManifests/${trackId}`, {
             manifestType: 'HLS',
             uriScheme: 'HTTPS',
             usage: 'PLAYBACK',
             adaptive: 'true',
             formats: format
         });
-        const uri = body.data?.attributes?.uri;
-        if (!uri) {
+        const attributes = body.data?.attributes;
+        if (!attributes?.uri) {
             throw new TidalApiError(404, undefined, 'Tidal returned no playlist for this track');
         }
-        return uri.replace(/^http:/, 'https:');
+        return { url: attributes.uri.replace(/^http:/, 'https:'), gain: attributes.trackAudioNormalizationData?.replayGain, albumGain: attributes.albumAudioNormalizationData?.replayGain };
+    }
+
+    /** `users/{id}/subscription`: the plan and the best sound quality it allows. */
+    subscription(options: CallOptions = {}): Promise<TidalSubscriptionJson> {
+        return this.v1<TidalSubscriptionJson>(`users/${this.userId}/subscription`, {}, { ...options, cache: NEVER_CACHE });
+    }
+
+    /** `users/{id}`: the profile of the signed in user. Also what "Test connection" calls, since it needs a valid token. */
+    profile(options: CallOptions = {}): Promise<TidalProfileJson> {
+        return this.v1<TidalProfileJson>(`users/${this.userId}`, {}, { ...options, cache: NEVER_CACHE });
     }
 
     /** The legacy direct stream, the fallback for a session without the desktop claim. */
@@ -205,8 +245,8 @@ export class TidalClient {
         return (await this.call({ url, query, apiToken: sendApiToken, signal, cache })).json<T>();
     }
 
-    /** A write of the v1 api: POST parameters go in a form body, DELETE ones in the url, as TidalSwift sends them. `etag` is the playlist revision Tidal wants in `If-None-Match`. */
-    private async write(method: 'POST' | 'DELETE', path: string, params: Record<string, string>, options: { etag?: string; signal?: AbortSignal } = {}): Promise<void> {
+    /** A write of the v1 api: POST parameters go in a form body, DELETE ones in the url (`countryCode` added to both), as TidalSwift sends them. `etag` is the playlist revision Tidal wants in `If-None-Match`. Never cached. */
+    async write(method: 'POST' | 'DELETE', path: string, params: Record<string, string>, options: { etag?: string; signal?: AbortSignal } = {}): Promise<void> {
         const url = `${TIDAL.apiUrl}/${path}`;
         const all = { countryCode: this.countryCode, ...params };
         await this.call({ url, method, query: method === 'DELETE' ? all : {}, form: method === 'POST' ? all : undefined, apiToken: true, signal: options.signal, cache: NEVER_CACHE, etag: options.etag });

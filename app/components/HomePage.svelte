@@ -5,6 +5,7 @@
     import { browseMode } from '~/services/settings';
     import { selectedTab, TAB } from '~/services/tabs';
     import { pick } from '~/utils/platform';
+    import { openExplore, openFeed } from './browse/navigation';
     import AlbumCard from './common/AlbumCard.svelte';
     import ArtistCircle from './common/ArtistCircle.svelte';
     import { openEntityMenu } from './common/entityMenu';
@@ -17,8 +18,9 @@
     import TrackRow from './common/TrackRow.svelte';
     import { openCard, openRecentlyPlayed } from './home/homeActions';
     import HomeSection from './home/HomeSection.svelte';
-    import { openEntity, openEntityList } from './home/openEntity';
+    import { openEntity, openEntityList, openTrackList } from './home/openEntity';
     import { scopeHome } from './home/scope';
+    import TidalSection from './home/TidalSection.svelte';
 
     // Reloaded when the tab is shown again after this long: what was played meanwhile moves the rails
     const RELOAD_AFTER_MS = 30_000;
@@ -27,10 +29,12 @@
 
     let model = $state.raw<HomeModel>(loadingHome());
     let loadedAt = 0;
+    let tidalVersion = $state(0);
     const scoped = $derived(scopeHome(model, $browseMode));
 
     async function reload() {
         loadedAt = Date.now();
+        tidalVersion = loadedAt;
         await loadHomeFeed((next) => (model = next)).catch((error) => console.error('home feed', error));
     }
 
@@ -48,6 +52,8 @@
     <stacklayout paddingBottom={pick(150, 24)}>
         <LargeHeader
             actions={[
+                { icon: 'ph-compass', label: 'Explore', onTap: () => void openExplore() },
+                { icon: 'ph-bell', label: 'Feed', onTap: () => void openFeed() },
                 { icon: 'ph-clock', label: 'Recently played', onTap: () => void openRecentlyPlayed() },
                 { icon: 'ph-user', label: 'Account', onTap: () => selectedTab.set(TAB.settings) }
             ]}
@@ -96,6 +102,8 @@
             {/snippet}
         </HomeSection>
 
+        <TidalSection version={tidalVersion} />
+
         <HomeSection header={false} onRetry={reload} round={true} section={scoped.because} skeletonSize={92} title="Because you listened">
             {#snippet ready(groups)}
                 {#each groups as group (group.seed.key ?? group.seed.refs[0]?.id)}
@@ -113,7 +121,7 @@
 
         <HomeSection
             onRetry={reload}
-            onTap={() => scoped.fromDevice.state === 'ready' && void openEntityList('From your device', async () => (scoped.fromDevice.state === 'ready' ? scoped.fromDevice.data : []))}
+            onTap={() => scoped.fromDevice.state === 'ready' && void openTrackList('From your device', async () => (scoped.fromDevice.state === 'ready' ? scoped.fromDevice.data : []))}
             section={scoped.fromDevice}
             title="From your device">
             {#snippet ready(tracks)}

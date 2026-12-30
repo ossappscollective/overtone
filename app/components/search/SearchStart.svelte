@@ -3,7 +3,9 @@
     import { tokenColors } from '~/helpers/tokens';
     import { ARTWORK_RADIUS, isAndroid, isIOS } from '~/utils/platform';
     import type { RecentSearch } from '~/core/library/RecentSearchStore';
+    import { openExplore, openFeed, openGenre } from '../browse/navigation';
     import Artwork from '../common/Artwork.svelte';
+    import Chip from '../common/Chip.svelte';
     import Icon from '../common/Icon.svelte';
     import { segmentClass, segmentOf } from '../common/segment';
     import SectionHeader from '../common/SectionHeader.svelte';
@@ -22,6 +24,12 @@
 
     const GENRES_SHOWN = 12;
     let showAllGenres = $state(false);
+    // a genre Tidal lists opens its page; one it does not (a YouTube Music mood) searches its name
+    async function tapGenre(name: string) {
+        if (!(await openGenre(name))) {
+            onGenre(name);
+        }
+    }
     const visibleGenres = $derived(showAllGenres ? genres : genres.slice(0, GENRES_SHOWN));
     const genreRows = $derived(Array.from({ length: Math.ceil(visibleGenres.length / 2) }, () => 'auto').join(','));
 </script>
@@ -53,10 +61,15 @@
         </stacklayout>
     {/if}
 
+    <wraplayout padding="8 14 0">
+        <Chip icon="ph-compass" margin="0 2" onTap={() => void openExplore()} text="Explore" />
+        <Chip icon="ph-bell" margin="0 2" onTap={() => void openFeed()} text="Feed" />
+    </wraplayout>
+
     <SectionHeader actionText={showAllGenres ? 'Show less' : 'Show all'} onTap={genres.length > GENRES_SHOWN ? () => (showAllGenres = !showAllGenres) : undefined} title="Browse all" />
     <gridlayout columns="*,*" margin="0 15" rows={genreRows}>
         {#each visibleGenres as genre, index (genre)}
-            <gridlayout class="mpGenreTile" accessibilityLabel={genre} accessibilityRole={AccessibilityRole.Button} accessible={true} backgroundColor={genreColor(genre)} col={index % 2} ontap={() => onGenre(genre)} row={Math.floor(index / 2)}>
+            <gridlayout class="mpGenreTile" accessibilityLabel={genre} accessibilityRole={AccessibilityRole.Button} accessible={true} backgroundColor={genreColor(genre)} col={index % 2} ontap={() => tapGenre(genre)} row={Math.floor(index / 2)}>
                 <label class="mpGenreTitle" lineBreak="end" maxLines={2} text={genre} textWrap={true} verticalAlignment="top" />
                 <stacklayout backgroundColor={$tokenColors.onImageScrim} borderRadius={14} height={52} horizontalAlignment="right" margin="0 -12 -14 0" opacity={0.18} rotate={-18} verticalAlignment="bottom" width={52} />
             </gridlayout>

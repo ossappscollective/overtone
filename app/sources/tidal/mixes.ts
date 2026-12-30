@@ -51,7 +51,7 @@ const MIX_ORDER: Record<string, number> = {
 };
 
 /** The subtitle of these is a promo sentence, not a list of artists: it would only be cut off on a card. */
-const PROMO_SUBTITLE = new Set(['DISCOVERY_MIX', 'NEW_RELEASE_MIX', 'WELCOME_MIX']);
+export const PROMO_SUBTITLE = new Set(['DISCOVERY_MIX', 'NEW_RELEASE_MIX', 'WELCOME_MIX']);
 
 function mixArtwork(images: TidalMixJson['images']): Artwork | undefined {
     const url = (images?.MEDIUM ?? images?.LARGE ?? images?.SMALL)?.url;

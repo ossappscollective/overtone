@@ -10,6 +10,7 @@ export const TIDAL = {
     redirectUri: 'tidal://login/auth',
     scope: 'r_usr+w_usr',
     apiUrl: 'https://api.tidal.com/v1',
+    apiV2Url: 'https://api.tidal.com/v2',
     openApiUrl: 'https://openapi.tidal.com/v2',
     imageUrl: 'https://resources.tidal.com/images',
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) TIDAL/2.43.2 Chrome/150.0.7871.129 Electron/43.2.0 Safari/537.36',

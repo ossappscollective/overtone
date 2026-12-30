@@ -34,6 +34,8 @@ import { Application } from '@nativescript/core';
 import { setupHttpCache, sharedOkHttpClient } from '~/services/http';
 import { restoreTidalSession } from '~/services/tidal/TidalLoginService';
 import { startTidalSync } from '~/services/library/tidalSync';
+import { startFavouritesOffline } from '~/services/tidal/favouritesOffline';
+import { startTidalLinks } from '~/services/tidal/tidalLinks';
 import { init as sharedInit } from '@shared/index';
 import { start as startThemeHelper } from '~/helpers/theme';
 import MainPage from '~/components/MainPage.svelte';
@@ -55,6 +57,7 @@ try {
     registerNativeViewElement('scrollview', () => require('@nativescript/core').ScrollView);
     registerNativeViewElement('GridLayout', () => require('@nativescript/core').GridLayout);
     registerNativeViewElement('StackLayout', () => require('@nativescript/core').StackLayout);
+    registerNativeViewElement('WrapLayout', () => require('@nativescript/core').WrapLayout);
     registerGestureRootView();
     registerCanvas();
     registerImage();
@@ -90,6 +93,8 @@ try {
     sharedInit();
     restoreTidalSession().catch((error) => console.error('tidal session restore failed', error));
     startTidalSync();
+    startFavouritesOffline();
+    startTidalLinks();
     svelteNative(MainPage, {});
 } catch (error) {
     console.error(error, error.stack);
