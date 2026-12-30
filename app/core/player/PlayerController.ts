@@ -43,6 +43,8 @@ export interface ControllerOptions {
     now?: () => number;
     /** A track was left (skipped, ended, replaced, stopped) after `listenedMs` of it played: the play history takes it from here. */
     onListened?: (track: Track, listenedMs: number) => void;
+    /** A track began to play (loaded, or taken over gaplessly): scrobblers say "playing now". */
+    onStarted?: (track: Track) => void;
     /** Tracks to queue after the last one when Autoplay is on, from a seed (the radio of the hub). */
     autoplay?: (seed: Track) => Promise<readonly Track[]>;
 }
@@ -69,6 +71,7 @@ export class PlayerController {
     private readonly expiryMarginMs: number;
     private readonly now: () => number;
     private readonly onListened?: (track: Track, listenedMs: number) => void;
+    private readonly onStarted?: (track: Track) => void;
     private readonly autoplaySource?: (seed: Track) => Promise<readonly Track[]>;
     private autoplayEnabled = false;
     private context?: QueueContext;
@@ -89,6 +92,7 @@ export class PlayerController {
         this.expiryMarginMs = options.expiryMarginMs ?? 60_000;
         this.now = options.now ?? Date.now;
         this.onListened = options.onListened;
+        this.onStarted = options.onStarted;
         this.autoplaySource = options.autoplay;
         this.state = this.snapshotState('idle');
         this.queue.subscribe(() => this.onQueueChanged());
@@ -268,6 +272,7 @@ export class PlayerController {
                 return;
             }
             this.listening = track;
+            this.onStarted?.(track);
             this.setState({ status: 'playing', playing: playback });
             void this.prefetchNext(generation);
             void this.fillAutoplay();
@@ -330,6 +335,7 @@ export class PlayerController {
         this.retriedGeneration = -1;
         this.endListen(this.state.track?.durationMs ?? 0);
         this.listening = preloaded.track;
+        this.onStarted?.(preloaded.track);
         this.setState({ status: 'playing', track: preloaded.track, playing: preloaded.playback, durationMs: preloaded.track.durationMs, error: undefined });
         void this.prefetchNext(generation);
         void this.fillAutoplay();

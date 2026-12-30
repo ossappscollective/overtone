@@ -19,8 +19,11 @@ import { getNowPlayingPublisher } from './player/NowPlayingPublisher';
 import { localCopyPorts } from './player/localCopies';
 import { StreamAudioEngine } from './player/StreamAudioEngine';
 import { playHistory } from './library/stores';
+import { scrobbleListened, scrobbleStarted } from './scrobble';
 import { randomBytes, tidalClientUniqueKey, tidalTokenStore } from './secrets';
 import { currentSettings } from './settings';
+
+const RADIO_RECENT_TRACKS = 50;
 
 export const tidalAuth = new TidalAuth(nativeHttp, tidalTokenStore, randomBytes, tidalClientUniqueKey(), Date.now, TIDAL_DEVICE_CLIENT_SECRET);
 
@@ -35,7 +38,11 @@ export const hub = new MusicHub(
         get: async (ref, target) => (await linkStore()).get(ref, target),
         put: async (ref, target, counterpart) => (await linkStore()).put(ref, target, counterpart)
     },
-    localCopyPorts
+    localCopyPorts,
+    {
+        recentlyPlayed: async () => (await playHistory.recentTracks(RADIO_RECENT_TRACKS)).map((recent) => recent.track),
+        onRadio: (report) => DEV_LOG && console.log('[radio]', JSON.stringify(report))
+    }
 );
 
 let links: Promise<SqlLinkStore> | undefined;
@@ -45,7 +52,11 @@ function linkStore() {
 }
 
 export const player = new PlayerController(new StreamAudioEngine(), (track, options) => hub.resolve(track, undefined, options), {
-    onListened: (track, listenedMs) => void playHistory.record(track, listenedMs).catch((error) => console.error('play history', error)),
+    onListened: (track, listenedMs) => {
+        void playHistory.record(track, listenedMs).catch((error) => console.error('play history', error));
+        scrobbleListened(track, listenedMs);
+    },
+    onStarted: scrobbleStarted,
     autoplay: (seed) => hub.radio(seed)
 });
 

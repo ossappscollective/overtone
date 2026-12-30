@@ -17,6 +17,7 @@
     import { moveSource, setSourceEnabled, syncTidalNow } from '~/services/library';
     import { addLocalFolder, audioPermission, folderLabel, localFolders, refreshAudioPermission, removeLocalFolder, requestAudioPermission, scanLocalLibrary, scanState } from '~/services/local/scan';
     import { localStore } from '~/services/local/store';
+    import { listenBrainzEnabled, listenBrainzUser, scrobbleStatus } from '~/services/scrobble';
     import { disabledSources, offlineFirst, sourceOrder, streamQuality } from '~/services/settings';
     import { loginWithFeedback, logoutWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
     import { windowInset } from '~/variables';
@@ -171,6 +172,10 @@
         const AudioSettingsPage = (await import('./settings/AudioSettingsPage.svelte')).default;
         navigate({ page: AudioSettingsPage });
     }
+    async function openScrobbling() {
+        const ScrobblingPage = (await import('./settings/ScrobblingPage.svelte')).default;
+        navigate({ page: ScrobblingPage });
+    }
     async function openDownloads() {
         const DownloadsPage = (await import('./DownloadsPage.svelte')).default;
         navigate({ page: DownloadsPage });
@@ -213,6 +218,8 @@
             ...(tidalSignedIn ? [{ type: 'row' as const, key: 'acc:sync', icon: 'ph-arrows-clockwise', title: 'Sync favourites now', subtitle: 'Likes are mirrored to Tidal; this also imports yours', onTap: () => void syncTidalNow().then((message) => showToast(message)) }] : []),
             ...(__ANDROID__ && !tidalSignedIn ? [{ type: 'row' as const, key: 'acc:browser', icon: 'ph-globe', title: 'Sign in with the browser', subtitle: 'If the sign in above fails', onTap: () => !$tidalLoginBusy && void loginWithFeedback('browser') }] : [])
         ]),
+        { type: 'label', key: 'label:scrobbling', title: 'Scrobbling' },
+        ...group([{ type: 'row', key: 'scrobbling', icon: 'ph-broadcast', title: 'ListenBrainz', subtitle: $listenBrainzUser ? `${$listenBrainzEnabled ? 'On' : 'Off'} · ${$listenBrainzUser}${$scrobbleStatus.pending ? ` · ${$scrobbleStatus.pending} waiting` : ''}` : 'Submit what you play', chevron: true, onTap: openScrobbling }]),
         { type: 'label', key: 'label:about', title: 'About' },
         ...group([{ type: 'row', key: 'about:version', icon: 'ph-info', title: 'Version', value: __APP_VERSION__ }])
     ]);

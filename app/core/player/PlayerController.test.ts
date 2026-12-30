@@ -286,6 +286,29 @@ describe('PlayerController queue edits', () => {
     });
 });
 
+describe('PlayerController track starts', () => {
+    it('reports each track once it plays, including one that took over gaplessly', async () => {
+        const started: string[] = [];
+        const { engine, controller, songs } = setup(undefined, { onStarted: (item) => started.push(item.title) });
+        await controller.playQueue(songs);
+        await flush();
+        expect(started).toEqual(['a']);
+        engine.advance();
+        await flush();
+        expect(started).toEqual(['a', 'b']);
+        await controller.next();
+        expect(started).toEqual(['a', 'b', 'c']);
+    });
+
+    it('does not report a track that could not load', async () => {
+        const started: string[] = [];
+        const { controller, songs } = setup(async () => Promise.reject(new Error('gone')), { onStarted: (item) => started.push(item.title) });
+        await controller.playQueue(songs.slice(0, 1));
+        await flush();
+        expect(started).toEqual([]);
+    });
+});
+
 describe('PlayerController listening history', () => {
     function withHistory() {
         const listens: string[] = [];
