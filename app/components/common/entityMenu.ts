@@ -33,6 +33,8 @@ async function tracksOf(entity: Entity): Promise<Track[]> {
             return (await hub.album(entity)).tracks;
         case 'playlist':
             return (await hub.playlist(entity)).tracks;
+        case 'artist':
+            return (await hub.artist(entity)).topTracks;
         default:
             return [];
     }
@@ -111,7 +113,7 @@ export function entityMenuItems(entity: Entity, context: EntityMenuContext = {})
     const groups: MenuItem[][] = [];
     const cover = entity.artwork ? [item('cover', { title: entity.kind === 'artist' ? 'Show picture' : TITLE.cover })] : [];
     if (entity.kind === 'artist') {
-        groups.push([item('radio'), ...(hasTidal(entity) ? [item('artistMix')] : [])], [item('downloadAlbums'), ...cover, item('share')], blocks);
+        groups.push([item('playNext'), item('queue')], [item('radio'), ...(hasTidal(entity) ? [item('artistMix')] : [])], [item('downloadAlbums'), ...cover, item('share')], blocks);
         return groups.flatMap((group, index) => (index ? [{ separator: true }, ...group] : group));
     }
     const favourite = context.liked === undefined ? [] : [item('favourite', context.liked ? { title: 'Remove from favourites', icon: isIOS ? 'sys://heart.slash' : undefined } : {})];
@@ -229,6 +231,8 @@ export async function runEntityAction(action: string | number | undefined, entit
         const tracks = await tracksOf(entity);
         if (action === 'download') {
             await downloads.enqueue(tracks);
+        } else if ((action === 'playNext' || action === 'queue') && !tracks.length) {
+            void showToast('Nothing to add');
         } else if (action === 'playNext') {
             player.queue.playNext(tracks);
             void showToast('Playing next');

@@ -25,7 +25,9 @@ const mocks = vi.hoisted(() => ({
     openPlaylist: vi.fn(),
     loadArtistMix: vi.fn(),
     toggleLike: vi.fn(),
-    isLiked: vi.fn()
+    isLiked: vi.fn(),
+    showToast: vi.fn(),
+    topTracks: [] as Track[]
 }));
 
 vi.mock('@nativescript-community/ui-menu', () => ({ showMenu: mocks.showMenu }));
@@ -39,7 +41,7 @@ vi.mock('~/services/app', () => ({
         album: async () => ({ tracks: [song('From album')] }),
         playlist: async () => ({ tracks: [] }),
         radio: async () => [],
-        artist: async () => ({ albums: [albumOf('Harbour Lights', '5'), albumOf('Single', '6')], appearsOn: [albumOf('Compilation', '7')] })
+        artist: async () => ({ topTracks: mocks.topTracks, albums: [albumOf('Harbour Lights', '5'), albumOf('Single', '6')], appearsOn: [albumOf('Compilation', '7')] })
     },
     player: { queue: { playNext: mocks.playNext, append: mocks.append } },
     playTracks: vi.fn(),
@@ -49,7 +51,7 @@ vi.mock('~/services/tidal/tidalSettings', async () => {
     const { writable } = await import('svelte/store');
     return { blockedContent: writable([]), blockArtist: mocks.blockArtist, blockTrack: mocks.blockTrack, unblockArtist: mocks.unblockArtist, unblockTrack: mocks.unblockTrack };
 });
-vi.mock('./toast', () => ({ showToast: vi.fn() }));
+vi.mock('./toast', () => ({ showToast: mocks.showToast }));
 vi.mock('../player/playerSheet', () => ({ closePlayer: mocks.closePlayer }));
 vi.mock('../ArtistPage.svelte', () => ({ default: {} }));
 vi.mock('../AlbumPage.svelte', () => ({ default: {} }));
@@ -72,6 +74,7 @@ const idsOf = (entity: Parameters<typeof entityMenuItems>[0], context?: Paramete
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.downloaded = false;
+    mocks.topTracks.splice(0, mocks.topTracks.length, song('Top 1'), song('Top 2'));
     blockedContent.set([]);
     mocks.order.length = 0;
     mocks.closePlayer.mockImplementation(async () => void mocks.order.push('closePlayer'));
@@ -140,13 +143,13 @@ describe('entityMenuItems', () => {
 
     it('has radio, the artist mix and all albums to download for an artist', () => {
         const artist: Artist = { kind: 'artist', name: 'Night Ferry', refs: [{ source: 'tidal', id: '9' }] };
-        expect(idsOf(artist)).toEqual(['radio', 'artistMix', 'downloadAlbums', 'share', 'blockArtist']);
+        expect(idsOf(artist)).toEqual(['playNext', 'queue', 'radio', 'artistMix', 'downloadAlbums', 'share', 'blockArtist']);
         expect(idsOf({ ...artist, artwork: { url: 'https://img/9.jpg' } })).toContain('cover');
     });
 
     it('has no artist mix for an artist Tidal does not know', () => {
         const artist: Artist = { kind: 'artist', name: 'Night Ferry', refs: [{ source: 'local', id: 'x' }] };
-        expect(idsOf(artist)).toEqual(['radio', 'downloadAlbums', 'share', 'blockArtist']);
+        expect(idsOf(artist)).toEqual(['playNext', 'queue', 'radio', 'downloadAlbums', 'share', 'blockArtist']);
     });
 
     it('offers to add a playlist to a playlist', () => {
@@ -165,6 +168,22 @@ describe('runEntityAction', () => {
     it('appends the tracks of an album to the queue', async () => {
         await runEntityAction('queue', { kind: 'album', title: 'X', artists: [], refs: [{ source: 'tidal', id: '1' }] });
         expect(mocks.append).toHaveBeenCalledWith([expect.objectContaining({ title: 'From album' })]);
+    });
+
+    it('plays the top songs of an artist next and appends them to the queue', async () => {
+        const artist: Artist = { kind: 'artist', name: 'Night Ferry', refs: [{ source: 'tidal', id: '9' }] };
+        await runEntityAction('playNext', artist);
+        await runEntityAction('queue', artist);
+        const top = [expect.objectContaining({ title: 'Top 1' }), expect.objectContaining({ title: 'Top 2' })];
+        expect(mocks.playNext).toHaveBeenCalledWith(top);
+        expect(mocks.append).toHaveBeenCalledWith(top);
+    });
+
+    it('queues nothing and says so when the artist has no songs', async () => {
+        mocks.topTracks.length = 0;
+        await runEntityAction('queue', { kind: 'artist', name: 'Night Ferry', refs: [{ source: 'tidal', id: '9' }] });
+        expect(mocks.append).not.toHaveBeenCalled();
+        expect(mocks.showToast).toHaveBeenCalledWith('Nothing to add');
     });
 
     it('opens the Add to playlist sheet with the tracks', async () => {

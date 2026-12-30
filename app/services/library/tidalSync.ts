@@ -5,7 +5,7 @@ import type { IdentityEntity } from '~/core/library/identity';
 import { LikeReconciler, RECONCILE_LIMIT, type ReconcileResult } from '~/core/library/LikeReconcile';
 import { LikeSync, type LikeState, type PullResult, shouldPull } from '~/core/library/LikeSync';
 import { positionsOfTidalTrack } from '~/core/library/tidalPlaylist';
-import type { Playlist, Track } from '~/core/model/types';
+import type { Playlist, Track, Video } from '~/core/model/types';
 import { TidalClient } from '~/sources/tidal/client';
 import { TidalSource } from '~/sources/tidal/TidalSource';
 import { tidalAuth } from '../app';
@@ -22,7 +22,8 @@ const KEY_RECONCILED_AT = 'tidal_likes_reconciled_at';
 const KEY_PULLED_AT = 'tidal_favourites_pulled_at';
 const KEY_PULLED_USER = 'tidal_favourites_pulled_user';
 
-const tidal = new TidalSource(new TidalClient(nativeHttp, tidalAuth));
+const tidalClient = new TidalClient(nativeHttp, tidalAuth);
+const tidal = new TidalSource(tidalClient);
 const outbox = new LikeOutbox(libraryPort);
 const sync = new LikeSync({ favourites, outbox, remote: remoteFavourites, declines: likeDeclines, account: () => (tidalAuth.isLoggedIn ? tidal.account : undefined), now: Date.now });
 
@@ -253,9 +254,12 @@ export async function removeTidalPlaylistItem(playlistId: string, position: numb
     playlistsChanged();
 }
 
-/** Adds the tracks (those with a Tidal ref) at the end of a Tidal playlist; a duplicate is refused by Tidal and rejects. */
-export async function addToTidalPlaylist(playlistId: string, tracks: readonly Track[], allowDuplicates = false): Promise<void> {
-    await tidal.account.addToPlaylist(playlistId, tracks, allowDuplicates);
+/** Adds the songs or videos (those with a Tidal ref) at the end of a Tidal playlist; a duplicate is refused by Tidal and rejects. Tidal takes a video id on the same `items` call as a song id. */
+export async function addToTidalPlaylist(playlistId: string, items: readonly (Track | Video)[], allowDuplicates = false): Promise<void> {
+    const ids = items.flatMap((item) => item.refs.find((ref) => ref.source === 'tidal')?.id ?? []);
+    if (ids.length) {
+        await tidalClient.addToPlaylist(playlistId, ids, allowDuplicates);
+    }
     playlistsChanged();
 }
 

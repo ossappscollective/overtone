@@ -3,7 +3,7 @@
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { onMount } from 'svelte';
     import { type AddTarget, addTargets } from '~/core/library/availability';
-    import type { Track } from '~/core/model/types';
+    import type { Track, Video } from '~/core/model/types';
     import { hub } from '~/services/app';
     import { addToTidalPlaylist, playlists, removeFromTidalPlaylist, writableTidalPlaylists } from '~/services/library';
     import { windowInset } from '~/variables';
@@ -14,21 +14,24 @@
     import { textPrompt } from '../common/textPrompt';
     import { showToast } from '../common/toast';
     import PlaylistCollage from '../detail/PlaylistCollage.svelte';
-    import { positionsOf, splitForTidal } from './addToPlaylist';
+    import { positionsOf, splitForTidal, videoTargets } from './addToPlaylist';
     import { ARTWORK_RADIUS } from '~/utils/platform';
 
-    const { tracks }: { tracks: Track[] } = $props();
+    const { tracks, video }: { tracks: Track[]; video?: Video } = $props();
     const first = $derived(tracks[0]);
+    const shown = $derived(video ?? first);
     let targets = $state.raw<AddTarget[]>([]);
     let busy = false;
 
+    const shownTargets = (list: AddTarget[]) => (video ? videoTargets(list) : list);
+
     async function load() {
         const local = first && tracks.length === 1 ? await playlists.listFor(first) : (await playlists.list()).map((playlist) => ({ playlist, contains: false }));
-        targets = addTargets(local, []);
+        targets = shownTargets(addTargets(local, []));
         // the playlists of Tidal / YouTube arrive later; only the ones the user created at Tidal can be written, the others are listed disabled
         const remote = await hub.accountPlaylists().catch(() => []);
         const owned = await writableTidalPlaylists(tracks.length === 1 ? first : undefined).catch(() => []);
-        targets = addTargets(local, remote, { writable: new Map(owned.map(({ playlist, contains }): [string, boolean] => [`tidal:${playlist.refs[0].id}`, contains])) });
+        targets = shownTargets(addTargets(local, remote, { writable: new Map(owned.map(({ playlist, contains }): [string, boolean] => [`tidal:${playlist.refs[0].id}`, contains])) }));
     }
 
     async function tapRemote(target: AddTarget) {
@@ -38,9 +41,9 @@
                 await removeFromTidalPlaylist(id, first);
                 void showToast(`Removed from ${target.name}`);
             } else {
-                const { addable, skipped } = target.origin === 'tidal' ? splitForTidal(tracks) : { addable: tracks, skipped: 0 };
+                const { addable, skipped } = video ? splitForTidal([video]) : target.origin === 'tidal' ? splitForTidal(tracks) : { addable: tracks, skipped: 0 };
                 if (!addable.length) {
-                    void showToast(tracks.length > 1 ? 'None of these songs are on Tidal' : 'This song is not on Tidal');
+                    void showToast(video ? 'This video is not on Tidal' : tracks.length > 1 ? 'None of these songs are on Tidal' : 'This song is not on Tidal');
                     return;
                 }
                 await addToTidalPlaylist(id, addable);
@@ -110,12 +113,12 @@
             <label class="mpSheetTitle" text="Add to playlist" verticalAlignment="middle" />
             <label class="mpSheetAction" accessibilityLabel="Done" col={1} ontap={() => closeBottomSheet()} padding="12" text="Done" verticalAlignment="middle" />
         </gridlayout>
-        {#if first}
+        {#if shown}
             <gridlayout class="mpSheetStrip" columns="auto,*" marginTop={4} padding="8 12" row={1}>
-                <Artwork artwork={first.artwork} radius={ARTWORK_RADIUS.track} size={40} verticalAlignment="middle" />
+                <Artwork artwork={shown.artwork} radius={ARTWORK_RADIUS.track} size={40} verticalAlignment="middle" />
                 <stacklayout col={1} marginLeft={12} verticalAlignment="middle">
-                    <label class="mpSheetRowTitle" lineBreak="end" maxLines={1} text={tracks.length > 1 ? `${tracks.length} songs` : first.title} />
-                    <label class="mpSheetRowSub" lineBreak="end" maxLines={1} text={[first.artists.map((artist) => artist.name).join(', '), tracks.length === 1 ? first.album?.title : ''].filter(Boolean).join(' · ')} />
+                    <label class="mpSheetRowTitle" lineBreak="end" maxLines={1} text={tracks.length > 1 ? `${tracks.length} songs` : shown.title} />
+                    <label class="mpSheetRowSub" lineBreak="end" maxLines={1} text={[shown.artists.map((artist) => artist.name).join(', '), tracks.length === 1 ? first.album?.title : ''].filter(Boolean).join(' · ')} />
                 </stacklayout>
             </gridlayout>
         {/if}
