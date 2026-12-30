@@ -1,0 +1,250 @@
+<script lang="ts">
+    import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
+    import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
+    import { AccessibilityRole, View } from '@nativescript/core';
+    import { onDestroy, onMount } from 'svelte';
+    import type { DownloadItem } from '~/core/download/DownloadManager';
+    import { artistOfTrack } from '~/core/library/PlayHistoryStore';
+    import { SOURCE_LABEL } from '~/core/library/availability';
+    import { offlineCaption } from '~/core/player/localCopy';
+    import { backupSource, fallbackCaption, trackDownloadState } from '~/core/ui/nowPlayingInfo';
+    import { qualityLabel } from '~/core/ui/quality';
+    import { tokenColors } from '~/helpers/tokens';
+    import { downloads, player, playerState } from '~/services/app';
+    import { favourites } from '~/services/library/stores';
+    import { showOutputPicker } from '~/services/player/OutputPicker';
+    import { enabledSources } from '~/services/library/sources';
+    import { browseMode } from '~/services/settings';
+    import { ARTWORK_RADIUS, isAndroid, pick } from '~/utils/platform';
+    import { windowInset, windowSize } from '~/variables';
+    import Artwork from '../common/Artwork.svelte';
+    import { albumOf, artistOf, goTo, openEntityMenu } from '../common/entityMenu';
+    import Icon from '../common/Icon.svelte';
+    import IconButton from '../common/IconButton.svelte';
+    import QualityPill from '../common/QualityPill.svelte';
+    import SeekBar from '../common/SeekBar.svelte';
+    import SourceBadge from '../common/SourceBadge.svelte';
+    import { blendHex } from '~/core/ui/color';
+    import { tintSheetBackground } from '../common/sheetBackground';
+    import { tintAlpha, tintGradient } from './coverTint';
+    import Lyrics from './Lyrics.svelte';
+
+    const current = $derived($playerState);
+    const track = $derived($playerState.track);
+    let position = $state(0);
+    let dragging = $state(false);
+    let coverColor = $state<string | undefined>();
+    // 0 = artwork, 1 = lyrics: a fresh sheet always opens on the artwork
+    let page = $state(0);
+    let lyricsSeen = $state(false);
+    let queueOpen = false;
+    let liked = $state(false);
+    let downloadItems = $state.raw<readonly DownloadItem[]>([]);
+    let ticker: ReturnType<typeof setInterval> | undefined;
+    let unsubscribeDownloads: (() => void) | undefined;
+
+    onMount(() => {
+        ticker = setInterval(() => {
+            if (!dragging) {
+                position = player.current.positionMs;
+            }
+        }, 500);
+        unsubscribeDownloads = downloads.subscribe((items) => (downloadItems = items));
+    });
+    onDestroy(() => {
+        clearInterval(ticker);
+        unsubscribeDownloads?.();
+    });
+
+    // the cover colour belongs to one cover: the track object is rebuilt when its details change, and an image that did not reload gives no colour again
+    const coverUrl = $derived(track?.artwork?.url);
+    $effect(() => {
+        void coverUrl;
+        coverColor = undefined;
+    });
+    $effect(() => {
+        if (page === 1) {
+            lyricsSeen = true;
+        }
+    });
+    $effect(() => {
+        const liking = track;
+        if (!liking) {
+            return;
+        }
+        let stale = false;
+        favourites
+            .isLiked(liking)
+            .then((state) => !stale && (liked = state))
+            .catch(() => undefined);
+        return () => (stale = true);
+    });
+
+    let root = $state.raw<View | undefined>();
+    // the native sheet around this view is not restyled by the css: it follows the theme when it changes under an open sheet
+    // its top band (grabber) takes the colour the cover gradient starts with, so the tint reaches the screen edge
+    $effect(() => tintSheetBackground(root, coverColor ? blendHex($tokenColors.background, coverColor, $tintAlpha) : $tokenColors.background));
+    const backgroundImage = $derived(coverColor ? tintGradient($tokenColors.background, coverColor, $tintAlpha) : undefined);
+    const duration = $derived(Math.max(current.durationMs, 1));
+    const artworkSize = $derived(Math.max(160, Math.min($windowSize.width - 48, $windowSize.height * 0.38, 342)));
+    const playing = $derived(current.playing);
+    const unified = $derived($browseMode === 'unified');
+    const quality = $derived(playing ? (qualityLabel(playing.stream.quality) ?? '') : '');
+    const backup = $derived(track && playing && unified ? backupSource(track, playing.ref.source, enabledSources()) : undefined);
+    const caption = $derived(playing ? (offlineCaption(playing.copy) ?? fallbackCaption(playing.skipped)) : undefined);
+    const download = $derived(track ? trackDownloadState(downloadItems, track) : { state: 'none' as const, progress: 0 });
+    const origin = $derived(current.context ?? (track?.album ? { kind: 'album', title: track.album.title } : undefined));
+    // album and artist queues know where they come from: the header opens that page
+    const originTarget = $derived(track && origin?.kind === 'album' ? albumOf(track) : track && origin?.kind === 'artist' ? artistOf(track) : undefined);
+    const names = $derived(track?.artists.map((artist) => artist.name).join(', ') ?? '');
+
+    async function toggleLike() {
+        if (!track) {
+            return;
+        }
+        liked = !liked;
+        try {
+            liked = await favourites.toggle(track);
+        } catch (error) {
+            liked = !liked;
+            console.error('toggle like', error);
+        }
+    }
+
+    const openArtist = () => goTo(track && artistOfTrack(track));
+    const openOrigin = () => goTo(originTarget);
+
+    // the queue is a sheet of its own over the player: back and a swipe down close it alone
+    async function openQueue() {
+        if (queueOpen) {
+            return;
+        }
+        queueOpen = true;
+        try {
+            const view = (await import('./QueueSheet.svelte')).default;
+            await showBottomSheet({ view, detents: [{ fraction: 0.9 }], dismissOnDraggingDownSheet: true });
+        } finally {
+            queueOpen = false;
+        }
+    }
+
+    function onDownloadTap() {
+        if (track && (download.state === 'none' || download.state === 'failed')) {
+            void downloads.enqueue([track]);
+        }
+    }
+</script>
+
+<!-- a bottom sheet is not inside a page: taps need a gesture root -->
+<gesturerootview onloaded={(event) => event.object instanceof View && (root = event.object)}>
+    <gridlayout class="mpNowPlaying" {backgroundImage} backgroundColor={$tokenColors.background}>
+        <gridlayout padding={`${$windowInset.top + 8} 24 ${$windowInset.bottom + 16}`} rows="auto,*,auto,auto,auto,auto,auto,auto">
+        <gridlayout columns="auto,*,auto" row={0}>
+            <gridlayout class="mpHeaderButton" accessibilityLabel="Close" accessibilityRole={AccessibilityRole.Button} accessible={true} margin={0} ontap={() => closeBottomSheet()}>
+                <Icon horizontalAlignment="center" name="ph-caret-down" size={22} verticalAlignment="middle" />
+            </gridlayout>
+            <stacklayout col={1} ontap={openOrigin} verticalAlignment="middle">
+                {#if origin}
+                    <label class="mpNowFrom" text={`PLAYING FROM ${origin.kind}`} />
+                    <label class="mpNowFromTitle" lineBreak="end" maxLines={1} text={origin.title} />
+                {:else}
+                    <label class="mpNowFrom" text="NOW PLAYING" />
+                {/if}
+            </stacklayout>
+            <gridlayout class="mpHeaderButton" accessibilityLabel="More" accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} margin={0} ontap={(event) => track && event.object instanceof View && openEntityMenu(event.object, track)}>
+                <Icon horizontalAlignment="center" name="ph-dots-three" size={22} verticalAlignment="middle" />
+            </gridlayout>
+        </gridlayout>
+        {#if track}
+            <uitabs marginLeft={-24} marginRight={-24} row={1} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
+                <uitabcontentitem>
+                    <gridlayout>
+                        <Artwork artwork={track.artwork} horizontalAlignment="center" onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.nowPlaying} size={artworkSize} verticalAlignment="middle" />
+                    </gridlayout>
+                </uitabcontentitem>
+                <uitabcontentitem>
+                    <gridlayout>
+                        {#if lyricsSeen}
+                            <Lyrics active={page === 1} />
+                        {/if}
+                    </gridlayout>
+                </uitabcontentitem>
+            </uitabs>
+            <stacklayout class="mpPagerDots" horizontalAlignment="center" marginTop={8} orientation="horizontal" row={2}>
+                <gridlayout class={page === 0 ? 'mpPagerDot mpPagerDotOn' : 'mpPagerDot'} />
+                <gridlayout class={page === 1 ? 'mpPagerDot mpPagerDotOn' : 'mpPagerDot'} />
+            </stacklayout>
+            <gridlayout columns="*,auto" marginTop={12} row={3}>
+                <stacklayout verticalAlignment="middle">
+                    <label class="mpNowTitle" lineBreak="end" maxLines={1} text={track.title} />
+                    <label class="mpNowArtist" lineBreak="end" maxLines={1} ontap={openArtist} text={names} />
+                </stacklayout>
+                <IconButton col={1} color={liked ? $tokenColors.primary : $tokenColors.ink} fill={liked} icon={liked ? 'ph-fill-heart' : 'ph-heart'} label={liked ? 'Remove from favourites' : 'Add to favourites'} onTap={toggleLike} size={28} />
+            </gridlayout>
+            <stacklayout marginTop={8} row={4}>
+                <gridlayout columns="auto,*,auto">
+                    <stacklayout orientation="horizontal" verticalAlignment="middle">
+                        {#if playing && unified}
+                            <SourceBadge active={playing.skipped.length === 0} marginRight={8} size={18} source={playing.ref.source} />
+                            <label class="mpNowSource" marginRight={8} text={SOURCE_LABEL[playing.ref.source]} verticalAlignment="middle" />
+                        {/if}
+                        {#if quality}
+                            <QualityPill text={quality} />
+                        {/if}
+                    </stacklayout>
+                    {#if backup}
+                        <stacklayout col={2} orientation="horizontal" verticalAlignment="middle">
+                            <SourceBadge marginRight={6} size={18} source={backup} />
+                            <label class="mpNowBackup" text="ready as backup" verticalAlignment="middle" />
+                        </stacklayout>
+                    {/if}
+                </gridlayout>
+                {#if caption}
+                    <label class="mpNowCaption" lineBreak="end" marginTop={4} maxLines={1} text={caption} />
+                {/if}
+            </stacklayout>
+            <SeekBar duration={duration} marginTop={8} onDragChange={(state) => (dragging = state)} onSeek={(target) => player.seek(target)} playing={current.status === 'playing'} row={5} value={Math.min(position, duration)} />
+            <gridlayout columns={`*,*,${pick(72, 84)},*,*`} marginTop={8} row={6}>
+                <IconButton color={current.shuffle ? $tokenColors.primary : $tokenColors.ink2} horizontalAlignment="center" icon="ph-shuffle" label="Shuffle" onTap={() => player.setShuffle(!current.shuffle)} />
+                <IconButton col={1} color={$tokenColors.ink} disabled={!current.canPrevious} fill={true} horizontalAlignment="center" icon="ph-fill-skip-back" label="Previous" onTap={() => player.previous()} size={36} />
+                <gridlayout
+                    class={isAndroid ? 'mpNowPlay mpCookie8' : 'mpNowPlay'}
+                    accessibilityLabel={current.status === 'playing' ? 'Pause' : 'Play'}
+                    accessibilityRole={AccessibilityRole.Button}
+                    accessible={true}
+                    col={2}
+                    height={pick(72, 84)}
+                    horizontalAlignment="center"
+                    ontap={() => player.toggle()}
+                    width={pick(72, 84)}>
+                    <Icon fill={true} horizontalAlignment="center" name={current.status === 'playing' ? 'ph-fill-pause' : 'ph-fill-play'} size={pick(34, 38)} verticalAlignment="middle" />
+                </gridlayout>
+                <IconButton col={3} color={$tokenColors.ink} disabled={!current.canNext} fill={true} horizontalAlignment="center" icon="ph-fill-skip-forward" label="Next" onTap={() => player.next()} size={36} />
+                <IconButton col={4} color={current.repeat === 'off' ? $tokenColors.ink2 : $tokenColors.primary} horizontalAlignment="center" icon={current.repeat === 'one' ? 'ph-repeat-once' : 'ph-repeat'} label="Repeat" onTap={() => player.setRepeat(current.repeat === 'off' ? 'all' : current.repeat === 'all' ? 'one' : 'off')} />
+            </gridlayout>
+            <gridlayout class="mpNowBar" columns="*,*,*,*" height={pick(56, 52)} marginTop={16} row={7}>
+                <gridlayout class={page === 1 ? 'mpNowBarItem mpNowBarFirst mpNowBarOn' : 'mpNowBarItem mpNowBarFirst'} accessibilityLabel={page === 1 ? 'Hide lyrics' : 'Show lyrics'} accessibilityRole={AccessibilityRole.Button} accessible={true} ontap={() => (page = page === 1 ? 0 : 1)}>
+                    <Icon horizontalAlignment="center" name="ph-quotes" size={22} verticalAlignment="middle" />
+                </gridlayout>
+                <gridlayout class="mpNowBarItem" accessibilityLabel="Output" accessibilityRole={AccessibilityRole.Button} accessible={true} col={1} ontap={() => showOutputPicker()}>
+                    <Icon horizontalAlignment="center" name="ph-speaker-high" size={22} verticalAlignment="middle" />
+                </gridlayout>
+                <gridlayout class={download.state === 'done' || download.state === 'failed' ? 'mpNowBarItem mpNowBarOn' : 'mpNowBarItem'} accessibilityLabel={download.state === 'done' ? 'Downloaded' : download.state === 'none' ? 'Download' : download.state === 'failed' ? 'Retry download' : 'Downloading'} accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} ontap={onDownloadTap}>
+                    {#if download.state === 'done'}
+                        <Icon fill={true} horizontalAlignment="center" name="ph-fill-check-circle" size={22} verticalAlignment="middle" />
+                    {:else if download.state === 'queued' || download.state === 'running'}
+                        <Icon horizontalAlignment="center" name="ph-circle-notch" size={22} verticalAlignment="middle" />
+                    {:else if download.state === 'failed'}
+                        <Icon horizontalAlignment="center" name="ph-warning-circle" size={22} verticalAlignment="middle" />
+                    {:else}
+                        <Icon horizontalAlignment="center" name="ph-download-simple" size={22} verticalAlignment="middle" />
+                    {/if}
+                </gridlayout>
+                <gridlayout class="mpNowBarItem mpNowBarLast" accessibilityLabel="Queue" accessibilityRole={AccessibilityRole.Button} accessible={true} col={3} ontap={openQueue}>
+                    <Icon horizontalAlignment="center" name="ph-queue" size={22} verticalAlignment="middle" />
+                </gridlayout>
+            </gridlayout>
+        {/if}
+        </gridlayout>
+    </gridlayout>
+</gesturerootview>
