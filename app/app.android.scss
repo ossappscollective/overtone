@@ -1,0 +1,11 @@
+@import './app.common';
+@import './android';
+
+page {
+    navigation-bar-style: light;
+
+    .ns-dark &,
+    .ns-black & {
+        navigation-bar-style: dark;
+    }
+}

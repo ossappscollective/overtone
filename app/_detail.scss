@@ -1,0 +1,221 @@
+// Artist, Album and Playlist pages, the Play from and Add to playlist sheets (docs/design/SCREENS.md). Tokens only.
+$uiFontMedium: Figtree-Medium;
+$uiFontSemiBold: Figtree-SemiBold;
+$uiFontBold: Figtree-Bold;
+$dataFont: IBMPlexMono-Regular;
+$dataFontMedium: IBMPlexMono-Medium;
+
+// Artist hero: the photo fades from a light dark veil at the top to the page colour at the bottom; the name and the meta line sit on the dark part, they are white in both themes
+.mpHeroScrim {
+    background-image: linear-gradient(to bottom, #00000059 0%, #00000000 32%, #000000B3 70%, #000000B3 88%, var(--mpBackground) 100%);
+}
+.mpHeroName {
+    color: var(--mpOnImageScrim);
+    font-family: $uiFontBold;
+    font-size: 40;
+    letter-spacing: -0.03;
+    line-height: 44;
+}
+.mpHeroMeta {
+    color: var(--mpOnImageScrim);
+    font-family: $uiFontMedium;
+    font-size: 13.5;
+}
+
+// Album / Playlist header
+.mpDetailTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 26;
+    letter-spacing: -0.02;
+    line-height: 30;
+    text-align: center;
+}
+.mpDetailLink {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 17;
+    text-align: center;
+}
+.mpDetailMeta {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+    text-align: center;
+}
+.mpDetailNote {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 12.5;
+}
+
+// Action row: round tonal buttons, shuffle, the big play
+.mpActionRound {
+    background-color: var(--mpSurface2);
+    border-radius: 999;
+}
+.mpActionRound .mpIcon {
+    color: var(--mpInk);
+}
+.mpActionPlay {
+    background-color: var(--mpPrimary);
+    border-radius: 999;
+}
+.mpActionPlay .mpIcon {
+    color: var(--mpOnPrimary);
+}
+.mpActionPill {
+    background-color: var(--mpTint);
+    border-radius: 999;
+}
+.mpActionPill .mpIcon,
+.mpActionPill .mpBtnLabel {
+    color: var(--mpOnTint);
+}
+
+// Sheets
+.mpSheetTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 24;
+    letter-spacing: -0.01;
+}
+.mpSheetAction {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 15;
+}
+.mpSheetStrip {
+    background-color: var(--mpSurface);
+    border-radius: 16;
+}
+.mpSheetRow {
+    border-radius: 16;
+    min-height: 56;
+    padding: 8 12;
+}
+.mpSheetRowActive {
+    background-color: var(--mpTint);
+}
+.mpSheetRowTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 15.5;
+}
+.mpSheetRowSub {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 12.5;
+}
+.mpSheetRowActive .mpSheetRowTitle,
+.mpSheetRowActive .mpSheetRowSub,
+.mpSheetRowActive .mpSheetRowCheck,
+.mpSheetRowActive .mpSheetRowState {
+    color: var(--mpOnTint);
+}
+// the check is a glyph: it only takes the colour, the font stays the icon font of `.mpIcon`
+.mpSheetRowCheck {
+    color: var(--mpInk2);
+}
+.mpSheetRowState {
+    color: var(--mpInk2);
+    font-family: $uiFontBold;
+    font-size: 12;
+}
+.mpSheetRowAction {
+    color: var(--mpPrimary);
+    font-family: $uiFontBold;
+    font-size: 12.5;
+}
+.mpSheetActionRow {
+    min-height: 46;
+    padding: 0 12;
+}
+.mpSheetActionLabel {
+    color: var(--mpInk);
+    font-family: $uiFontMedium;
+    font-size: 15.5;
+}
+.mpPlusCircle {
+    background-color: var(--mpPrimary);
+    border-radius: 999;
+}
+.mpPlusCircle .mpIcon {
+    color: var(--mpOnPrimary);
+}
+.mpAddCircle {
+    border-color: var(--mpHairline);
+    border-radius: 999;
+    border-width: 1.5;
+}
+.mpAddCircle .mpIcon {
+    color: var(--mpInk2);
+}
+.mpAddedCircle {
+    background-color: var(--mpPrimary);
+    border-radius: 999;
+}
+.mpAddedCircle .mpIcon {
+    color: var(--mpOnPrimary);
+}
+
+// Artist about
+.mpAboutCard {
+    background-color: var(--mpSurface);
+    border-radius: 18;
+}
+.mpStatValue {
+    color: var(--mpInk);
+    font-family: $dataFontMedium;
+    font-size: 22;
+}
+.mpStatLabel {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 12.5;
+}
+.mpBioText {
+    color: var(--mpInk);
+    font-size: 15;
+    line-height: 22;
+}
+.mpReadMore {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 15;
+}
+.mpHeroGlyph {
+    color: var(--mpOnImageScrim);
+}
+
+// Hero bar: round buttons over the art, a page-coloured fill and a title once scrolled
+.mpHeroButton {
+    background-color: #0E0E1473;
+    border-radius: 999;
+    height: 44;
+    width: 44;
+}
+.mpHeroButton .mpIcon {
+    color: var(--mpOnImageScrim);
+}
+.mpHeroButtonFlat {
+    background-color: transparent;
+}
+.mpHeroButtonFlat .mpIcon {
+    color: var(--mpInk);
+}
+.mpHeroFill {
+    background-color: var(--mpBackground);
+}
+.mpHeroTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 17;
+    height: 48;
+    padding-top: 13;
+}
+
+// glyph drawn where a cover is missing or failed to load
+.mpArtworkGlyph {
+    color: var(--mpInk3);
+}

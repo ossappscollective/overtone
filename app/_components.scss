@@ -1,0 +1,850 @@
+// Component classes of the design system (docs/DESIGN.md). Colours and radii only come from the tokens (_tokens.scss, generated).
+$uiFont: Figtree-Regular;
+$uiFontMedium: Figtree-Medium;
+$uiFontSemiBold: Figtree-SemiBold;
+$uiFontBold: Figtree-Bold;
+$dataFont: IBMPlexMono-Regular;
+$dataFontMedium: IBMPlexMono-Medium;
+
+page,
+frame {
+    background-color: var(--mpBackground);
+    color: var(--mpInk);
+    font-family: $uiFont;
+}
+
+label,
+button,
+textfield {
+    color: var(--mpInk);
+    font-family: $uiFont;
+    font-size: 15;
+}
+
+.mpScreen {
+    background-color: var(--mpBackground);
+}
+
+// Phosphor glyph: the font is the icon font of the app, the character is put in at build time (`ph-name`)
+.mpIcon {
+    color: var(--mpInk);
+    font-family: $iconFontFamily;
+    text-align: center;
+}
+.mpTabIcon {
+    font-family: $iconFontFamily;
+    font-size: 24;
+}
+.mpTabIconFill {
+    font-family: $iconFillFontFamily;
+}
+.mpIconFill {
+    font-family: $iconFillFontFamily;
+}
+
+// a pushed screen (AppScreen.svelte): the native app bar is the surface of the page, its glyphs (navigation button, items) take the css font of the item
+.mpScreen {
+    background-color: var(--mpBackground);
+}
+.mpAppBar {
+    background-color: var(--mpBackground);
+    color: var(--mpInk);
+}
+.mpBarIcon {
+    color: var(--mpInk);
+    font-family: $iconFontFamily;
+    font-size: 24;
+}
+
+// type scale: title 22/28, large 28/34, head 17/22, body 15/20, label 13/18, caption 12/16, data 13 mono
+.mpTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 22;
+    line-height: 28;
+}
+.mpLarge {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 28;
+    line-height: 34;
+}
+.mpHead {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 17;
+    line-height: 22;
+}
+.mpBody {
+    color: var(--mpInk);
+    font-size: 15;
+    line-height: 20;
+}
+.mpLabel {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+    line-height: 18;
+}
+.mpCaption {
+    color: var(--mpInk2);
+    font-size: 12;
+    line-height: 16;
+}
+.mpData {
+    color: var(--mpInk2);
+    font-family: $dataFont;
+    font-size: 13;
+}
+.mpMuted {
+    color: var(--mpInk2);
+}
+.mpHint {
+    color: var(--mpInk3);
+}
+.mpDanger {
+    color: var(--mpDanger);
+}
+
+// Containers
+.mpCard {
+    background-color: var(--mpSurface);
+    border-radius: var(--mpRadiusCard);
+    margin: 8 16;
+    padding: 16;
+}
+.mpCardTonal {
+    background-color: var(--mpTint);
+}
+// a group is one card of rows divided by a hairline
+.mpGroup {
+    background-color: var(--mpSurface);
+    border-radius: var(--mpRadiusCard);
+    margin: 0 16;
+}
+.mpSectionHeader {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+    line-height: 18;
+    margin: 18 24 6 24;
+}
+
+// Rows: a minimum height, never a fixed one, a long title wraps
+.mpRow {
+    min-height: 56;
+    padding: 10 16;
+}
+.mpRowDivider {
+    border-top-color: var(--mpHairlineSoft);
+    border-top-width: 1;
+}
+.mpRowText {
+    vertical-align: middle;
+}
+.mpRowTitle {
+    color: var(--mpInk);
+    font-size: 15;
+    line-height: 20;
+}
+.mpRowSubtitle {
+    color: var(--mpInk2);
+    font-size: 13;
+    line-height: 18;
+}
+.mpRowValue {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+    margin-left: 8;
+    vertical-align: middle;
+}
+.mpRowChevron {
+    color: var(--mpInk3);
+    margin-left: 8;
+    vertical-align: middle;
+}
+.mpDim {
+    opacity: 0.38;
+}
+
+// shaped icon: the shape is a cookie on Android (_android.scss), a circle on iOS
+.mpShaped {
+    background-color: var(--mpTint);
+    border-radius: 999;
+}
+.mpShapedStrong {
+    background-color: var(--mpPrimary);
+}
+.mpShapedGlyph {
+    color: var(--mpOnTint);
+}
+.mpShapedStrong .mpShapedGlyph {
+    color: var(--mpOnPrimary);
+}
+
+// Buttons: filled primary/onPrimary, tonal tint/onTint, outlined and text primary on the page. The label never inherits a theme default.
+.mpBtn {
+    border-radius: var(--mpRadiusButton);
+    height: 48;
+    padding: 0 24;
+}
+.mpBtnCompact {
+    height: 40;
+    padding: 0 16;
+}
+.mpBtnLabel {
+    font-family: $uiFontMedium;
+    font-size: 15;
+    text-align: center;
+}
+.mpBtnGlyph {
+    margin-right: 8;
+}
+@mixin mp-btn($background, $foreground, $border: transparent, $borderWidth: 0) {
+    background-color: $background;
+    border-color: $border;
+    border-width: $borderWidth;
+    .mpBtnLabel,
+    .mpBtnGlyph {
+        color: $foreground;
+    }
+}
+.mpBtnFilled {
+    @include mp-btn(var(--mpPrimary), var(--mpOnPrimary));
+}
+.mpBtnTonal {
+    @include mp-btn(var(--mpTint), var(--mpOnTint));
+}
+.mpBtnOutlined {
+    @include mp-btn(transparent, var(--mpPrimary), var(--mpHairline), 1);
+}
+.mpBtnText {
+    @include mp-btn(transparent, var(--mpPrimary));
+}
+.mpBtnDanger {
+    @include mp-btn(var(--mpControlFill), var(--mpDanger));
+}
+.mpBtnOff {
+    opacity: 0.38;
+}
+// round button that only holds a glyph (transport, close, more)
+.mpIconButton {
+    border-radius: 999;
+    height: 48;
+    width: 48;
+}
+.mpIconButtonFilled {
+    background-color: var(--mpPrimary);
+}
+.mpIconButtonFilled .mpIcon {
+    color: var(--mpOnPrimary);
+}
+.mpIconButtonTonal {
+    background-color: var(--mpTint);
+}
+.mpIconButtonTonal .mpIcon {
+    color: var(--mpOnTint);
+}
+
+// Chips
+.mpChipHit {
+    margin: 0 4;
+    min-height: 48;
+}
+.mpChip {
+    background-color: var(--mpControlFill);
+    border-radius: var(--mpRadiusChip);
+    min-height: 36;
+    padding: 0 14;
+}
+.mpChipLabel {
+    color: var(--mpInk);
+    font-family: $uiFontMedium;
+    font-size: 13;
+}
+.mpChipSelected {
+    background-color: var(--mpTint);
+}
+.mpChipSelected .mpChipLabel,
+.mpChipSelected .mpIcon {
+    color: var(--mpOnTint);
+}
+
+// Source badge: a letter in a rounded square (size, radius and letter size are set by the component). Filled = the source that plays, outlined = a fallback.
+.mpSourceBadge {
+    background-color: transparent;
+    border-width: 1.5;
+    margin-right: 4;
+}
+.mpSourceBadgeLetter {
+    color: var(--mpInk2);
+    font-family: $uiFontBold;
+    text-align: center;
+}
+.mpSourceBadgeActive .mpSourceBadgeLetter {
+    color: var(--mpOnSource);
+}
+.mpBadgeTidal {
+    border-color: var(--mpSourceTidal);
+}
+.mpBadgeYouTube {
+    border-color: var(--mpSourceYouTube);
+}
+.mpBadgeLocal {
+    border-color: var(--mpSourceLocal);
+}
+.mpSourceBadgeActive.mpBadgeTidal {
+    background-color: var(--mpSourceTidal);
+}
+.mpSourceBadgeActive.mpBadgeYouTube {
+    background-color: var(--mpSourceYouTube);
+}
+.mpSourceBadgeActive.mpBadgeLocal {
+    background-color: var(--mpSourceLocal);
+}
+// source dot (tiles, scope control): colour only, never text
+.mpSourceDot {
+    border-radius: 999;
+}
+.mpSourceTidal {
+    background-color: var(--mpSourceTidal);
+}
+.mpSourceYouTube {
+    background-color: var(--mpSourceYouTube);
+}
+.mpSourceLocal {
+    background-color: var(--mpSourceLocal);
+}
+
+// Quality pill: mono text on the tint
+.mpQuality {
+    background-color: var(--mpTint);
+    border-radius: 6;
+    padding: 2 6;
+}
+.mpQualityText {
+    color: var(--mpOnTint);
+    font-family: $dataFontMedium;
+    font-size: 10.5;
+}
+
+// Callout: slim note with its action
+.mpCallout {
+    background-color: var(--mpSurface);
+    border-radius: 14;
+    margin: 8 16;
+    padding: 9 14;
+}
+.mpCalloutIcon {
+    color: var(--mpWarning);
+    margin-right: 10;
+}
+.mpCalloutText {
+    color: var(--mpInk);
+    font-size: 12.5;
+}
+.mpCalloutAction {
+    color: var(--mpPrimary);
+    font-family: $uiFontBold;
+    font-size: 13;
+    margin-left: 12;
+    padding: 6 0;
+}
+
+// Skeleton: placeholder bars while a source answers, same metrics as a track row
+.mpSkeleton {
+    background-color: var(--mpSurface2);
+    border-radius: 6;
+    height: 14;
+}
+.mpSkeletonArt {
+    background-color: var(--mpSurface2);
+    height: 48;
+    width: 48;
+}
+
+// Artwork
+.mpArtworkTrack {
+    background-color: var(--mpSurface2);
+    border-radius: var(--mpRadiusArtworkTrack);
+}
+.mpArtworkAlbum {
+    background-color: var(--mpSurface2);
+    border-radius: var(--mpRadiusArtworkAlbum);
+}
+.mpArtworkArtist {
+    background-color: var(--mpSurface2);
+    border-radius: 999;
+}
+
+// Empty state
+.mpEmptyIcon {
+    color: var(--mpInk3);
+}
+
+// Segmented control: the native bar, skinned in SegmentedControl.svelte on Android; here the iOS one
+.mpSegmented {
+    margin: 8 16;
+}
+
+// Mini player. iOS: content of the native glass bottom accessory. Android: a tonal pill above the navigation bar (_android.scss).
+.mpMiniContent {
+    padding: 8 18 8 8;
+}
+.mpMiniTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 14.5;
+}
+.mpMiniArtist {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 12.5;
+}
+.mpMiniTrack {
+    background-color: var(--mpHairline);
+    border-radius: 2;
+    height: 3;
+}
+.mpMiniFill {
+    background-color: var(--mpPrimary);
+    border-radius: 2;
+    height: 3;
+}
+.mpSheet {
+    background-color: var(--mpBackground);
+    border-top-left-radius: var(--mpRadiusSheet);
+    border-top-right-radius: var(--mpRadiusSheet);
+}
+.mpScrim {
+    background-color: var(--mpScrim);
+}
+// text over a photo: always light on a dark fade, whatever the theme
+.mpImageScrim {
+    background-image: linear-gradient(to bottom, #00000000, var(--mpImageScrim));
+}
+.mpOnImageScrim {
+    color: var(--mpOnImageScrim);
+}
+.mpTonalInk {
+    color: var(--mpOnTint);
+}
+
+.mpSlider {
+    margin: 0 8;
+}
+.mpProgress {
+    progress-background-color: var(--mpHairline);
+    progress-color: var(--mpPrimary);
+}
+
+// bottom navigation: the native bar follows the app palette, not the activity theme
+.mpTabHost {
+    background-color: var(--mpSurface);
+}
+.mpTabStrip {
+    background-color: var(--mpSurface);
+    highlight-color: var(--mpTint);
+    selected-item-color: var(--mpOnTint);
+    un-selected-item-color: var(--mpInk2);
+}
+
+// ---- Design v2 (docs/design/SCREENS.md). iOS values here, Android overrides in _android.scss ----
+$scrimMix: #0000009e;
+
+// glass: the native blur of the bars does the real work, this is the fallback tint (iOS). Android: a tonal surface.
+.mpGlass {
+    background-color: var(--mpGlassFill);
+    border-color: var(--mpGlassBorder);
+    border-width: 1;
+}
+
+// Top-level large header
+.mpLargeHeader {
+    min-height: 48;
+    padding: 8 20 0 20;
+}
+.mpLargeTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 34;
+    letter-spacing: -0.024;
+}
+.mpHeaderButton {
+    border-radius: 999;
+    height: 44;
+    margin-left: 10;
+    width: 44;
+}
+
+// Section header: iOS "title >" (whole header tappable), Android title + "Show all"
+.mpSectionTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 21;
+}
+.mpSectionAction {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 14;
+}
+.mpSectionChevron {
+    color: var(--mpInk);
+    margin-left: 4;
+}
+.mpSectionHead {
+    padding: 26 20 12 20;
+}
+// small uppercase label of settings groups
+.mpSectionLabel {
+    color: var(--mpInk3);
+    font-family: $uiFontBold;
+    font-size: 13;
+    letter-spacing: 0.06;
+    padding: 20 20 8 20;
+    text-transform: uppercase;
+}
+
+// Rows of media
+.mpTrackRow {
+    min-height: 60;
+    padding: 6 20;
+}
+.mpTrackTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 15.5;
+}
+.mpTrackPlaying .mpTrackTitle {
+    color: var(--mpPrimary);
+}
+.mpTrackSub {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+}
+.mpTrackDuration {
+    color: var(--mpInk3);
+    font-family: $dataFont;
+    font-size: 12;
+}
+.mpTrackNumber {
+    color: var(--mpInk3);
+    font-family: $dataFont;
+    font-size: 13;
+    text-align: center;
+    width: 28;
+}
+.mpTrackPlayingGlyph {
+    color: var(--mpPrimary);
+}
+.mpTrackHandle {
+    color: var(--mpInk3);
+}
+.mpTrackMore {
+    color: var(--mpInk2);
+}
+.mpTrackUnavailable {
+    opacity: 0.45;
+}
+// Android only (_android.scss): a group is tonal segments
+.mpSegment {
+    background-color: transparent;
+}
+
+.mpCardTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 14;
+}
+.mpCardSub {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 12.5;
+}
+.mpArtistName {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 13;
+    text-align: center;
+}
+
+// Mix card: the title sits over a bottom scrim
+.mpMixScrim {
+    background-image: linear-gradient(to bottom, #00000000, $scrimMix);
+}
+.mpMixTitle {
+    color: var(--mpOnImageScrim);
+    font-family: $uiFontBold;
+    font-size: 20;
+    letter-spacing: -0.02;
+    line-height: 22;
+}
+
+// Home quick tile
+.mpTile {
+    background-color: var(--mpSurface);
+    border-radius: 16;
+    height: 56;
+}
+.mpTileTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 13.5;
+}
+.mpTileGradient {
+    background-image: linear-gradient(135deg, var(--mpPrimary), var(--mpTint));
+}
+.mpTileGlyph {
+    color: var(--mpOnPrimary);
+}
+
+// Scope control (Android chips; iOS is the native segmented bar)
+.mpScope {
+    margin: 14 20 0 20;
+}
+.mpScopeChip {
+    border-color: var(--mpOutline);
+    border-radius: 12;
+    border-width: 1;
+    height: 36;
+    margin-right: 8;
+    padding: 0 12;
+}
+.mpScopeChipLabel {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13.5;
+}
+.mpScopeChipSelected {
+    background-color: var(--mpTint);
+    border-color: var(--mpTint);
+}
+.mpScopeChipSelected .mpScopeChipLabel,
+.mpScopeChipSelected .mpIcon {
+    color: var(--mpOnTint);
+}
+.mpScopeChipSelected .mpScopeChipLabel {
+    font-family: $uiFontSemiBold;
+}
+
+// Button group of Artist / Album: iOS a capsule and round glass buttons, Android a connected group
+.mpGroupButton {
+    background-color: var(--mpTint);
+    height: 52;
+}
+.mpGroupButtonPrimary {
+    background-color: var(--mpPrimary);
+}
+.mpGroupButton .mpIcon,
+.mpGroupButton .mpBtnLabel {
+    color: var(--mpOnTint);
+}
+.mpGroupButtonPrimary .mpIcon,
+.mpGroupButtonPrimary .mpBtnLabel {
+    color: var(--mpOnPrimary);
+}
+
+// Switch rows
+.mpSwitchTrackOff {
+    background-color: var(--mpSurface3);
+}
+
+// Seek bar
+.mpSeekTrack {
+    background-color: var(--mpSeekTrack);
+    border-radius: 3;
+    height: 6;
+}
+.mpSeekFill {
+    background-color: var(--mpInk);
+    border-radius: 3;
+    height: 6;
+}
+.mpSeekTime {
+    color: var(--mpInk2);
+    font-family: $dataFont;
+    font-size: 12;
+}
+
+// ---- Search and Search start (SearchPage, search/*) ----
+.mpSearchField {
+    background-color: var(--mpSurface2);
+    border-radius: 24;
+    height: 48;
+    margin: 8 16 0 16;
+}
+.mpTopCard {
+    background-color: var(--mpSurface);
+    border-radius: 24;
+    margin: 16 16 0 16;
+    padding: 16;
+}
+.mpTopName {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 21;
+    letter-spacing: -0.02;
+}
+.mpTopKind {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+}
+.mpRecentRow {
+    min-height: 56;
+    padding: 4 20;
+}
+.mpRecentTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 15.5;
+}
+.mpRecentSub {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+}
+.mpGenreTile {
+    border-radius: 18;
+    height: 84;
+    margin: 0 5 10 5;
+}
+.mpGenreTitle {
+    color: var(--mpOnImageScrim);
+    font-family: $uiFontBold;
+    font-size: 17;
+    margin: 12 12 0 14;
+}
+
+// Now playing, Lyrics, Queue (docs/design/SCREENS.md). iOS values; _ios.scss and _android.scss override what differs.
+.mpNowFrom {
+    color: var(--mpInk2);
+    font-family: $uiFontBold;
+    font-size: 10.5;
+    letter-spacing: 0.08;
+    text-align: center;
+    text-transform: uppercase;
+}
+.mpNowFromTitle {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 13;
+    text-align: center;
+}
+.mpNowTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 25;
+    letter-spacing: -0.02;
+}
+.mpNowArtist {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 17;
+}
+.mpNowSource {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+    font-size: 13;
+}
+.mpNowBackup {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 12;
+}
+.mpNowCaption {
+    color: var(--mpInk2);
+    font-size: 12;
+}
+.mpNowPlay {
+    background-color: var(--mpPrimary);
+}
+.mpNowPlay .mpIcon {
+    color: var(--mpOnPrimary);
+}
+.mpNowBarItem .mpIcon {
+    color: var(--mpInk);
+}
+.mpNowBarOn .mpIcon {
+    color: var(--mpPrimary);
+}
+
+.mpLyricLine {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    letter-spacing: -0.022;
+    padding: 6 24;
+}
+.mpLyricFooter {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 13;
+}
+.mpLyricMessage {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 16;
+    text-align: center;
+}
+
+.mpQueuePill {
+    border-radius: 999;
+    margin-right: 8;
+    padding: 9 14;
+}
+.mpQueuePillOff {
+    background-color: var(--mpSurface2);
+}
+.mpQueuePillOn {
+    background-color: var(--mpTint);
+}
+.mpQueuePillOff .mpIcon,
+.mpQueuePillOff .mpQueuePillText {
+    color: var(--mpInk);
+}
+.mpQueuePillOn .mpIcon,
+.mpQueuePillOn .mpQueuePillText {
+    color: var(--mpOnTint);
+}
+.mpQueuePillText {
+    font-family: $uiFontSemiBold;
+    font-size: 13.5;
+}
+.mpQueueLabel {
+    color: var(--mpInk3);
+    font-family: $uiFontBold;
+    font-size: 13;
+    letter-spacing: 0.06;
+    padding: 16 20 4 20;
+}
+.mpQueueDone {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 15;
+}
+.mpQueueSheet {
+    background-color: var(--mpBackground);
+    border-top-left-radius: var(--mpRadiusSheet);
+    border-top-right-radius: var(--mpRadiusSheet);
+}
+.mpPagerDot {
+    background-color: var(--mpSeekTrack);
+    border-radius: 3;
+    height: 6;
+    margin: 0 3;
+    width: 6;
+}
+.mpPagerDotOn {
+    background-color: var(--mpInk);
+}
+.mpGrabber {
+    background-color: var(--mpSeekTrack);
+    border-radius: 3;
+    height: 5;
+    width: 36;
+}
+.mpRecentRemove {
+    color: var(--mpInk2);
+}

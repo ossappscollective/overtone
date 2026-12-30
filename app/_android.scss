@@ -1,0 +1,153 @@
+@use 'sass:list';
+@use 'sass:math';
+
+// Material 3 Expressive: tonal tiles, cookie shapes, 56 high buttons. Loaded on Android only (app.android.scss).
+// A cookie: `$lobes` scallops on a circle, as a clip-path polygon in percent of the view.
+@function cookie-polygon($lobes: 9, $depth: 0.07, $steps: 72) {
+    $points: ();
+    @for $i from 0 to $steps {
+        $angle: math.div(2 * math.$pi * $i, $steps);
+        $radius: 50 * (1 - $depth + $depth * math.cos($lobes * $angle));
+        $x: 50 + $radius * math.sin($angle);
+        $y: 50 - $radius * math.cos($angle);
+        $points: list.append($points, '#{math.div(math.round($x * 100), 100)}% #{math.div(math.round($y * 100), 100)}%', comma);
+    }
+    @return polygon(#{$points});
+}
+
+// n lobes and amplitude a of SCREENS.md (r = R (1 + a cos nt) / (1 + a)): depth = a / (1 + a)
+.mpShaped,
+.mpCookie9 {
+    clip-path: cookie-polygon(9, 0.0476);
+}
+.mpCookieArtist {
+    clip-path: cookie-polygon(9, 0.052);
+}
+.mpCookie8 {
+    clip-path: cookie-polygon(8, 0.0476);
+}
+
+.mpBtn {
+    height: 52;
+}
+.mpBtnCompact {
+    height: 40;
+}
+
+
+// ---- Design v2 on Android: Material 3 Expressive ----
+.mpGlass {
+    background-color: var(--mpSurface2);
+    border-width: 0;
+}
+
+.mpLargeHeader {
+    padding: 0 20 0 20;
+}
+.mpLargeTitle {
+    font-family: $uiFontBold;
+    font-size: 32;
+    letter-spacing: -0.016;
+}
+.mpSectionTitle {
+    font-family: $uiFontSemiBold;
+    font-size: 20;
+}
+
+// a group is tonal segments: outer corners 24, inner 8, a 2 gap
+.mpTrackRow {
+    min-height: 68;
+}
+.mpSegment {
+    background-color: var(--mpSurface);
+    border-radius: 8;
+    margin: 0 16 2 16;
+    padding: 10 14;
+}
+.mpSegmentFirst {
+    border-top-left-radius: 24;
+    border-top-right-radius: 24;
+}
+.mpSegmentLast {
+    border-bottom-left-radius: 24;
+    border-bottom-right-radius: 24;
+}
+.mpSegmentOnly {
+    border-radius: 24;
+}
+
+.mpTile {
+    border-radius: 20;
+}
+
+.mpGroupButton {
+    height: 56;
+}
+
+.mpMiniPlayer {
+    background-color: var(--mpSurface2);
+    border-radius: 24;
+    margin: 0 12 8 12;
+}
+.mpMiniContent {
+    padding: 9;
+}
+.mpMiniTitle {
+    font-size: 15;
+}
+.mpMiniArtist {
+    font-size: 13;
+}
+.mpMiniPlay {
+    background-color: var(--mpPrimary);
+    height: 44;
+    width: 44;
+}
+.mpMiniPlay .mpIcon {
+    color: var(--mpOnPrimary);
+}
+.mpHeaderButton {
+    background-color: var(--mpSurface2);
+}
+
+// M3 switch: the MaterialSwitch takes its on / off colours from the theme (a plain on-background-color tinted the off track too)
+
+// Search
+.mpSearchField {
+    border-radius: 28;
+    height: 56;
+}
+.mpTopCard {
+    background-color: var(--mpSurface2);
+    border-radius: 28;
+}
+.mpGenreTile {
+    border-radius: 24;
+}
+
+// Now playing: a cookie play button and four connected tonal buttons (outer corners 24, inner 8, gap 3)
+.mpNowBar {
+    background-color: transparent;
+}
+.mpNowBarItem {
+    background-color: var(--mpSurface2);
+    border-radius: 8;
+    height: 52;
+    margin-right: 3;
+}
+.mpNowBarFirst {
+    border-bottom-left-radius: 24;
+    border-top-left-radius: 24;
+}
+.mpNowBarLast {
+    border-bottom-right-radius: 24;
+    border-top-right-radius: 24;
+    margin-right: 0;
+}
+
+// Artist about / Album pages (_detail.scss)
+.mpAboutCard {
+    border-radius: 28;
+}.mpRecentRow {
+    padding: 4 14;
+}

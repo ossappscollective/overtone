@@ -1,0 +1,164 @@
+import { type MenuItem, showMenu } from '@nativescript-community/ui-menu';
+import { navigate } from '@shared/utils/svelte/ui';
+import type { View } from '@nativescript/core';
+import type { Album, Artist, Entity, Track } from '~/core/model/types';
+import { downloads, hub, player, playTracks } from '~/services/app';
+import { playlists } from '~/services/library';
+import { share } from '~/services/share';
+import { isIOS } from '~/utils/platform';
+import { openAddToPlaylist, openPlayFrom } from '../menus/sheets';
+import { closePlayer } from '../player/playerSheet';
+import { shareText } from '../menus/shareLink';
+import { showToast } from './toast';
+
+export interface EntityMenuContext {
+    /** The row is an item of a playlist of the user: adds "Remove from playlist". `onRemoved` reloads the page; `remove` replaces the local store for a playlist a source owns. */
+    playlist?: { id: string; position: number; onRemoved?: () => void; remove?: () => Promise<void> };
+}
+
+async function tracksOf(entity: Entity): Promise<Track[]> {
+    switch (entity.kind) {
+        case 'track':
+            return [entity];
+        case 'album':
+            return (await hub.album(entity)).tracks;
+        case 'playlist':
+            return (await hub.playlist(entity)).tracks;
+        default:
+            return [];
+    }
+}
+
+export const artistOf = (entity: Entity): Artist | undefined => {
+    const lite = entity.kind === 'track' || entity.kind === 'album' ? entity.artists[0] : undefined;
+    return entity.kind === 'artist' ? entity : lite ? { kind: 'artist', name: lite.name, refs: lite.refs, artwork: undefined } : undefined;
+};
+
+export const albumOf = (track: Track): Album | undefined => (track.album ? { kind: 'album', title: track.album.title, artists: track.artists, refs: track.album.refs, upc: track.album.upc, artwork: track.artwork } : undefined);
+
+/** SF Symbols for the iOS menu. The Android menu has no glyphs: its popup takes drawables, not the icon font. */
+const ICON: Record<string, string> = {
+    playNext: 'text.line.first.and.arrowtriangle.forward',
+    queue: 'text.badge.plus',
+    addToPlaylist: 'plus',
+    playFrom: 'dot.radiowaves.left.and.right',
+    radio: 'dot.radiowaves.left.and.right',
+    goArtist: 'person',
+    goAlbum: 'opticaldisc',
+    download: 'arrow.down.circle',
+    removeDownload: 'trash',
+    share: 'square.and.arrow.up',
+    removeFromPlaylist: 'xmark'
+};
+
+const TITLE: Record<string, string> = {
+    playNext: 'Play next',
+    queue: 'Add to queue',
+    addToPlaylist: 'Add to playlist',
+    playFrom: 'Play from…',
+    radio: 'Start radio',
+    goArtist: 'Go to artist',
+    goAlbum: 'Go to album',
+    download: 'Download',
+    removeDownload: 'Remove download',
+    share: 'Share',
+    removeFromPlaylist: 'Remove from playlist'
+};
+
+/** The items of the long press / "..." menu of an entity (docs/design/SCREENS.md, Context menu). Each item runs its own action when picked. */
+export function entityMenuItems(entity: Entity, context: EntityMenuContext = {}): MenuItem[] {
+    const item = (id: string, extra: Partial<MenuItem> = {}): MenuItem => ({ id, title: TITLE[id], icon: isIOS ? `sys://${ICON[id]}` : undefined, onSelect: () => void runEntityAction(id, entity, context), ...extra });
+    const downloaded = entity.kind === 'track' && downloads.isDownloaded(entity);
+    const groups: MenuItem[][] = [];
+    if (entity.kind === 'artist') {
+        groups.push([item('radio')], [item('share')]);
+        return groups.flatMap((group, index) => (index ? [{ separator: true }, ...group] : group));
+    }
+    groups.push([item('playNext'), item('queue'), ...(entity.kind === 'playlist' ? [] : [item('addToPlaylist')]), ...(entity.kind === 'track' ? [item('playFrom')] : [])]);
+    const places = [...(artistOf(entity) ? [item('goArtist')] : []), ...(entity.kind === 'track' && entity.album ? [item('goAlbum')] : [])];
+    if (places.length) {
+        groups.push(places);
+    }
+    groups.push([downloaded ? item('removeDownload', { destructive: true }) : item('download'), item('share')]);
+    if (context.playlist) {
+        groups.push([item('removeFromPlaylist', { destructive: true })]);
+    }
+    return groups.flatMap((group, index) => (index ? [{ separator: true }, ...group] : group));
+}
+
+export async function runEntityAction(action: string | number | undefined, entity: Entity, context: EntityMenuContext = {}): Promise<void> {
+    try {
+        switch (action) {
+            case 'removeDownload': {
+                const key = entity.kind === 'track' ? downloads.keyOf(entity) : undefined;
+                if (key) {
+                    await downloads.remove(key);
+                }
+                return;
+            }
+            case 'share':
+                await share(shareText(entity));
+                return;
+            case 'removeFromPlaylist':
+                if (context.playlist) {
+                    await (context.playlist.remove?.() ?? playlists.remove(context.playlist.id, [context.playlist.position]));
+                    context.playlist.onRemoved?.();
+                    void showToast('Removed from playlist');
+                }
+                return;
+            case 'playFrom':
+                if (entity.kind === 'track') {
+                    await openPlayFrom(entity);
+                }
+                return;
+            case 'goArtist':
+            case 'goAlbum':
+                await goTo(action === 'goArtist' ? artistOf(entity) : entity.kind === 'track' ? albumOf(entity) : undefined);
+                return;
+            case 'radio': {
+                const tracks = await hub.radio(entity);
+                if (tracks.length) {
+                    await playTracks(tracks, 0, { kind: 'mix', title: entity.kind === 'artist' ? `${entity.name} radio` : entity.kind === 'track' ? `${entity.title} radio` : 'Radio' });
+                } else {
+                    void showToast('No radio for this one');
+                }
+                return;
+            }
+        }
+        const tracks = await tracksOf(entity);
+        if (action === 'download') {
+            await downloads.enqueue(tracks);
+        } else if (action === 'playNext') {
+            player.queue.playNext(tracks);
+            void showToast('Playing next');
+        } else if (action === 'queue') {
+            player.queue.append(tracks);
+            void showToast('Added to queue');
+        } else if (action === 'addToPlaylist') {
+            await openAddToPlaylist(tracks);
+        }
+    } catch (error) {
+        console.error('entity action', action, error);
+    }
+}
+
+/** Opens the page of an artist or album. Called from the player, it closes the full-screen sheet first so the page lands under the mini player. */
+export async function goTo(target: Artist | Album | undefined): Promise<void> {
+    if (!target) {
+        return;
+    }
+    await closePlayer();
+    if (target.kind === 'artist') {
+        navigate({ page: (await import('../ArtistPage.svelte')).default, props: { artist: target } });
+    } else {
+        navigate({ page: (await import('../AlbumPage.svelte')).default, props: { album: target } });
+    }
+}
+
+/** The menu of a long press on `view`. */
+export async function openEntityMenu(view: View, entity: Entity, context?: EntityMenuContext): Promise<void> {
+    const items = entityMenuItems(entity, context);
+    if (items.length) {
+        await showMenu({ anchor: view, items });
+    }
+}

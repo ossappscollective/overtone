@@ -1,0 +1,105 @@
+<script lang="ts">
+    import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
+    import { SegmentedBar, SegmentedBarItem } from '@nativescript-community/ui-segmentedbar';
+    import { Color } from '@nativescript/core';
+    import { tokenColors } from '~/helpers/tokens';
+
+    interface Option {
+        value: string;
+        label: string;
+    }
+    interface Props {
+        /** Two to five short choices. */
+        options: readonly Option[];
+        value: string;
+        onSelect: (value: string) => void;
+        [key: string]: any;
+    }
+    const { onSelect, options, value, ...rest }: Props = $props();
+
+    // The bar takes its items as a property (its children are added one at a time, which its item list does not support). They depend on the
+    // labels only, never on `value`: buttons made again on each tap came out in the wrong container colour on Android.
+    const labels = $derived(options.map((option) => option.label).join('\u0000'));
+    const items = $derived.by(() =>
+        labels.split('\u0000').map((label) => {
+            const item = new SegmentedBarItem();
+            // the plugin's typings leave out the `title` of the core item it extends
+            // @ts-expect-error
+            item.title = label;
+            return item;
+        })
+    );
+    const itemsProps: Record<string, unknown> = $derived({ items });
+    const selectedIndex = $derived(Math.max(0, options.findIndex((option) => option.value === value)));
+
+    function onIndexChange(event: { value?: number; newIndex?: number }) {
+        const option = options[event.newIndex ?? event.value ?? -1];
+        if (option && option.value !== value) {
+            onSelect(option.value);
+        }
+    }
+
+    let bar: NativeViewElementNode<SegmentedBar> | undefined = $state();
+
+    // Android: the toggle group gives the buttons its own container colours while it animates the change: ours are set on the buttons,
+    // chosen = tint with onTint text, the others the control fill with ink.
+    function colorStates(checkedColor: string, uncheckedColor: string) {
+        const states = Array.create('[I', 2);
+        const checkedState = Array.create('int', 1);
+        // android.R.attr.state_checked: the R classes are not in the metadata of the app
+        checkedState[0] = 16842912;
+        states[0] = checkedState;
+        states[1] = Array.create('int', 0);
+        const colorList = Array.create('int', 2);
+        colorList[0] = new Color(checkedColor).android;
+        colorList[1] = new Color(uncheckedColor).android;
+        return new android.content.res.ColorStateList(states, colorList);
+    }
+    function applyTint(count: number, theme: typeof $tokenColors) {
+        const native = bar?.nativeView?.android;
+        if (!native) {
+            return;
+        }
+        const background = colorStates(theme.tint, theme.controlFill);
+        const text = colorStates(theme.onTint, theme.ink);
+        for (let index = 0; index < count; index++) {
+            const button = native.getChildAt(index);
+            button?.setBackgroundTintList(background);
+            button?.setTextColor(text);
+        }
+    }
+    // a bar in a tab that was never shown is created late: the colours are put again once it is loaded
+    function onLoaded() {
+        const [count, theme] = [options.length, $tokenColors];
+        [0, 100, 400].forEach((delay) => setTimeout(() => applyTint(count, theme), delay));
+    }
+    $effect(() => {
+        if (!__ANDROID__ || !bar) {
+            return;
+        }
+        const count = options.length;
+        const theme = $tokenColors;
+        void value;
+        void items;
+        const timers = [0, 60, 160, 450].map((delay) => setTimeout(() => applyTint(count, theme), delay));
+        return () => timers.forEach(clearTimeout);
+    });
+
+    // iOS: UISegmentedControl, selected segment tint and its title colour
+    $effect(() => {
+        const native = bar?.nativeView?.ios;
+        if (!__IOS__ || !native) {
+            return;
+        }
+        const theme = $tokenColors;
+        void items;
+        native.selectedSegmentTintColor = new Color(theme.tint).ios;
+        native.backgroundColor = new Color(theme.controlFill).ios;
+        const selectedAttributes = NSDictionary.dictionaryWithObjectForKey(new Color(theme.onTint).ios, NSForegroundColorAttributeName);
+        const normalAttributes = NSDictionary.dictionaryWithObjectForKey(new Color(theme.ink).ios, NSForegroundColorAttributeName);
+        native.setTitleTextAttributesForState(selectedAttributes as never, UIControlState.Selected);
+        native.setTitleTextAttributesForState(normalAttributes as never, UIControlState.Normal);
+    });
+</script>
+
+<uisegmentedbar bind:this={bar} class="mpSegmented" apportionsSegmentWidthsByContent={false} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />

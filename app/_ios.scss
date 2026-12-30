@@ -1,0 +1,91 @@
+// iOS 26 (Liquid Glass): circles and continuous corners, glass for the navigation chrome. Loaded on iOS only (app.ios.scss).
+// The layout classes of _components.scss already carry the iOS values; what is here only exists on iOS.
+
+// the iOS switch is drawn from its css properties
+.mpSwitch {
+    color: var(--mpSwitchThumb);
+    off-background-color: var(--mpSurface3);
+    on-background-color: var(--mpPrimary);
+}
+
+// the native bottom accessory is the glass capsule: its content draws no surface of its own
+.mpMiniPlayer {
+    background-color: transparent;
+}
+.mpMiniPlay {
+    background-color: transparent;
+}
+.mpMiniPlay .mpIcon {
+    color: var(--mpInk);
+}
+
+// round glass buttons (large header, button group)
+.mpHeaderButton,
+.mpGroupButtonRound {
+    background-color: var(--mpGlassFill);
+    border-color: var(--mpGlassBorder);
+    border-width: 1;
+}
+.mpHeaderButton .mpIcon {
+    color: var(--mpInk);
+}
+
+// Search: the field is a glass capsule
+.mpSearchField {
+    background-color: var(--mpGlassFill);
+    border-color: var(--mpGlassBorder);
+    border-width: 1;
+}
+
+// Now playing: the transport circle and the glass capsule of the bottom row
+.mpNowPlay {
+    border-radius: 36;
+}
+.mpNowBar {
+    background-color: var(--mpGlassFill);
+    border-color: var(--mpGlassBorder);
+    border-radius: 28;
+    border-width: 1;
+}
+.mpNowBarItem {
+    background-color: transparent;
+}
+.mpQueueSheet {
+    border-color: var(--mpGlassBorder);
+    border-width: 1;
+}
+
+// Lyrics: the blur of a line away from the current one is a shadow of its own colour under transparent text (1.5 per line of distance, max 4)
+.mpLyricBlur1 {
+    color: transparent;
+    text-shadow: 0 0 2 var(--mpInk);
+}
+.mpLyricBlur2 {
+    color: transparent;
+    text-shadow: 0 0 4 var(--mpInk);
+}
+.mpLyricBlur3 {
+    color: transparent;
+    text-shadow: 0 0 5 var(--mpInk);
+}
+
+// round glass buttons of the Album / Playlist action row
+.mpActionRound {
+    background-color: var(--mpGlassFill);
+    border-color: var(--mpGlassBorder);
+    border-width: 1;
+}
+
+// round glass buttons of the hero bar
+.mpHeroButton {
+    background-color: var(--mpGlassFill);
+    border-color: var(--mpGlassBorder);
+    border-width: 1;
+}
+.mpHeroButton .mpIcon {
+    color: var(--mpInk);
+}
+.mpHeroButtonFlat {
+    background-color: transparent;
+    border-width: 0;
+}

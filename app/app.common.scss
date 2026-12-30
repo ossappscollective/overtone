@@ -1,0 +1,25 @@
+@import './tokens';
+@import './components';
+@import './screens';
+@import './detail';
+
+.ns-root {
+    --windowInsetLeft: 0;
+    --windowInsetRight: 0;
+    --fontScale: 1;
+    --appFontFamily: #{$appFontFamily};
+    --actionBarButtonHeight: 50;
+    --actionBarHeight: 60;
+}
+
+page {
+    background-color: var(--mpBackground);
+    color: var(--mpInk);
+    status-bar-style: light;
+    status-bar-color: var(--mpBackground);
+
+    .ns-dark &,
+    .ns-black & {
+        status-bar-style: dark;
+    }
+}

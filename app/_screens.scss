@@ -1,0 +1,231 @@
+// Library, Sort and filter, Settings, Downloads, Audio and playback, Welcome (docs/design/SCREENS.md). Colours only from the tokens.
+
+// ---- Library ----
+.mpLibraryTabs {
+    border-bottom-color: var(--mpHairlineSoft);
+    border-bottom-width: 1;
+    margin: 12 20 0 20;
+}
+.mpLibraryTab {
+    color: var(--mpInk2);
+    font-family: $uiFontMedium;
+    font-size: 15;
+    padding: 10 0;
+    margin-right: 24;
+}
+.mpLibraryTabSelected {
+    color: var(--mpInk);
+    font-family: $uiFontSemiBold;
+}
+.mpLibraryTabLine {
+    height: 3;
+    margin-right: 24;
+}
+.mpLibraryTabLineSelected {
+    background-color: var(--mpPrimary);
+    border-top-left-radius: 3;
+    border-top-right-radius: 3;
+}
+.mpSortLabel {
+    padding: 12 4;
+}
+.mpSortLabelText {
+    color: var(--mpInk);
+    font-family: $uiFontMedium;
+    font-size: 13.5;
+}
+.mpSortLabelIcon {
+    color: var(--mpInk);
+}
+
+// ---- Sheets (Sort and filter, quality picker) ----
+.mpSheetTitleRow {
+    padding: 20 20 8 20;
+}
+.mpSheetTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 22;
+}
+.mpSheetAction {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 14;
+    padding: 8 0 8 12;
+}
+.mpSheetOption {
+    min-height: 48;
+    padding: 6 20;
+}
+.mpSheetOptionText {
+    color: var(--mpInk);
+    font-family: $uiFontMedium;
+    font-size: 16;
+}
+.mpSheetOptionSelected {
+    color: var(--mpPrimary);
+}
+.mpSheetChips {
+    margin: 0 16;
+}
+
+// ---- Settings ----
+.mpAccountCard {
+    padding: 14 16;
+}
+.mpAvatarLetter {
+    color: var(--mpOnPrimary);
+    font-family: $uiFontBold;
+    font-size: 24;
+}
+.mpAccountName {
+    font-family: $uiFontBold;
+}
+.mpSourcePosition {
+    color: var(--mpInk3);
+    font-family: $dataFont;
+    font-size: 13;
+    margin-right: 10;
+    text-align: center;
+    width: 16;
+}
+.mpSourceName {
+    font-family: $uiFontSemiBold;
+    font-size: 16;
+}
+.mpNote {
+    color: var(--mpInk3);
+    font-size: 13;
+    line-height: 18;
+    padding: 8 24 12 24;
+}
+.mpMono {
+    font-family: $dataFont;
+}
+
+// ---- Downloads ----
+.mpStorageCard {
+    background-color: var(--mpSurface);
+    border-radius: var(--mpRadiusCard);
+    margin: 8 16;
+    padding: 16;
+}
+.mpStorageTotal {
+    color: var(--mpInk);
+    font-family: $dataFontMedium;
+    font-size: 30;
+}
+.mpStorageFree {
+    color: var(--mpInk2);
+    font-family: $dataFont;
+    font-size: 13;
+}
+.mpStorageBar {
+    background-color: var(--mpSurface3);
+    border-radius: 3;
+}
+.mpStorageFlac {
+    background-color: var(--mpPrimary);
+}
+.mpStorageOpus {
+    background-color: var(--mpTint);
+}
+.mpStorageAac {
+    background-color: var(--mpHairline);
+}
+.mpStorageLegend {
+    color: var(--mpInk2);
+    font-family: $dataFont;
+    font-size: 11;
+}
+.mpProgressTrack {
+    background-color: var(--mpSeekTrack);
+    border-radius: 2;
+    height: 3;
+}
+.mpProgressFill {
+    background-color: var(--mpPrimary);
+    border-radius: 2;
+    height: 3;
+}
+.mpDownloadState {
+    color: var(--mpInk3);
+    font-family: $dataFont;
+    font-size: 12;
+}
+.mpDownloadDone {
+    color: var(--mpPrimary);
+}
+
+// ---- Welcome ----
+.mpWelcomeSkip {
+    color: var(--mpPrimary);
+    font-family: $uiFontSemiBold;
+    font-size: 15;
+    padding: 8;
+}
+.mpWelcomeTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 34;
+    letter-spacing: -0.024;
+    line-height: 38;
+    margin: 24 4 0 4;
+}
+.mpWelcomeLead {
+    color: var(--mpInk2);
+    font-size: 16;
+    line-height: 22;
+    margin: 12 4 20 4;
+}
+.mpWelcomeCard {
+    background-color: var(--mpSurface);
+    border-radius: var(--mpRadiusCard);
+    margin-bottom: 12;
+    padding: 16;
+}
+.mpWelcomeCardTitle {
+    color: var(--mpInk);
+    font-family: $uiFontBold;
+    font-size: 18;
+}
+.mpWelcomeStatus {
+    color: var(--mpInk2);
+    font-family: $uiFontSemiBold;
+    font-size: 13;
+}
+.mpDeviceCodeCard {
+    background-color: var(--mpSurface);
+    border-radius: var(--mpRadiusCard);
+    margin: 16 16 8 16;
+    padding: 20 16;
+}
+.mpDeviceCode {
+    color: var(--mpInk);
+    font-family: $dataFontMedium;
+    font-size: 40;
+    letter-spacing: 0.12;
+    text-align: center;
+}
+.mpDeviceStep {
+    color: var(--mpInk2);
+    font-size: 15;
+    line-height: 20;
+    margin: 8 20;
+}
+.mpWelcomeCheck {
+    color: var(--mpPrimary);
+}
+.mpWelcomeFoot {
+    color: var(--mpInk3);
+    font-size: 12;
+    margin: 12 24 0 24;
+    text-align: center;
+}
+
+// ---- Audio and playback ----
+.mpSlider {
+    thumb-color: var(--mpPrimary);
+    track-background-color: var(--mpTint);
+    track-fill-color: var(--mpPrimary);
+}
