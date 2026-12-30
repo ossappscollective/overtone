@@ -4,7 +4,7 @@ Status: **designed, not applied**. `App_Resources/` still holds the NativeScript
 
 ## Name
 
-**Overtone** (lower case in the wordmark: `overtone`). An overtone is a higher tone that sounds above a note and gives it its colour. The mark is that picture: a large fundamental with two smaller tones stacked above it (it also reads as three noteheads). Three tones for three sources (Local, Tidal, YouTube Music), heard as one sound.
+**Overtone** (lower case in the wordmark: `overtone`). An overtone is a higher tone that sounds above a note and gives it its colour. The mark is that picture: the first three partials of a note as three bars, the fundamental tallest, then the 2nd and 3rd harmonics, each quieter than the one before. Three tones for three sources (Local, Tidal, YouTube Music), heard as one sound.
 Tagline: *Every source, one sound.*
 
 Availability is **not verified**. A quick web search found no music player or streaming app called Overtone (only a practice app, tuner apps and a meditation app), but store listings, trademarks, domains and the GitHub org were not checked. Alternates if it is taken: **Timbre**, **Tutti** (Tutti has sheet-music apps).
@@ -13,15 +13,17 @@ The name only changes the display name: `CFBundleDisplayName` in `App_Resources/
 
 ## The mark
 
-Three tilted ellipses on a 108 x 108 grid (same grid as the Android adaptive icon). Tones, bottom to top, `cx, cy, rx, ry, rotation`:
+Three vertical pills on a 108 x 108 grid (same grid as the Android adaptive icon), all vertically centred on y = 54, width 12, fully rounded ends, 7 units apart. Left to right:
 
-| Tone | cx | cy | rx | ry | rot | colour (dark) | colour (light) |
-|---|---|---|---|---|---|---|---|
-| 1 fundamental | 54 | 72 | 24 | 12 | -2 | `#8C7BFF` | `#5B45D6` |
-| 2 overtone | 56 | 49 | 15 | 8 | 3 | `#B7A9FF` | `#8470F0` |
-| 3 overtone | 52 | 32 | 9 | 6 | -4 | `#E3DEFF` | `#C9BEFF` |
+| Tone | x | height | colour (dark) | colour (light) |
+|---|---|---|---|---|
+| 1 fundamental | 29 | 52 | `#8C7BFF` | `#5B45D6` |
+| 2 overtone | 48 | 34 | `#B7A9FF` | `#8470F0` |
+| 3 overtone | 67 | 20 | `#E3DEFF` | `#A99BF7` |
 
-Gaps between tones are 3 units: do not close them (they keep the tones separate at 29 px). The mark spans x 30 to 78, y 26 to 84, inside the 66 dp Android safe circle. The icon background is a vertical gradient `#2D2187` to `#150E3A` with a soft radial glow of `#8C7BFF` at 30 % (centre 50 % / 42 %). Wordmark: Figtree 800, lower case, tracking -0.045 em.
+Gaps are 7 units: do not close them (they keep the tones separate at 29 px). The mark spans x 29 to 79, y 28 to 80, inside the 66 dp Android safe circle. The icon background is a vertical gradient `#2D2187` to `#150E3A` with a soft radial glow of `#8C7BFF` at 30 % (centre 50 % / 42 %). On iOS the mark is scaled 1.12 inside the icon. Wordmark: Figtree 800, lower case, tracking -0.045 em.
+
+`generator/export_brand_assets.py <dir>` rewrites every file below from these numbers (SVG, Android vector drawables, PNG).
 
 ## Files here
 
@@ -47,10 +49,10 @@ Gaps between tones are 3 units: do not close them (they keep the tones separate 
 
 ## Launch animation
 
-Tones drop in and settle: the fundamental never moves; middle at 180 ms, top at 360 ms offset by 90 ms each; spring stiffness 380, damping ratio 0.65; total about 650 ms, then the Home screen cross-fades in. With reduced motion on, show the final frame immediately. The splash (static on iOS, system-controlled on Android) must show the final stacked frame so there is no jump.
+The bars grow from their centre line, ease-out, 320 ms each, started 90 ms apart: fundamental first, then the 2nd and 3rd harmonic. Total about 600 ms, then the Home screen cross-fades in. With reduced motion on, show the final frame immediately. The splash (static on iOS, system-controlled on Android) must show the final frame so there is no jump.
 
 ## Rules
 
-- Never recolour the tones by source: the source colours (`tidal`, `yt`, `local`) stay in dots and badges only.
+- Never recolour the bars by source: the source colours (`tidal`, `yt`, `local`) stay in dots and badges only.
 - Keep three distinct lightness steps in the mono and tinted variants.
 - Do not add text to the icon.

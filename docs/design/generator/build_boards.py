@@ -1183,22 +1183,26 @@ class Component extends DCLogic {
 # ---------------------------------------------------------------- Brand: name, icon, splash
 BR = dict(bg='#0E0E14', ink='#E8E6F2', ink2='#BDBACB', ink3='#8C899C', surface='#17171F', hair='rgba(255,255,255,.08)',
           s1='#8C7BFF', s2='#B7A9FF', s3='#E3DEFF', deep1='#2D2187', deep2='#150E3A',
-          l_bg='#F7F6FB', l_s1='#5B45D6', l_s2='#8470F0', l_s3='#C9BEFF', l_ink='#14131C', l_ink2='#4A485C')
+          l_bg='#F7F6FB', l_s1='#5B45D6', l_s2='#8470F0', l_s3='#A99BF7', l_ink='#14131C', l_ink2='#4A485C')
 _gid = [0]
-STONES = [  # bottom, middle, top   (108 x 108 grid, safe circle r=33 around 54,54)
-    (54, 72, 24, 12, -2), (56, 49, 15, 8, 3), (52, 32, 9, 6, -4)]
+BARS = [  # fundamental, 2nd, 3rd harmonic: (x, height). Width 12, gap 7, vertically centred on y 54, pill ends. 108 x 108 grid, inside the safe circle r=33 around 54,54
+    (29, 52), (48, 34), (67, 20)]
+BW, BMID = 12, 54
 
 
-def stones_g(cols, op=1):
+def stones_g(cols, op=1, prog=None):
     out = ''
-    for (cx, cy, rx, ry, rot), col in zip(STONES, cols):
-        out += '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" transform="rotate(%s %s %s)" fill="%s" opacity="%s"/>' % (cx, cy, rx, ry, rot, cx, cy, col, op)
+    for k, ((x, h), col) in enumerate(zip(BARS, cols)):
+        p = 1 if prog is None else prog[k]
+        if p <= 0:
+            continue
+        hh = h * p
+        out += '<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s" opacity="%s"/>' % (x, round(BMID - hh / 2, 2), BW, round(hh, 2), round(min(BW / 2, hh / 2), 2), col, op)
     return out
 
 
 def svg_mark(px, cols):
-    h = px * 62 / 52
-    return '<svg width="%s" height="%s" viewBox="28 24 52 62" style="display:block;flex-shrink:0" aria-hidden="true">%s</svg>' % (round(px, 1), round(h, 1), stones_g(cols))
+    return '<svg width="%s" height="%s" viewBox="28 28 52 52" style="display:block;flex-shrink:0" aria-hidden="true">%s</svg>' % (round(px, 1), round(px, 1), stones_g(cols))
 
 
 def svg_icon(px, bgc=('#2D2187', '#150E3A'), cols=None, scale=1.12, mask=True, glow=True, flat=None, shape='ios'):
@@ -1244,12 +1248,9 @@ def swatch(hexv, name, dark_text=False):
                  col_([tx(name, 13.5, 700, BR['ink']), tx(hexv, 12, 500, BR['ink3'], 'font-family:IBM Plex Mono,monospace')], 2)], 12, 'align-items:center')
 
 
-def frame_tile(t, label, offs):
-    # offs: dy for (bottom, middle, top) and opacity
-    s = ''
-    for (cx, cy, rx, ry, rot), col, (dy, op) in zip(STONES, (BR['s1'], BR['s2'], BR['s3']), offs):
-        s += '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" transform="translate(0 %s) rotate(%s %s %s)" fill="%s" opacity="%s"/>' % (cx, cy, rx, ry, dy, rot, cx, cy, col, op)
-    return col_(['<div style="width:150px;height:150px;border-radius:24px;background:%s;display:flex;align-items:center;justify-content:center"><svg width="104" height="124" viewBox="28 -6 52 92" style="display:block">%s</svg></div>' % (BR['surface'], s),
+def frame_tile(t, label, prog):
+    g = stones_g((BR['s1'], BR['s2'], BR['s3']), prog=prog)
+    return col_(['<div style="width:150px;height:150px;border-radius:24px;background:%s;display:flex;align-items:center;justify-content:center"><svg width="104" height="104" viewBox="28 28 52 52" style="display:block">%s</svg></div>' % (BR['surface'], g),
                  tx(t, 12, 700, BR['ink'], 'font-family:IBM Plex Mono,monospace'), tx(label, 12, 500, BR['ink3'])], 6)
 
 
@@ -1259,7 +1260,7 @@ def b_brand():
     left = col_([svg_icon(300, shape='ios'), wordmark(100, BR['ink'], 'margin-top:26px'),
                  tx('Every source, one sound.', 24, 600, BR['ink'], 'margin-top:4px'),
                  tx('Local files, Tidal and YouTube Music in one library, one queue, one search.', 15, 500, BR['ink2'], 'max-width:430px')], 8, 'width:520px')
-    why = col_([cap('The name'), tx('An <b style="color:#E8E6F2">overtone</b> is a higher tone that sounds above a note and gives it its colour. The mark is that picture: a large fundamental with two smaller tones stacked above it, which also reads as three noteheads. Three tones, three sources (Local, Tidal, YouTube Music), heard as one sound. Eight letters, lower case, easy to say and to type into a search bar.', 15, 500),
+    why = col_([cap('The name'), tx('An <b style="color:#E8E6F2">overtone</b> is a higher tone that sounds above a note and gives it its colour. The mark is that picture, the first three partials of a note as three bars: the fundamental tallest, then the 2nd and 3rd harmonics, each quieter than the one before. Three tones, three sources (Local, Tidal, YouTube Music), heard as one sound. Eight letters, lower case, easy to say and to type into a search bar.', 15, 500),
                 cap('Name choice', None), tx('<b style="color:#E8E6F2">Overtone</b> is the pick. Alternates if it is taken: <b style="color:#E8E6F2">Timbre</b> and <b style="color:#E8E6F2">Tutti</b>. A quick search found no music player or streaming app called Overtone, only a practice app, tuner apps and a meditation app, but I could not check store listings or trademarks: verify the App Store and Play names, the <span style="font-family:IBM Plex Mono,monospace">overtone.*</span> domains and the GitHub org before committing.', 14, 500),
                 cap('Where the name goes'), tx('Display name only: <span style="font-family:IBM Plex Mono,monospace">CFBundleDisplayName</span> and <span style="font-family:IBM Plex Mono,monospace">android:label</span>. The bundle id and the repo name do not change.', 14, 500)], 10, 'width:470px')
     sw = col_([cap('Mark colours'), swatch(BR['s1'], 'Tone 1, fundamental'), swatch(BR['s2'], 'Tone 2, overtone'), swatch(BR['s3'], 'Tone 3, overtone'), swatch(BR['deep1'], 'Icon background, top'), swatch(BR['deep2'], 'Icon background, bottom'),
@@ -1267,13 +1268,13 @@ def b_brand():
     lock = row_([col_([cap('Lockups'), row_([svg_mark(56, dk), wordmark(64, BR['ink'])], 18, 'align-items:center'),
                        '<div style="margin-top:10px;display:flex;flex-direction:row;align-items:center;gap:18px;background:%s;border-radius:24px;padding:22px 26px">%s%s</div>' % (BR['l_bg'], svg_mark(56, lt), wordmark(64, BR['l_ink']))], 14),
                  col_([cap('Size ladder'), row_([svg_icon(120), svg_icon(87), svg_icon(60), svg_icon(40), svg_icon(29)], 18, 'align-items:flex-end'),
-                       tx('180, 120, 87, 60, 40 and 29 px: the three tones stay separate down to 29 px because the gaps are 3 units wide on a 108 unit grid.', 12.5, 500, BR['ink3'], 'max-width:420px')], 14)], 56)
+                       tx('180, 120, 87, 60, 40 and 29 px: the three tones stay separate down to 29 px because the gaps are 7 units wide on a 108 unit grid.', 12.5, 500, BR['ink3'], 'max-width:420px')], 14)], 56)
     anim = col_([cap('Launch animation (Android splash and the first app screen)'), row_([
-        frame_tile('0 ms', 'tones above, hidden', [(-26, 0), (-34, 0), (-42, 0)]),
-        frame_tile('180 ms', 'base lands', [(0, 1), (-18, .7), (-30, .3)]),
-        frame_tile('360 ms', 'middle lands', [(0, 1), (0, 1), (-16, .7)]),
-        frame_tile('560 ms', 'top lands, settles', [(0, 1), (0, 1), (0, 1)]),
-        col_([tx('Spring (stiffness 380, damping .65), 90 ms between tones, the fundamental never moves. Total 650 ms, then the home screen cross-fades in. Skipped when the system asks for reduced motion: the final frame is shown at once.', 13, 500, BR['ink2'], 'max-width:340px')], 4, 'padding-left:16px')], 18, 'align-items:flex-start')], 12)
+        frame_tile('0 ms', 'empty', [0, 0, 0]),
+        frame_tile('150 ms', 'fundamental grows', [.5, 0, 0]),
+        frame_tile('300 ms', 'overtones follow', [1, .5, .2]),
+        frame_tile('600 ms', 'settled', [1, 1, 1]),
+        col_([tx('Each bar grows from its centre line, ease-out, 320 ms, started 90 ms apart: fundamental first, then the 2nd and 3rd. Total about 600 ms, then the home screen cross-fades in. Skipped when the system asks for reduced motion: the final frame is shown at once.', 13, 500, BR['ink2'], 'max-width:340px')], 4, 'padding-left:16px')], 18, 'align-items:flex-start')], 12)
     body = row_([left, col_([row_([why, sw], 60), lock, anim], 40)], 70)
     return bwrap(1880, 1180, body)
 
