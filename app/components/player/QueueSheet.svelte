@@ -4,6 +4,7 @@
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { AccessibilityRole, SwipeDirection, type SwipeGestureEventData } from '@nativescript/core';
     import { player, playerState } from '~/services/app';
+    import { autoplay } from '~/services/tidal/tidalSettings';
     import { windowInset } from '~/variables';
     
     import Icon from '../common/Icon.svelte';
@@ -39,7 +40,7 @@
     const pills = $derived([
         { label: 'Shuffle', on: current.shuffle, toggle: () => player.setShuffle(!current.shuffle) },
         { label: 'Repeat', on: current.repeat !== 'off', toggle: () => player.setRepeat(current.repeat === 'off' ? 'all' : current.repeat === 'all' ? 'one' : 'off') },
-        { label: 'Autoplay', on: current.autoplay, toggle: () => player.setAutoplay(!current.autoplay) }
+        { label: 'Autoplay', on: current.autoplay, toggle: () => autoplay.set(!current.autoplay) }
     ]);
 </script>
 

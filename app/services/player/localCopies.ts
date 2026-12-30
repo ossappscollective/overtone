@@ -5,8 +5,12 @@ import { SOURCE_IDS, type SourceId } from '~/core/model/types';
 import type { LocalCopyPorts, LocalFile } from '~/core/player/localCopy';
 import { mapTrack } from '~/sources/local/LocalSource';
 import type { LocalTrackRow } from '~/sources/local/types';
+import { downloadedCopyPlays } from '~/core/tidal/policy';
+import { get } from 'svelte/store';
 import { getDatabase } from '../db/database';
 import { localStore } from '../local/store';
+import { currentSettings } from '../settings';
+import { alwaysPlayOfflineAtmos } from '../tidal/tidalSettings';
 
 const lazyPort: SqlPort = {
     run: async (sql, params) => (await getDatabase()).run(sql, params),
@@ -47,7 +51,7 @@ export const localCopyPorts: Omit<LocalCopyPorts, 'counterparts'> = {
             return undefined;
         }
         const record = await downloadStore.get(ref.source, ref.id);
-        if (record?.status !== 'done') {
+        if (record?.status !== 'done' || !downloadedCopyPlays(record.tier, get(alwaysPlayOfflineAtmos), currentSettings().streamContext.maxTier)) {
             return undefined;
         }
         const row = await localStore.track(record.localTrackId ?? localIdOf(ref.source, ref.id));

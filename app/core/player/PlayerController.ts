@@ -47,6 +47,10 @@ export interface ControllerOptions {
     onStarted?: (track: Track) => void;
     /** Tracks to queue after the last one when Autoplay is on, from a seed (the radio of the hub). */
     autoplay?: (seed: Track) => Promise<readonly Track[]>;
+    /** A track the user turned away (explicit with the filter on, a blocked artist or track): skipped on purpose, never preloaded. */
+    isBlocked?: (track: Track) => boolean;
+    /** Whether the next track is resolved and preloaded while the current one plays. Read at each track. */
+    prefetch?: () => boolean;
 }
 
 interface Prefetched {
@@ -73,6 +77,8 @@ export class PlayerController {
     private readonly onListened?: (track: Track, listenedMs: number) => void;
     private readonly onStarted?: (track: Track) => void;
     private readonly autoplaySource?: (seed: Track) => Promise<readonly Track[]>;
+    private readonly isBlocked?: (track: Track) => boolean;
+    private readonly prefetchEnabled: () => boolean;
     private autoplayEnabled = false;
     private context?: QueueContext;
     private autoplaySeed?: Track;
@@ -94,6 +100,8 @@ export class PlayerController {
         this.onListened = options.onListened;
         this.onStarted = options.onStarted;
         this.autoplaySource = options.autoplay;
+        this.isBlocked = options.isBlocked;
+        this.prefetchEnabled = options.prefetch ?? (() => true);
         this.state = this.snapshotState('idle');
         this.queue.subscribe(() => this.onQueueChanged());
         engine.setListener({
@@ -254,7 +262,7 @@ export class PlayerController {
 
     /** Loads and starts the queue's current track. A newer call makes an older one that is still resolving give up. */
     private async playCurrent(): Promise<void> {
-        const track = this.queue.current;
+        const track = this.firstPlayable();
         if (!track) {
             await this.stop();
             return;
@@ -284,6 +292,15 @@ export class PlayerController {
         }
     }
 
+    /** The current track, or the first one after it that is not turned away: the queue moves over the blocked ones. At most one lap, so a blocked queue on repeat ends. */
+    private firstPlayable(): Track | undefined {
+        let track = this.queue.current;
+        for (let steps = this.queue.tracks.length; track && this.isBlocked?.(track) && steps > 0; steps--) {
+            track = this.queue.next();
+        }
+        return track && !this.isBlocked?.(track) ? track : undefined;
+    }
+
     private async takePrefetched(track: Track): Promise<ResolvedPlayback | undefined> {
         const candidate = this.prefetched;
         this.prefetched = undefined;
@@ -296,6 +313,10 @@ export class PlayerController {
     private async prefetchNext(generation: number) {
         const next = this.queue.peekNext();
         if (!next || next === this.queue.current) {
+            return;
+        }
+        if (!this.prefetchEnabled() || this.isBlocked?.(next)) {
+            this.engine.clearPreload?.();
             return;
         }
         try {

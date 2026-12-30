@@ -84,3 +84,11 @@ export function clampCrossfade(seconds: number): number {
 export function crossfadeLabel(seconds: number): string {
     return seconds <= 0 ? 'Off' : `${seconds} s`;
 }
+/** The ReplayGain (dB, 0 or below) to apply to a stream: what its source reported for the track or the album, or none when normalisation is off. A player cannot amplify, so a positive gain is not used. */
+export function replayGainFor(mode: Normalisation, gains: { gain?: number; albumGain?: number }): number {
+    if (mode === 'off') {
+        return 0;
+    }
+    const gain = mode === 'album' ? (gains.albumGain ?? gains.gain) : gains.gain;
+    return gain !== undefined && Number.isFinite(gain) && gain < 0 ? gain : 0;
+}

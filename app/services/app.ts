@@ -1,10 +1,11 @@
 import { getImagePipeline } from '@nativescript-community/ui-image';
-import { type Readable, readable } from 'svelte/store';
+import { type Readable, get, readable } from 'svelte/store';
 import { MusicHub } from '~/core/hub/MusicHub';
 import { artworkUrl } from '~/core/model/artwork';
 import type { Track } from '~/core/model/types';
 import { PlayerController, type PlayerState, type QueueContext } from '~/core/player/PlayerController';
 import { SqlLinkStore } from '~/core/db/LinkStore';
+import { blockReason } from '~/core/content/content';
 import { TidalAuth } from '~/sources/tidal/auth';
 import { TidalClient } from '~/sources/tidal/client';
 import { TidalSource } from '~/sources/tidal/TidalSource';
@@ -22,14 +23,17 @@ import { playHistory } from './library/stores';
 import { scrobbleListened, scrobbleStarted } from './scrobble';
 import { randomBytes, tidalClientUniqueKey, tidalTokenStore } from './secrets';
 import { currentSettings } from './settings';
+import { customTidalClient } from './tidal/customClient';
+import { autoplay, currentContentRules, preferAtmosDownload, preferAtmosStream, prefetchTracks, subscriptionCap } from './tidal/tidalSettings';
 
 const RADIO_RECENT_TRACKS = 50;
 
-export const tidalAuth = new TidalAuth(nativeHttp, tidalTokenStore, randomBytes, tidalClientUniqueKey(), Date.now, TIDAL_DEVICE_CLIENT_SECRET);
+export const tidalAuth = new TidalAuth(nativeHttp, tidalTokenStore, randomBytes, tidalClientUniqueKey(), Date.now, TIDAL_DEVICE_CLIENT_SECRET, customTidalClient);
+export const tidalClient = new TidalClient(nativeHttp, tidalAuth);
 
 export const hub = new MusicHub(
     {
-        tidal: new TidalSource(new TidalClient(nativeHttp, tidalAuth)),
+        tidal: new TidalSource(tidalClient, { tierCap: subscriptionCap, preferAtmos: (forDownload) => get(forDownload ? preferAtmosDownload : preferAtmosStream) }),
         youtube: new YouTubeSource(nativeHttp, { mp4Only: __IOS__ }),
         local: new LocalSource(localStore, { exists: fileExists })
     },
@@ -41,6 +45,7 @@ export const hub = new MusicHub(
     localCopyPorts,
     {
         recentlyPlayed: async () => (await playHistory.recentTracks(RADIO_RECENT_TRACKS)).map((recent) => recent.track),
+        allowTrack: (track) => !blockReason(track, currentContentRules()),
         onRadio: (report) => DEV_LOG && console.log('[radio]', JSON.stringify(report))
     }
 );
@@ -57,8 +62,11 @@ export const player = new PlayerController(new StreamAudioEngine(), (track, opti
         scrobbleListened(track, listenedMs);
     },
     onStarted: scrobbleStarted,
-    autoplay: (seed) => hub.radio(seed)
+    autoplay: (seed) => hub.radio(seed),
+    isBlocked: (track) => !!blockReason(track, currentContentRules()),
+    prefetch: () => get(prefetchTracks) > 0
 });
+autoplay.subscribe((enabled) => player.setAutoplay(enabled));
 
 export const playerState: Readable<PlayerState> = readable(player.current, (set) => player.subscribe(set));
 

@@ -51,3 +51,9 @@ export function averageColor(pixels: ArrayLike<number>) {
     }
     return count ? toHex(sum.map((channel) => channel / count)) : undefined;
 }
+
+/** `#AARRGGBB`, the 8 digit form a view takes for a translucent colour: `alpha` 0 is clear, 1 is opaque. */
+export function withAlpha(hex: string, alpha: number) {
+    const opacity = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+    return `#${opacity.toString(16).padStart(2, '0')}${hex.slice(1, 7)}`.toUpperCase();
+}

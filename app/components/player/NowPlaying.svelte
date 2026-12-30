@@ -27,7 +27,9 @@
     import SeekBar from '../common/SeekBar.svelte';
     import SourceBadge from '../common/SourceBadge.svelte';
     import SyncMark from '../common/SyncMark.svelte';
-    import { blendHex } from '~/core/ui/color';
+    import { artworkUrl } from '~/core/model/artwork';
+    import { blendHex, withAlpha } from '~/core/ui/color';
+    import { playerBackground } from '~/services/tidal/tidalSettings';
     import { tintSheetBackground } from '../common/sheetBackground';
     import { tintAlpha, tintGradient } from './coverTint';
     import Lyrics from './Lyrics.svelte';
@@ -102,7 +104,9 @@
     // the native sheet around this view is not restyled by the css: it follows the theme when it changes under an open sheet
     // its top band (grabber) takes the colour the cover gradient starts with, so the tint reaches the screen edge
     $effect(() => tintSheetBackground(root, coverColor ? blendHex($tokenColors.background, coverColor, $tintAlpha) : $tokenColors.background));
-    const backgroundImage = $derived(coverColor ? tintGradient($tokenColors.background, coverColor, $tintAlpha) : undefined);
+    // Settings > Tidal > Player background: the cover colour fading in from the top, or the cover itself, blurred
+    const blurSource = $derived($playerBackground === 'blur' ? artworkUrl(track?.artwork, 160) : undefined);
+    const backgroundImage = $derived(coverColor && !blurSource ? tintGradient($tokenColors.background, coverColor, $tintAlpha) : undefined);
     const duration = $derived(Math.max(current.durationMs, 1));
     const artworkSize = $derived(Math.max(160, Math.min($windowSize.width - 48, $windowSize.height * 0.38, 342)));
     const playing = $derived(current.playing);
@@ -156,6 +160,10 @@
 <!-- a bottom sheet is not inside a page: taps need a gesture root -->
 <gesturerootview onloaded={(event) => event.object instanceof View && (root = event.object)}>
     <gridlayout class="mpNowPlaying" {backgroundImage} backgroundColor={$tokenColors.background}>
+        {#if blurSource}
+            <image blurDownSampling={8} blurRadius={30} decodeWidth={160} src={blurSource} stretch="aspectFill" />
+            <gridlayout backgroundColor={withAlpha($tokenColors.background, 0.66)} />
+        {/if}
         <gridlayout padding={`${$windowInset.top + 8} 24 ${$windowInset.bottom + 16}`} rows="auto,*,auto,auto,auto,auto,auto,auto">
         <gridlayout columns="auto,*,auto" row={0}>
             <gridlayout class="mpHeaderButton" accessibilityLabel="Close" accessibilityRole={AccessibilityRole.Button} accessible={true} margin={0} ontap={() => closeBottomSheet()}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blendHex, contrastRatio, readableOn } from './color';
+import { blendHex, contrastRatio, readableOn, withAlpha } from './color';
 
 describe('blendHex', () => {
     it('keeps the base at ratio 0 and takes the other at ratio 1', () => {
@@ -23,5 +23,13 @@ describe('readableOn', () => {
         expect(readableOn('#101010', ['#E8E6F2', '#14131C'])).toBe('#E8E6F2');
         expect(readableOn('#F0F0F0', ['#E8E6F2', '#14131C'])).toBe('#14131C');
         expect(readableOn('#808080', ['#777777', '#999999'])).toBe('#999999');
+    });
+});
+
+describe('withAlpha', () => {
+    it('puts the opacity first, the way a view reads an 8 digit hex colour', () => {
+        expect(withAlpha('#0E0E14', 1)).toBe('#FF0E0E14');
+        expect(withAlpha('#0E0E14', 0.5)).toBe('#800E0E14');
+        expect(withAlpha('#ffffff', 0)).toBe('#00FFFFFF');
     });
 });

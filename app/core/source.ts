@@ -39,8 +39,10 @@ export interface StreamInfo {
     quality?: QualityInfo;
     /** Epoch ms. The queue keeps refs, never urls, because these die. */
     expiresAt?: number;
-    /** ReplayGain, dB. */
+    /** ReplayGain of the track, dB. */
     gain?: number;
+    /** ReplayGain of the album, dB, when the source says it. */
+    albumGain?: number;
 }
 
 export type StreamFailureReason = 'unavailable' | 'region' | 'login-required' | 'quality' | 'network' | 'unknown';

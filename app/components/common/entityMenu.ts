@@ -1,10 +1,13 @@
 import { type MenuItem, showMenu } from '@nativescript-community/ui-menu';
 import { navigate } from '@shared/utils/svelte/ui';
 import type { View } from '@nativescript/core';
+import { get } from 'svelte/store';
+import { isArtistBlocked, isTrackBlocked } from '~/core/content/content';
 import type { Album, Artist, Entity, Track } from '~/core/model/types';
 import { downloads, hub, player, playTracks } from '~/services/app';
 import { playlists } from '~/services/library';
 import { share } from '~/services/share';
+import { blockArtist, blockedContent, blockTrack, unblockArtist, unblockTrack } from '~/services/tidal/tidalSettings';
 import { isIOS } from '~/utils/platform';
 import { openAddToPlaylist, openPlayFrom } from '../menus/sheets';
 import { closePlayer } from '../player/playerSheet';
@@ -48,7 +51,11 @@ const ICON: Record<string, string> = {
     download: 'arrow.down.circle',
     removeDownload: 'trash',
     share: 'square.and.arrow.up',
-    removeFromPlaylist: 'xmark'
+    removeFromPlaylist: 'xmark',
+    blockArtist: 'nosign',
+    unblockArtist: 'checkmark.circle',
+    blockTrack: 'nosign',
+    unblockTrack: 'checkmark.circle'
 };
 
 const TITLE: Record<string, string> = {
@@ -62,16 +69,24 @@ const TITLE: Record<string, string> = {
     download: 'Download',
     removeDownload: 'Remove download',
     share: 'Share',
-    removeFromPlaylist: 'Remove from playlist'
+    removeFromPlaylist: 'Remove from playlist',
+    blockArtist: 'Block artist',
+    unblockArtist: 'Unblock artist',
+    blockTrack: 'Block track',
+    unblockTrack: 'Unblock track'
 };
 
 /** The items of the long press / "..." menu of an entity (docs/design/SCREENS.md, Context menu). Each item runs its own action when picked. */
 export function entityMenuItems(entity: Entity, context: EntityMenuContext = {}): MenuItem[] {
     const item = (id: string, extra: Partial<MenuItem> = {}): MenuItem => ({ id, title: TITLE[id], icon: isIOS ? `sys://${ICON[id]}` : undefined, onSelect: () => void runEntityAction(id, entity, context), ...extra });
     const downloaded = entity.kind === 'track' && downloads.isDownloaded(entity);
+    const blocked = get(blockedContent);
+    const primaryArtist = artistOf(entity);
+    // the player skips what is blocked, whatever the source
+    const blocks = [...(primaryArtist ? [item(isArtistBlocked(primaryArtist, blocked) ? 'unblockArtist' : 'blockArtist')] : []), ...(entity.kind === 'track' ? [item(isTrackBlocked(entity, blocked) ? 'unblockTrack' : 'blockTrack')] : [])];
     const groups: MenuItem[][] = [];
     if (entity.kind === 'artist') {
-        groups.push([item('radio')], [item('share')]);
+        groups.push([item('radio')], [item('share')], blocks);
         return groups.flatMap((group, index) => (index ? [{ separator: true }, ...group] : group));
     }
     groups.push([item('playNext'), item('queue'), ...(entity.kind === 'playlist' ? [] : [item('addToPlaylist')]), ...(entity.kind === 'track' ? [item('playFrom')] : [])]);
@@ -80,6 +95,9 @@ export function entityMenuItems(entity: Entity, context: EntityMenuContext = {})
         groups.push(places);
     }
     groups.push([downloaded ? item('removeDownload', { destructive: true }) : item('download'), item('share')]);
+    if (entity.kind === 'track') {
+        groups.push(blocks);
+    }
     if (context.playlist) {
         groups.push([item('removeFromPlaylist', { destructive: true })]);
     }
@@ -104,6 +122,22 @@ export async function runEntityAction(action: string | number | undefined, entit
                     await (context.playlist.remove?.() ?? playlists.remove(context.playlist.id, [context.playlist.position]));
                     context.playlist.onRemoved?.();
                     void showToast('Removed from playlist');
+                }
+                return;
+            case 'blockArtist':
+            case 'unblockArtist': {
+                const artist = artistOf(entity);
+                if (artist) {
+                    (action === 'blockArtist' ? blockArtist : unblockArtist)({ name: artist.name, refs: artist.refs });
+                    void showToast(`${action === 'blockArtist' ? 'Blocked' : 'Unblocked'} ${artist.name}`);
+                }
+                return;
+            }
+            case 'blockTrack':
+            case 'unblockTrack':
+                if (entity.kind === 'track') {
+                    (action === 'blockTrack' ? blockTrack : unblockTrack)(entity);
+                    void showToast(action === 'blockTrack' ? 'Track blocked' : 'Track unblocked');
                 }
                 return;
             case 'playFrom':

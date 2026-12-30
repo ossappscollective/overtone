@@ -91,7 +91,7 @@
                 </stacklayout>
                 {#if connected}
                     <gridlayout class="mpConnectedPill" col={2} columns="auto,auto" verticalAlignment="middle">
-                        <Icon class="mpConnectedPillText" name="ph-check-circle" size={14} verticalAlignment="middle" />
+                        <Icon class="mpConnectedPillGlyph" name="ph-check-circle" size={14} verticalAlignment="middle" />
                         <label class="mpConnectedPillText" col={1} marginLeft={4} text="Connected" verticalAlignment="middle" />
                     </gridlayout>
                 {/if}

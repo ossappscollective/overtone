@@ -1,8 +1,11 @@
 <script lang="ts">
+    import { blockReason } from '~/core/content/content';
     import type { LikeState } from '~/core/library/LikeSync';
     import type { Track } from '~/core/model/types';
+    import { audioMetaLine } from '~/core/tidal/audioMeta';
     import { formatDuration, qualityLabel } from '~/core/ui/quality';
     import { downloads } from '~/services/app';
+    import { allowExplicit, alphanumericKeys, blockedContent, showAudioMetadata } from '~/services/tidal/tidalSettings';
     import { ARTWORK_RADIUS } from '~/utils/platform';
     import Artwork from './Artwork.svelte';
     import Icon from './Icon.svelte';
@@ -35,10 +38,14 @@
         [key: string]: any;
     }
     const { handle = false, number = undefined, onLongPress = undefined, onMore = undefined, onTap = undefined, playing = false, segment = undefined, sourceCode = undefined, subtitle = undefined, syncState = undefined, track, unavailable = false, ...rest }: Props = $props();
-    const line = $derived(subtitle ?? [track.artists.map((artist) => artist.name).join(', '), track.album?.title].filter(Boolean).join(' · '));
+    // BPM and key of the track, when Tidal gave them and Settings > Tidal > Audio metadata is on
+    const meta = $derived($showAudioMetadata ? audioMetaLine(track.audio, $alphanumericKeys) : '');
+    const line = $derived([subtitle ?? [track.artists.map((artist) => artist.name).join(', '), track.album?.title].filter(Boolean).join(' · '), meta].filter(Boolean).join(' · '));
+    // turned away by the content rules (explicit with the filter on, a blocked artist or track): shown dimmed, the player skips it
+    const turnedAway = $derived(!!blockReason(track, { allowExplicit: $allowExplicit, blocked: $blockedContent }));
     const quality = $derived(qualityLabel(track.refs.find((ref) => ref.quality)?.quality));
     const downloaded = $derived(downloads.isDownloaded(track));
-    const rowClass = $derived(['mpTrackRow', segmentClass(segment), playing ? 'mpTrackPlaying' : '', unavailable ? 'mpTrackUnavailable' : ''].filter(Boolean).join(' '));
+    const rowClass = $derived(['mpTrackRow', segmentClass(segment), playing ? 'mpTrackPlaying' : '', unavailable || turnedAway ? 'mpTrackUnavailable' : ''].filter(Boolean).join(' '));
     const showMore = $derived(!handle && (onMore !== undefined || onLongPress !== undefined));
 </script>
 
@@ -63,6 +70,9 @@
         <label class="mpTrackTitle" lineBreak="end" maxLines={1} text={track.title} />
         <stacklayout orientation="horizontal">
             <SourceBadges code={sourceCode} refs={track.refs} />
+            {#if track.explicit}
+                <QualityPill accessibilityLabel="Explicit" marginRight={6} text="E" />
+            {/if}
             {#if quality}
                 <QualityPill marginRight={6} text={quality} />
             {/if}

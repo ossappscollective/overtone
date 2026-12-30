@@ -1,19 +1,20 @@
 import { CachePolicy as NativeCachePolicy, cancelRequest, getManager, request, setCache } from '@nativescript-community/https';
 import { Utils, knownFolders, path } from '@nativescript/core';
+import { get } from 'svelte/store';
+import { cacheSizeMb } from '~/services/tidal/tidalSettings';
 import { AbortError, type HttpPort, type HttpRequest, type HttpResponse } from '~/core/source';
 
-const HTTP_CACHE_BYTES = 64 * 1024 * 1024;
 let cacheReady = false;
 let nextTag = 0;
 
-/** One disk cache for every request of the app, in the cache folder the system may purge. Safe to call twice. */
+/** One disk cache for every request of the app, in the cache folder the system may purge. Its size is the "Cache size" setting, read when the app starts. Safe to call twice. */
 export function setupHttpCache() {
     if (cacheReady) {
         return;
     }
     cacheReady = true;
     const diskLocation = __ANDROID__ ? path.join(Utils.android.getApplicationContext().getCacheDir().getAbsolutePath(), 'http') : path.join(knownFolders.temp().path, 'http');
-    setCache({ diskLocation, diskSize: HTTP_CACHE_BYTES, memorySize: 8 * 1024 * 1024 });
+    setCache({ diskLocation, diskSize: get(cacheSizeMb) * 1024 * 1024, memorySize: 8 * 1024 * 1024 });
 }
 
 /** The OkHttp client of the https plugin, so `ui-image` downloads covers through the same connections, cache and interceptors. Android only. */

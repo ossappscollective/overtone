@@ -14,7 +14,11 @@ const mocks = vi.hoisted(() => ({
     order: [] as string[],
     share: vi.fn(),
     showMenu: vi.fn(),
-    downloaded: false
+    downloaded: false,
+    blockArtist: vi.fn(),
+    blockTrack: vi.fn(),
+    unblockArtist: vi.fn(),
+    unblockTrack: vi.fn()
 }));
 
 vi.mock('@nativescript-community/ui-menu', () => ({ showMenu: mocks.showMenu }));
@@ -27,12 +31,19 @@ vi.mock('~/services/app', () => ({
     playTracks: vi.fn(),
     downloads: { isDownloaded: () => mocks.downloaded, keyOf: () => 'key', enqueue: mocks.enqueue, remove: mocks.remove }
 }));
+vi.mock('~/services/tidal/tidalSettings', async () => {
+    const { writable } = await import('svelte/store');
+    return { blockedContent: writable([]), blockArtist: mocks.blockArtist, blockTrack: mocks.blockTrack, unblockArtist: mocks.unblockArtist, unblockTrack: mocks.unblockTrack };
+});
 vi.mock('./toast', () => ({ showToast: vi.fn() }));
 vi.mock('../player/playerSheet', () => ({ closePlayer: mocks.closePlayer }));
 vi.mock('../ArtistPage.svelte', () => ({ default: {} }));
 vi.mock('../AlbumPage.svelte', () => ({ default: {} }));
 vi.mock('../menus/sheets', () => ({ openAddToPlaylist: mocks.openAddToPlaylist, openPlayFrom: mocks.openPlayFrom }));
 
+import { get } from 'svelte/store';
+import { artistEntry } from '~/core/content/content';
+import { blockedContent } from '~/services/tidal/tidalSettings';
 import { entityMenuItems, runEntityAction } from './entityMenu';
 
 function song(title: string): Track {
@@ -43,6 +54,7 @@ const idsOf = (entity: Parameters<typeof entityMenuItems>[0], context?: Paramete
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.downloaded = false;
+    blockedContent.set([]);
     mocks.order.length = 0;
     mocks.closePlayer.mockImplementation(async () => void mocks.order.push('closePlayer'));
     mocks.navigate.mockImplementation(() => void mocks.order.push('navigate'));
@@ -50,11 +62,16 @@ beforeEach(() => {
 
 describe('entityMenuItems', () => {
     it('lists the items of a track in the order of the design', () => {
-        expect(idsOf(song('A'))).toEqual(['playNext', 'queue', 'addToPlaylist', 'playFrom', 'goArtist', 'goAlbum', 'download', 'share']);
+        expect(idsOf(song('A'))).toEqual(['playNext', 'queue', 'addToPlaylist', 'playFrom', 'goArtist', 'goAlbum', 'download', 'share', 'blockArtist', 'blockTrack']);
     });
 
-    it('groups them with separators: queue, navigation, file', () => {
-        expect(entityMenuItems(song('A')).filter((item) => item.separator)).toHaveLength(2);
+    it('groups them with separators: queue, navigation, file, block', () => {
+        expect(entityMenuItems(song('A')).filter((item) => item.separator)).toHaveLength(3);
+    });
+
+    it('offers to take a block back instead of blocking again', () => {
+        blockedContent.set([artistEntry(song('A').artists[0])]);
+        expect(idsOf(song('A'))).toEqual(['playNext', 'queue', 'addToPlaylist', 'playFrom', 'goArtist', 'goAlbum', 'download', 'share', 'unblockArtist', 'blockTrack']);
     });
 
     it('only offers the destructive item inside a playlist of the user', () => {
@@ -78,7 +95,7 @@ describe('entityMenuItems', () => {
 
     it('has radio and share for an artist and nothing that needs tracks', () => {
         const artist: Artist = { kind: 'artist', name: 'Night Ferry', refs: [{ source: 'tidal', id: '9' }] };
-        expect(idsOf(artist)).toEqual(['radio', 'share']);
+        expect(idsOf(artist)).toEqual(['radio', 'share', 'blockArtist']);
     });
 
     it('does not offer to add a playlist to a playlist', () => {
@@ -126,6 +143,23 @@ describe('runEntityAction', () => {
         expect(remove).toHaveBeenCalledOnce();
         expect(mocks.removeFromPlaylist).not.toHaveBeenCalled();
         expect(onRemoved).toHaveBeenCalledOnce();
+    });
+
+    it('blocks the artist of a track and the track itself', async () => {
+        const track = song('A');
+        await runEntityAction('blockArtist', track);
+        await runEntityAction('blockTrack', track);
+        expect(mocks.blockArtist).toHaveBeenCalledWith(track.artists[0]);
+        expect(mocks.blockTrack).toHaveBeenCalledWith(track);
+    });
+
+    it('blocks the artist of an artist page, and takes the block back', async () => {
+        const artist: Artist = { kind: 'artist', name: 'Night Ferry', refs: [{ source: 'tidal', id: '9' }] };
+        await runEntityAction('blockArtist', artist);
+        await runEntityAction('unblockArtist', artist);
+        expect(mocks.blockArtist).toHaveBeenCalledWith({ name: 'Night Ferry', refs: artist.refs });
+        expect(mocks.unblockArtist).toHaveBeenCalledWith({ name: 'Night Ferry', refs: artist.refs });
+        expect(get(blockedContent)).toEqual([]);
     });
 
     it('shares the text of the entity', async () => {

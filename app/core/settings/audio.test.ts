@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STREAM_QUALITY, clampCrossfade, crossfadeLabel, optionOf, parseStreamQuality, qualityOptions, tierFor, withTier } from './audio';
+import { DEFAULT_STREAM_QUALITY, clampCrossfade, crossfadeLabel, optionOf, parseStreamQuality, qualityOptions, replayGainFor, tierFor, withTier } from './audio';
 
 describe('stream quality', () => {
     it('falls back to the defaults for nothing, garbage and a tier the source does not offer', () => {
@@ -32,5 +32,22 @@ describe('crossfade', () => {
 
     it('reads Off at zero', () => {
         expect([crossfadeLabel(0), crossfadeLabel(4)]).toEqual(['Off', '4 s']);
+    });
+});
+
+describe('replayGainFor', () => {
+    it('does nothing when normalisation is off, or the source gave no gain', () => {
+        expect(replayGainFor('off', { gain: -7, albumGain: -5 })).toBe(0);
+        expect(replayGainFor('track', {})).toBe(0);
+    });
+
+    it('takes the track gain, or the album gain in album mode (track gain when the album has none)', () => {
+        expect(replayGainFor('track', { gain: -7, albumGain: -5 })).toBe(-7);
+        expect(replayGainFor('album', { gain: -7, albumGain: -5 })).toBe(-5);
+        expect(replayGainFor('album', { gain: -7 })).toBe(-7);
+    });
+
+    it('never amplifies', () => {
+        expect(replayGainFor('track', { gain: 3 })).toBe(0);
     });
 });

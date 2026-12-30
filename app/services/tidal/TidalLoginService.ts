@@ -59,7 +59,11 @@ function installDeepLinkHandlers() {
         if (sceneDelegate) {
             sceneDelegate.prototype.sceneOpenURLContexts = (_scene: UIScene, contexts: NSSet<UIOpenURLContext>) => {
                 for (const context of contexts.allObjects) {
-                    handleLoginCallback(context.URL.absoluteString);
+                    const url = context.URL.absoluteString;
+                    // not the login redirect: a Tidal link to open (imported late, the page it opens imports this service)
+                    if (!handleLoginCallback(url)) {
+                        void import('./tidalLinks').then((links) => links.handleIncomingUrl(url));
+                    }
                 }
             };
         }

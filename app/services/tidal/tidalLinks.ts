@@ -1,0 +1,72 @@
+import { AndroidApplication, type AndroidActivityNewIntentEventData, Application } from '@nativescript/core';
+import { get } from 'svelte/store';
+import type { Album, Artist, Playlist } from '~/core/model/types';
+import { type TidalLink, parseTidalLink } from '~/core/tidal/links';
+import { openEntity } from '~/components/home/openEntity';
+import { tidalClient } from '~/services/app';
+import { mapTrack } from '~/sources/tidal/mappers';
+import { setLinkHandlerEnabled } from './linkHandler';
+import { handleTidalLinks } from './tidalSettings';
+import { showToast } from '~/components/common/toast';
+
+const ref = (id: string) => [{ source: 'tidal' as const, id }];
+
+/** Opens the page a link points to. A track opens its album, as TidalSwift does. */
+export async function openTidalLink(link: TidalLink): Promise<void> {
+    switch (link.kind) {
+        case 'artist': {
+            const artist: Artist = { kind: 'artist', name: '', refs: ref(link.id) };
+            return openEntity(artist);
+        }
+        case 'album': {
+            const album: Album = { kind: 'album', title: '', artists: [], refs: ref(link.id) };
+            return openEntity(album);
+        }
+        case 'playlist': {
+            const playlist: Playlist = { kind: 'playlist', title: '', refs: ref(link.id) };
+            return openEntity(playlist);
+        }
+        case 'track': {
+            const track = mapTrack(await tidalClient.track(link.id));
+            if (track.album) {
+                return openEntity({ kind: 'album', title: track.album.title, artists: track.artists, refs: track.album.refs, artwork: track.artwork });
+            }
+        }
+    }
+}
+
+/** What the system or the clipboard handed the app: a Tidal link opens its page when "Handle Tidal links" is on; anything else is ignored. */
+export async function handleIncomingUrl(url: string): Promise<boolean> {
+    const link = get(handleTidalLinks) ? parseTidalLink(url) : undefined;
+    if (!link) {
+        return false;
+    }
+    try {
+        await openTidalLink(link);
+    } catch (error) {
+        console.error('tidal link failed', link.kind, error);
+        void showToast('Could not open this Tidal link');
+    }
+    return true;
+}
+
+/** Android: the link that started the app, and the ones that arrive while it runs (the activity is `singleTask`). */
+export function startTidalLinks() {
+    handleTidalLinks.subscribe((enabled) => setLinkHandlerEnabled(enabled));
+    if (!__ANDROID__) {
+        return;
+    }
+    Application.android.on(AndroidApplication.activityNewIntentEvent, (args: AndroidActivityNewIntentEventData) => {
+        const data = args.intent?.getData();
+        if (data) {
+            void handleIncomingUrl(data.toString());
+        }
+    });
+    // a cold start: the first page has to be on screen before another one is pushed on it
+    Application.once(Application.displayedEvent, () => {
+        const data = Application.android.startActivity?.getIntent()?.getData();
+        if (data) {
+            void handleIncomingUrl(data.toString());
+        }
+    });
+}

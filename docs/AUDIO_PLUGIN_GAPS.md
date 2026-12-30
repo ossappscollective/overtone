@@ -31,3 +31,24 @@ Until then the app plays: local files, progressive urls (YouTube on Android, Tid
 ## Media3 listener callbacks (found 2026-12-30)
 
 A JS `new androidx.media3.common.Player.Listener({...})` never receives its callbacks under the NativeScript runtime (state, transition, error: none fired, no JS error either). `StreamPlayer` (android) therefore polls the ExoPlayer every 150 ms (`watch()`): playback state, current media item id (a change not caused by `load()` is the preloaded item taking over: `itemChanged` / `auto`), `STATE_ENDED`, `getPlayerError()`. Verified on the emulator: gapless handover with no `loading` / `buffering` state in between.
+
+## Gaps found by the Tidal preferences (2026-12-30)
+
+`@nativescript-community/audio-stream` has no disk cache and one preload slot. The app side of TidalSwift's playback options is done; these two need the plugin.
+
+| Option | App side today | Plugin work |
+|---|---|---|
+| Prefetch depth (TidalSwift: 0 to 15 tracks ahead) | Off or the next track (`PlayerController` resolves and `engine.preload`s one track). | A queue of preloaded items (`preloadNext` is one slot) and, to make depth worth it, a disk cache so the prefetched bytes are really on the device. |
+| Cache size (TidalSwift: GB of prepared tracks, LRU, current track and prefetch window exempt) | The setting sizes the shared `@nativescript-community/https` disk cache (covers, catalog pages, whatever the CDN lets be cached), applied at the next start. Audio segments are not under it. | Android: Media3 `CacheDataSource` over a `SimpleCache(LeastRecentlyUsedCacheEvictor(bytes))`, size from `StreamPlayer` options, a `cacheUsageBytes` getter and a `clearCache()`. iOS: `AVAssetDownloadURLSession` / a resource loader cache with the same budget. |
+| Volume normalisation | Done in the app: `StreamAudioEngine` feeds the ReplayGain of the Tidal manifest to `setReplayGain` for each track, also at the gapless handover. | None. `setReplayGain` only attenuates (a positive gain is capped at 0 dB), so quiet tracks are not raised. A real gain stage (loudness enhancer, `AudioProcessor`) would let them be raised. |
+
+## Video (found 2026-12-30)
+
+No gap blocks Tidal videos: the app plays them with its own `ExoPlayer` / `AVPlayer` in `app/components/video/VideoView.{android,ios}.ts` (see the WP4 spike note in `TIDALSWIFT_PARITY.md`). What the plugin could offer later:
+
+| Item | Today | Plugin work |
+|---|---|---|
+| A video surface | `VideoView` in the app builds its own `ExoPlayer` on a `TextureView` / `AVPlayerLayer`, polled every 250 ms | `audio-stream` could export a `VideoView` next to `StreamPlayer` (same Media3 deps, listener-free polling already there) |
+| `media3-ui` (`PlayerView`, controls, subtitles, PiP glue) | not bundled | add `androidx.media3:media3-ui` to `include.gradle` only if native controls or subtitles are wanted |
+| Video quality choice | HLS master is played adaptively, no track selection | expose `TrackSelectionParameters` (max height / bitrate) on Android and `preferredMaximumResolution` / `preferredPeakBitRate` on iOS |
+| Shared audio focus | the video player takes focus itself and the app pauses the audio engine first | none needed unless the audio engine should duck instead of pause |

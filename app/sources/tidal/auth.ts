@@ -76,7 +76,9 @@ export class TidalAuth {
         private readonly clientUniqueKey: string,
         private readonly now: () => number = Date.now,
         /** Secret of the device-code client, provisioned at build time. Empty: the code login is unavailable. */
-        private readonly deviceClientSecret = ''
+        private readonly deviceClientSecret = '',
+        /** A client the user entered in Settings, read at each use: its secret replaces the built-in one, its id the built-in id when given. */
+        private readonly customClient: () => { id?: string; secret?: string } | undefined = () => undefined
     ) {}
 
     async restore(): Promise<boolean> {
@@ -187,18 +189,36 @@ export class TidalAuth {
         }
         const clientId = this.tokens?.clientId ?? TIDAL.desktopClientId;
         const form: Record<string, string> = { grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken, scope: TIDAL.scope.replace('+', ' ') };
-        if (clientId === TIDAL.deviceClientId) {
+        if (clientId !== TIDAL.desktopClientId) {
             // the device client is confidential: Tidal refuses its refresh without the secret
-            if (!this.deviceClientSecret) {
+            const secret = this.secretOf(clientId);
+            if (!secret) {
                 throw new TidalLoginError('This build cannot refresh a code sign in: the Tidal client secret is missing', 'not-configured');
             }
-            form.client_secret = this.deviceClientSecret;
+            form.client_secret = secret;
         }
         return this.exchange(form, clientId);
     }
 
+    /** The client the code login uses: the custom one when the user gave a secret, else the built-in one. */
+    private deviceClient(): { id: string; secret: string } {
+        const custom = this.customClient();
+        return custom?.secret ? { id: custom.id || TIDAL.deviceClientId, secret: custom.secret } : { id: TIDAL.deviceClientId, secret: this.deviceClientSecret };
+    }
+
+    /** The secret of a client that issued tokens, so a refresh keeps working after the custom client changed. */
+    private secretOf(clientId: string): string | undefined {
+        return [this.deviceClient(), { id: TIDAL.deviceClientId, secret: this.deviceClientSecret }].find((client) => client.id === clientId && client.secret)?.secret;
+    }
+
+    /** The refresh token of the signed in session when it was issued to this client, so a secret can be verified with a refresh. */
+    refreshTokenOf(clientId: string): string | undefined {
+        const tokens = this.tokens;
+        return tokens?.refreshToken && (tokens.clientId ?? TIDAL.desktopClientId) === clientId ? tokens.refreshToken : undefined;
+    }
+
     get deviceLoginAvailable(): boolean {
-        return !!this.deviceClientSecret;
+        return !!this.deviceClient().secret;
     }
 
     /** Step 1 of the code login: the user code to show and the page to open. Needs no secret. */
@@ -206,7 +226,7 @@ export class TidalAuth {
         const response = await this.http.request({
             url: TIDAL.deviceAuthorizeUrl,
             method: 'POST',
-            form: { client_id: TIDAL.deviceClientId, scope: TIDAL.scope.replace('+', ' ') },
+            form: { client_id: this.deviceClient().id, scope: TIDAL.scope.replace('+', ' ') },
             headers: { 'User-Agent': TIDAL.userAgent },
             cache: { policy: 'noCache' },
             signal
@@ -220,7 +240,8 @@ export class TidalAuth {
 
     /** Step 2: polls until the user approved the code on the verification page, then stores the tokens. */
     async completeDeviceLogin(grant: DeviceCodeGrant, signal?: AbortSignal, sleep: (milliseconds: number) => Promise<void> = delay): Promise<TidalTokens> {
-        if (!this.deviceClientSecret) {
+        const client = this.deviceClient();
+        if (!client.secret) {
             throw new TidalLoginError('This build cannot finish a code sign in: the Tidal client secret is missing', 'not-configured');
         }
         const body = await pollDeviceToken<TokenResponse>({
@@ -233,8 +254,8 @@ export class TidalAuth {
                     url: TIDAL.tokenUrl,
                     method: 'POST',
                     form: {
-                        client_id: TIDAL.deviceClientId,
-                        client_secret: this.deviceClientSecret,
+                        client_id: client.id,
+                        client_secret: client.secret,
                         device_code: grant.deviceCode,
                         grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
                         scope: TIDAL.scope.replace('+', ' ')
@@ -246,7 +267,7 @@ export class TidalAuth {
                 return { status: response.status, body: await response.json<TokenResponse>() };
             }
         });
-        const tokens = await this.acceptTokens(body, TIDAL.deviceClientId);
+        const tokens = await this.acceptTokens(body, client.id);
         return tokens.userId && tokens.countryCode ? tokens : this.populateUser();
     }
 

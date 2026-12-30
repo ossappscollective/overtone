@@ -479,3 +479,55 @@ describe('PlayerController local copies', () => {
         expect(asked).toEqual([undefined, undefined]);
     });
 });
+
+describe('PlayerController content rules', () => {
+    const blockedTitles = (...titles: string[]) => ({ isBlocked: (item: Track) => titles.includes(item.title) });
+
+    it('skips a blocked track at the start of the queue', async () => {
+        const { engine, controller, songs } = setup(undefined, blockedTitles('a'));
+        await controller.playQueue(songs);
+        await flush();
+        expect(controller.current.track?.title).toBe('b');
+        expect(engine.loaded.map((stream) => stream.url)).toEqual(['u://b']);
+    });
+
+    it('never preloads a blocked track and moves over it when the track ends', async () => {
+        const { engine, controller, resolved, songs } = setup(undefined, blockedTitles('b'));
+        await controller.playQueue(songs);
+        await flush();
+        expect(engine.preloaded).toEqual([]);
+        engine.end();
+        await flush();
+        expect(controller.current.track?.title).toBe('c');
+        expect(resolved).not.toContain('b');
+    });
+
+    it('stops when everything that is left is blocked', async () => {
+        const { engine, controller, songs } = setup(undefined, blockedTitles('b', 'c'));
+        await controller.playQueue(songs);
+        await flush();
+        engine.end();
+        await flush();
+        expect(controller.current.status).toBe('idle');
+    });
+
+    it('does not loop on a queue that is blocked entirely and repeats', async () => {
+        const { controller, songs } = setup(undefined, blockedTitles('a', 'b', 'c'));
+        controller.setRepeat('all');
+        await controller.playQueue(songs);
+        await flush();
+        expect(controller.current.status).toBe('idle');
+    });
+
+    it('prefetches nothing when prefetch is off', async () => {
+        const { engine, controller, resolved, songs } = setup(undefined, { prefetch: () => false });
+        await controller.playQueue(songs);
+        await flush();
+        expect(resolved).toEqual(['a']);
+        expect(engine.preloaded).toEqual([]);
+        engine.end();
+        await flush();
+        expect(controller.current.track?.title).toBe('b');
+        expect(engine.loaded.map((stream) => stream.url)).toEqual(['u://a', 'u://b']);
+    });
+});

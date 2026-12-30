@@ -44,6 +44,35 @@
                 <data android:scheme="tidal" android:host="login" android:path="/auth" />
             </intent-filter>
         </activity>
+        <!-- Tidal links (tidal.com, listen.tidal.com, tidal://) open here. An alias, so Settings > Tidal can switch it off: the system then stops offering the app for them -->
+        <activity-alias android:name=".TidalLinks" android:targetActivity=".MainActivity"
+            android:enabled="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="tidal.com" />
+                <data android:host="www.tidal.com" />
+                <data android:host="listen.tidal.com" />
+                <data android:pathPrefix="/browse" />
+                <data android:pathPrefix="/album" />
+                <data android:pathPrefix="/artist" />
+                <data android:pathPrefix="/track" />
+                <data android:pathPrefix="/playlist" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tidal" />
+                <data android:host="album" />
+                <data android:host="artist" />
+                <data android:host="track" />
+                <data android:host="playlist" />
+            </intent-filter>
+        </activity-alias>
         <activity android:name="com.tns.ErrorReportActivity" android:exported="false" />
         <service android:name=".BgService" android:enabled="true" android:exported="false"
             android:stopWithTask="false" android:foregroundServiceType="mediaPlayback" >

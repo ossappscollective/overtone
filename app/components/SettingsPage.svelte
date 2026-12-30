@@ -13,13 +13,15 @@
     import { NAMING_LAYOUTS, previewOf } from '~/core/download/naming';
     import { downloads } from '~/services/app';
     import { canMoveDownloads, downloadFolderLabel, downloadFreeBytes, pickDownloadFolder, setDownloadFolder } from '~/services/download/downloadFolder';
-    import { downloadNaming, downloadOnExisting, downloadRoot, downloadTidalTier, downloadWifiOnly, downloadWriteCover, downloadYoutubeTier } from '~/services/download/downloadSettings';
-    import { moveSource, setSourceEnabled, syncTidalNow } from '~/services/library';
+    import { downloadNaming, downloadOnExisting, downloadRoot, downloadWifiOnly, downloadWriteCover, downloadYoutubeTier } from '~/services/download/downloadSettings';
+    import { moveSource, setSourceEnabled } from '~/services/library';
     import { addLocalFolder, audioPermission, folderLabel, localFolders, refreshAudioPermission, removeLocalFolder, requestAudioPermission, scanLocalLibrary, scanState } from '~/services/local/scan';
     import { localStore } from '~/services/local/store';
     import { listenBrainzEnabled, listenBrainzUser, scrobbleStatus } from '~/services/scrobble';
     import { disabledSources, offlineFirst, sourceOrder, streamQuality } from '~/services/settings';
-    import { loginWithFeedback, logoutWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
+    import { tidalSession } from '~/services/tidal/TidalLoginService';
+    import { tidalName, tidalPlan } from '~/services/tidal/tidalSettings';
+    import { planLine } from '~/core/tidal/account';
     import { windowInset } from '~/variables';
     import Button from './common/Button.svelte';
     import Icon from './common/Icon.svelte';
@@ -36,7 +38,6 @@
     import SourceRow from './settings/SourceRow.svelte';
     import { pickOption } from './settings/pickOption';
     import { pickQuality } from './settings/pickQuality';
-    import { openWelcome } from './settings/welcome';
 
     interface RowAction {
         text?: string;
@@ -115,10 +116,10 @@
         return defs.map((def, index) => ({ ...def, segment: segmentOf(index, defs.length) }));
     }
 
-    async function pickDownloadQuality(source: 'tidal' | 'youtube') {
-        const tier = await pickQuality(source, 'Download quality', source === 'tidal' ? $downloadTidalTier : $downloadYoutubeTier);
+    async function pickYoutubeDownloadQuality() {
+        const tier = await pickQuality('youtube', 'Download quality', $downloadYoutubeTier);
         if (tier) {
-            (source === 'tidal' ? downloadTidalTier : downloadYoutubeTier).set(tier);
+            downloadYoutubeTier.set(tier);
         }
     }
     const EXISTING_OPTIONS: { value: ExistingFilePolicy; label: string; detail: string }[] = [
@@ -180,7 +181,11 @@
         const DownloadsPage = (await import('./DownloadsPage.svelte')).default;
         navigate({ page: DownloadsPage });
     }
-    const signIn = (source: SourceId) => source === 'tidal' && !tidalSignedIn && !$tidalLoginBusy && void loginWithFeedback();
+    async function openTidal() {
+        const TidalSourcePage = (await import('./settings/TidalSourcePage.svelte')).default;
+        navigate({ page: TidalSourcePage });
+    }
+    const openSource = (source: SourceId) => source === 'tidal' && void openTidal();
 
     const rows = $derived.by<Item[]>(() => [
         { type: 'header', key: 'header' },
@@ -193,8 +198,7 @@
         ...group([{ type: 'row', key: 'quality', icon: 'ph-waveform', title: 'Streaming quality', subtitle: streamingValue, chevron: true, onTap: openAudio }]),
         { type: 'label', key: 'label:downloads', title: 'Downloads' },
         ...group([
-            { type: 'row', key: 'dl:tidal', icon: 'ph-download-simple', title: 'Tidal download quality', value: optionOf('tidal', $downloadTidalTier).label, chevron: true, onTap: () => pickDownloadQuality('tidal') },
-            { type: 'row', key: 'dl:youtube', icon: 'ph-download-simple', title: 'YouTube Music download quality', value: optionOf('youtube', $downloadYoutubeTier).label, chevron: true, onTap: () => pickDownloadQuality('youtube') },
+            { type: 'row', key: 'dl:youtube', icon: 'ph-download-simple', title: 'YouTube Music download quality', value: optionOf('youtube', $downloadYoutubeTier).label, chevron: true, onTap: pickYoutubeDownloadQuality },
             { type: 'switch', key: 'dl:wifi', icon: 'ph-wifi-high', title: 'Download on Wi-Fi only', checked: $downloadWifiOnly, onChange: (value) => (downloadWifiOnly.set(value), downloads.kick()) },
             { type: 'row', key: 'dl:names', icon: 'ph-text-aa', title: 'File names', subtitle: namingSummary, chevron: true, onTap: openFileNames },
             { type: 'row', key: 'dl:folder', icon: 'ph-folder-simple', title: 'Download folder', subtitle: `${downloadFolderLabel($downloadRoot)}${freeBytes ? ` · ${formatBytes(freeBytes)} free` : ''}`, chevron: true, onTap: chooseFolder },
@@ -209,14 +213,6 @@
             { type: 'row', key: 'lib:scan', icon: 'ph-arrows-clockwise', title: $scanState.status === 'scanning' ? 'Scanning…' : 'Rescan library', subtitle: scanSummary || undefined, onTap: () => $scanState.status !== 'scanning' && void scanLocalLibrary() },
             ...$localFolders.map((folder): RowDef => ({ type: 'row', key: `lib:folder:${folder}`, icon: 'ph-folder', title: folderLabel(folder), subtitle: 'Songs found in this folder', action: { icon: 'ph-x', label: 'Remove folder from library', onTap: () => void dropFolder(folder) } })),
             { type: 'row', key: 'lib:add', icon: 'ph-folder-plus', title: 'Add a music folder', onTap: () => void addLocalFolder() }
-        ]),
-        { type: 'label', key: 'label:accounts', title: 'Accounts' },
-        ...group([
-            tidalSignedIn
-                ? { type: 'row', key: 'acc:tidal', icon: 'ph-user', title: 'Tidal', subtitle: `Signed in${$tidalSession.countryCode ? ` · ${$tidalSession.countryCode}` : ''}`, action: { text: 'Sign out', label: 'Sign out of Tidal', onTap: () => void logoutWithFeedback() } }
-                : { type: 'row', key: 'acc:tidal', icon: 'ph-user', title: 'Tidal', subtitle: 'Not signed in', action: { text: 'Sign in', label: 'Sign in to Tidal', onTap: () => !$tidalLoginBusy && void loginWithFeedback() } },
-            ...(tidalSignedIn ? [{ type: 'row' as const, key: 'acc:sync', icon: 'ph-arrows-clockwise', title: 'Sync favourites now', subtitle: 'Likes are mirrored to Tidal; this also imports yours', onTap: () => void syncTidalNow().then((message) => showToast(message)) }] : []),
-            ...(__ANDROID__ && !tidalSignedIn ? [{ type: 'row' as const, key: 'acc:browser', icon: 'ph-globe', title: 'Sign in with the browser', subtitle: 'If the sign in above fails', onTap: () => !$tidalLoginBusy && void loginWithFeedback('browser') }] : [])
         ]),
         { type: 'label', key: 'label:scrobbling', title: 'Scrobbling' },
         ...group([{ type: 'row', key: 'scrobbling', icon: 'ph-broadcast', title: 'ListenBrainz', subtitle: $listenBrainzUser ? `${$listenBrainzEnabled ? 'On' : 'Off'} · ${$listenBrainzUser}${$scrobbleStatus.pending ? ` · ${$scrobbleStatus.pending} waiting` : ''}` : 'Submit what you play', chevron: true, onTap: openScrobbling }]),
@@ -260,13 +256,13 @@
     {/snippet}
     {#snippet template_account({ item })}
         {#if item.type === 'account'}
-            <gridlayout rows="auto" class="mpCard mpAccountCard" accessibilityLabel={tidalSignedIn ? 'Account, Tidal, signed in' : 'Account, sign in'} accessible={true} columns="auto,*,auto" ontap={openWelcome}>
+            <gridlayout rows="auto" class="mpCard mpAccountCard" accessibilityLabel={tidalSignedIn ? 'Account, Tidal, signed in' : 'Account, sign in'} accessible={true} columns="auto,*,auto" ontap={openTidal}>
                 <gridlayout class="mpShaped mpShapedStrong mpAvatar" height={56} width={56}>
-                    <label class="mpAvatarLetter" horizontalAlignment="center" text={tidalSignedIn ? 'T' : '?'} verticalAlignment="middle" />
+                    <label class="mpAvatarLetter" horizontalAlignment="center" text={tidalSignedIn ? ($tidalName || 'Tidal').slice(0, 1).toUpperCase() : '?'} verticalAlignment="middle" />
                 </gridlayout>
                 <stacklayout col={1} marginLeft={16} verticalAlignment="middle">
-                    <label class="mpHead mpAccountName" lineBreak="end" maxLines={1} text={tidalSignedIn ? 'Tidal' : 'Sign in'} />
-                    <label class="mpRowSubtitle" lineBreak="end" maxLines={1} text={tidalSignedIn ? `Signed in${$tidalSession.countryCode ? ` · ${$tidalSession.countryCode}` : ''}` : 'Tidal, YouTube Music, local files'} />
+                    <label class="mpHead mpAccountName" lineBreak="end" maxLines={1} text={tidalSignedIn ? ($tidalName || 'Tidal') : 'Sign in'} />
+                    <label class="mpRowSubtitle" lineBreak="end" maxLines={1} text={tidalSignedIn ? planLine($tidalPlan || undefined, $tidalSession.countryCode) : 'Tidal, YouTube Music, local files'} />
                 </stacklayout>
                 <Icon class="mpRowChevron" col={2} name="ph-caret-right" size={20} />
             </gridlayout>
@@ -283,7 +279,7 @@
             <SourceRow
                 enabled={!$disabledSources.includes(source)}
                 onGrab={() => grab(item)}
-                onTap={() => signIn(source)}
+                onTap={() => openSource(source)}
                 onToggle={(enabled) => setSourceEnabled(source, enabled)}
                 position={item.index + 1}
                 segment={item.segment}

@@ -65,6 +65,8 @@ export interface HubHooks {
     /** What the user played lately, newest first: a radio leaves those songs out. */
     recentlyPlayed?: () => Promise<readonly Track[]>;
     onRadio?: (report: RadioReport) => void;
+    /** False for a track the user turned away (explicit with the filter on, a blocked artist or track): it is left out of search results and radios. */
+    allowTrack?: (track: Track) => boolean;
 }
 
 export interface SearchProgress {
@@ -96,7 +98,11 @@ export class MusicHub {
         const perSource: Partial<Record<SourceId, SearchResults>> = {};
         const answered: SourceId[] = [];
         const failed: SourceId[] = [];
-        const snapshot = (done: boolean): SearchProgress => ({ results: mergeSearchResults(perSource, priority), answered: [...answered], failed: [...failed], done });
+        const snapshot = (done: boolean): SearchProgress => {
+            const results = mergeSearchResults(perSource, priority);
+            const { allowTrack } = this.hooks;
+            return { results: allowTrack ? { ...results, tracks: results.tracks.filter(allowTrack) } : results, answered: [...answered], failed: [...failed], done };
+        };
         await Promise.all(
             this.enabledSources().map(async (source) => {
                 try {
@@ -206,7 +212,9 @@ export class MusicHub {
             ),
             Promise.resolve(this.hooks.recentlyPlayed?.()).then((played) => played ?? [], () => [])
         ]);
-        const tracks = mergeRadio(lists, { priority, seed: origin, recent });
+        const { allowTrack } = this.hooks;
+        const merged = mergeRadio(lists, { priority, seed: origin, recent });
+        const tracks = allowTrack ? merged.filter(allowTrack) : merged;
         this.hooks.onRadio?.({ seed: origin.kind === 'artist' ? origin.name : origin.kind === 'track' ? origin.title : '', sources: report, total: tracks.length });
         return tracks;
     }
