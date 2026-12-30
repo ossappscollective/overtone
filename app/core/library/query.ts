@@ -141,3 +141,56 @@ export function queryLibrary<E extends LibraryEntity>(items: readonly LibraryIte
 export function countLibrary(items: readonly LibraryItem[], filter: LibraryFilter): number {
     return filterLibrary(items, filter).length;
 }
+
+/** The orders of a page of songs (a playlist, the Downloads): `custom` is the order the list comes in, the only one a drag can change. */
+export type TrackSort = 'custom' | 'title' | 'artist' | 'album' | 'added' | 'duration';
+
+export const TRACK_SORTS: readonly { id: TrackSort; label: string }[] = [
+    { id: 'custom', label: 'Custom order' },
+    { id: 'title', label: 'Title' },
+    { id: 'artist', label: 'Artist' },
+    { id: 'album', label: 'Album' },
+    { id: 'added', label: 'Date added' },
+    { id: 'duration', label: 'Duration' }
+];
+
+export const trackSortLabel = (sort: TrackSort) => TRACK_SORTS.find((entry) => entry.id === sort)?.label ?? '';
+
+export interface TrackListQuery {
+    sort: TrackSort;
+    /** Words that must all appear in the title, artists or album. */
+    text?: string;
+}
+
+/** A row of a page of songs as the query sees it. `addedAt` is anything that grows with the date added (epoch ms, an index). */
+export interface TrackListEntry {
+    track: Track;
+    addedAt?: number;
+}
+
+const TRACK_COMPARATORS: Record<Exclude<TrackSort, 'custom'>, (first: TrackListEntry, second: TrackListEntry) => number> = {
+    title: (first, second) => compareText(first.track.title, second.track.title),
+    artist: (first, second) => compareText(artistOf(first.track), artistOf(second.track)) || compareText(first.track.title, second.track.title),
+    // a song without an album goes last
+    album: (first, second) => {
+        const [firstAlbum, secondAlbum] = [first.track.album?.title ?? '', second.track.album?.title ?? ''];
+        return !firstAlbum || !secondAlbum ? Number(!firstAlbum) - Number(!secondAlbum) : compareText(firstAlbum, secondAlbum);
+    },
+    // the newest first, a song without a date last
+    added: (first, second) => newestFirst(first.addedAt, second.addedAt),
+    // the longest first, a song without a length last
+    duration: (first, second) => {
+        const [firstLength, secondLength] = [first.track.durationMs, second.track.durationMs];
+        return !firstLength || !secondLength ? Number(!firstLength) - Number(!secondLength) : secondLength - firstLength;
+    }
+};
+
+/** Filtered then sorted; equal rows keep the order they came in. `read` gets the song of a row out of whatever the page lists. */
+export function queryTracks<Row>(rows: readonly Row[], query: TrackListQuery, read: (row: Row) => TrackListEntry): Row[] {
+    const matching = rows.filter((row) => matchesText(read(row).track, query.text));
+    if (query.sort === 'custom') {
+        return matching;
+    }
+    const compare = TRACK_COMPARATORS[query.sort];
+    return matching.sort((first, second) => compare(read(first), read(second)));
+}

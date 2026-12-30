@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { album, track } from '../testkit';
 import { DEFAULT_PRIORITY } from '../unify/priority';
 import { buildTrackItems, isLossless } from './items';
-import { DEFAULT_LIBRARY_FILTER, type LibraryFilter, type LibraryItem, countLibrary, queryLibrary } from './query';
+import { DEFAULT_LIBRARY_FILTER, type LibraryFilter, type LibraryItem, countLibrary, queryLibrary, queryTracks, trackSortLabel } from './query';
 import { enabledOrder, moveSource, normalizeOrder } from './sourceOrder';
 import { trackFingerprint } from '../match/normalize';
 import type { Track } from '../model/types';
@@ -144,5 +144,45 @@ describe('text filter', () => {
     it('an empty or blank text filters nothing, and the count follows it', () => {
         expect(queryLibrary(songs, filter({ text: '   ' }))).toHaveLength(3);
         expect(countLibrary(songs, filter({ text: 'new order' }))).toBe(2);
+    });
+});
+
+describe('queryTracks', () => {
+    const entry = (title: string, artist: string, albumTitle: string | undefined, durationMs: number, addedAt?: number) => ({
+        track: track('tidal', title, artist, { durationMs, album: albumTitle ? { title: albumTitle, refs: [] } : undefined }),
+        addedAt
+    });
+    const entries = [entry('Beta', 'Zed', 'Omega', 100, 10), entry('alpha', 'Yan', 'Delta', 300, 30), entry('Charlie', 'Xan', undefined, 200, 20), entry('Delta', 'Xan', 'Alpha', 0)];
+    const read = (value: (typeof entries)[number]) => value;
+    const names = (list: typeof entries) => list.map((value) => value.track.title);
+    const run = (sort: Parameters<typeof queryTracks>[1]['sort'], text?: string) => names(queryTracks(entries, { sort, text }, read));
+
+    it('keeps the source order for custom, the filter or not', () => {
+        expect(run('custom')).toEqual(['Beta', 'alpha', 'Charlie', 'Delta']);
+        expect(run('custom', 'xan')).toEqual(['Charlie', 'Delta']);
+    });
+
+    it('sorts by title, artist (then title) and album, accents and case blind, an album-less track last', () => {
+        expect(run('title')).toEqual(['alpha', 'Beta', 'Charlie', 'Delta']);
+        expect(run('artist')).toEqual(['Charlie', 'Delta', 'alpha', 'Beta']);
+        expect(run('album')).toEqual(['Delta', 'alpha', 'Beta', 'Charlie']);
+    });
+
+    it('puts the newest added and the longest first, what has no date or length last', () => {
+        expect(run('added')).toEqual(['alpha', 'Charlie', 'Beta', 'Delta']);
+        expect(run('duration')).toEqual(['alpha', 'Charlie', 'Beta', 'Delta']);
+    });
+
+    it('filters on every word, then sorts what is left', () => {
+        expect(run('title', 'xan')).toEqual(['Charlie', 'Delta']);
+        expect(run('title', 'alpha')).toEqual(['alpha', 'Delta']);
+        expect(run('title', 'nothing')).toEqual([]);
+    });
+
+    it('does not touch the input and has a label for each sort', () => {
+        queryTracks(entries, { sort: 'title' }, read);
+        expect(names(entries)).toEqual(['Beta', 'alpha', 'Charlie', 'Delta']);
+        expect(trackSortLabel('added')).toBe('Date added');
+        expect(trackSortLabel('custom')).toBe('Custom order');
     });
 });

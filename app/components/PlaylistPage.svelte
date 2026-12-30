@@ -10,6 +10,7 @@
     import type { PlaylistInfo } from '~/core/library/PlaylistStore';
     import type { PlaylistLink } from '~/core/library/playlistLink';
     import { exportReport } from '~/core/library/playlistLinkSync';
+    import { TRACK_SORTS, type TrackListEntry, type TrackSort, queryTracks, trackSortLabel } from '~/core/library/query';
     import type { Artwork, Playlist, Track } from '~/core/model/types';
     import { TOKEN_NUMBERS } from '~/tokens';
     import { currentRealTheme } from '~/helpers/theme';
@@ -25,11 +26,12 @@
     import { openEntityMenu } from './common/entityMenu';
     import { stableId } from './common/listKeys';
     import { heroBarHeight, listOffset } from './common/heroOffset';
-    import { drawUnderPadding, pageBottom } from './common/safeArea';
+    import { drawUnderPadding, pageBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import Skeleton from './common/Skeleton.svelte';
     import { showToast } from './common/toast';
     import TrackRow from './common/TrackRow.svelte';
+    import FindField from './detail/FindField.svelte';
     import { firstCovers } from './detail/format';
     import ListHeader from './detail/ListHeader.svelte';
     import { tintGradient } from './detail/tint';
@@ -37,12 +39,18 @@
     import { openPlaylistEdit } from './library/openPlaylistEdit';
     import { datesLine, playlistMeta } from './library/playlistMeta';
     import { openExportResult, openPlayFrom } from './menus/sheets';
+    import { pickOption } from './settings/pickOption';
     import MiniPlayer from './player/MiniPlayer.svelte';
 
     /** `playlistId`: a playlist of the user (the Library). `playlist`: one a source owns (Search, Home). */
     const { playlist = undefined, playlistId = undefined }: { playlist?: Playlist; playlistId?: string } = $props();
 
-    type Row = { type: 'header'; key: string } | { type: 'track'; key: string; position: number; track: Track; availability: TrackAvailability; segment: Segment };
+    type Row = { type: 'header'; key: string } | { type: 'find'; key: string } | { type: 'sort'; key: string } | { type: 'track'; key: string; position: number; track: Track; availability: TrackAvailability; segment: Segment };
+
+    // `position` is the place in the playlist, whatever the sort: the menu and the drag work on it
+    type Entry = TrackListEntry & { position: number; availability: TrackAvailability };
+
+    const SORTS: readonly TrackSort[] = ['custom', 'title', 'artist', 'album', 'added', 'duration'];
 
     const remote = $derived(playlistId ? undefined : playlist);
 
@@ -53,7 +61,11 @@
     let renamedDescription = $state<string | undefined>();
     // the user follows this Tidal playlist (or has saved this mix)
     let followed = $state(false);
-    let tracks = $state.raw<Track[]>([]);
+    let listed = $state.raw<TrackListEntry[]>([]);
+    let sort = $state<TrackSort>('custom');
+    // what the filter field holds: typed here, not kept between visits
+    let findText = $state('');
+    let refreshing = $state(false);
     let loaded = $state(false);
     let error = $state<string | undefined>();
     let editing = $state(false);
@@ -63,6 +75,9 @@
     let scrollOffset = $state(0);
     let controller = new AbortController();
 
+    const tracks = $derived(listed.map((entry) => entry.track));
+    // a playlist of a source does not tell when each song was added
+    const sorts = $derived(playlistId ? SORTS : SORTS.filter((id) => id !== 'added'));
     const tidalId = $derived(remote && [remote, fetched].some((candidate) => candidate && isOwnTidalPlaylist(candidate)) ? remote.refs.find((ref) => ref.source === 'tidal')?.id : undefined);
     const title = $derived(info?.name ?? renamedTitle ?? remote?.title ?? '');
     const owner = $derived(info?.owner ?? remote?.owner ?? (playlistId ? 'You' : ''));
@@ -78,12 +93,17 @@
     const tintAlpha = $derived(TOKEN_NUMBERS[$currentRealTheme === 'dark' || $currentRealTheme === 'black' ? 'dark' : 'light'].tintAlpha);
     const gradient = $derived(tintGradient($tokenColors.background, $tokenColors.tint, tintAlpha));
 
-    const trackRows = $derived.by<Row[]>(() => {
+    const entries = $derived.by<Entry[]>(() => {
         const enabled = enabledSources();
-        return tracks.map((track, position) => ({ type: 'track' as const, key: `t:${position}:${track.refs[0]?.id}`, position, track, availability: availabilityOf(track, enabled), segment: segmentOf(position, tracks.length) }));
+        return listed.map((entry, position) => ({ ...entry, position, availability: availabilityOf(entry.track, enabled) }));
     });
-    const rows = $derived<Row[]>(editing ? trackRows : [{ type: 'header', key: 'header' }, ...trackRows]);
-    const playable = $derived(trackRows.flatMap((row) => (row.type === 'track' && row.availability.playable ? [row.track] : [])));
+    // dragging only reorders the real list: the edit mode shows it as it is
+    const shown = $derived(queryTracks(entries, editing ? { sort: 'custom' } : { sort, text: findText }, (entry) => entry));
+    const trackRows = $derived<Row[]>(shown.map((entry, index) => ({ type: 'track', key: `t:${entry.position}:${entry.track.refs[0]?.id}`, position: entry.position, track: entry.track, availability: entry.availability, segment: segmentOf(index, shown.length) })));
+    const rows = $derived<Row[]>(editing ? trackRows : [{ type: 'header', key: 'header' }, ...(tracks.length ? [{ type: 'find' as const, key: 'find' }, { type: 'sort' as const, key: 'sort' }] : []), ...trackRows]);
+    // what plays is what the list shows, in its order; a download takes the whole playlist
+    const playable = $derived(shown.filter((entry) => entry.availability.playable).map((entry) => entry.track));
+    const playableAll = $derived(entries.filter((entry) => entry.availability.playable).map((entry) => entry.track));
 
     async function load() {
         controller.abort();
@@ -94,10 +114,10 @@
             if (playlistId) {
                 info = await playlists.get(playlistId);
                 tidalLink = await tidalLinkOf(playlistId);
-                tracks = (await playlists.entries(playlistId)).map((entry) => entry.track);
+                listed = (await playlists.entries(playlistId)).map((entry) => ({ track: entry.track, addedAt: entry.addedAt }));
             } else if (remote) {
                 const page = await hub.playlist(remote, signal);
-                tracks = page.tracks;
+                listed = page.tracks.map((track) => ({ track }));
                 fetched = page.playlist;
                 followed = await isFollowed(remote);
             }
@@ -106,6 +126,20 @@
             if (!signal.aborted) {
                 error = caught instanceof Error ? caught.message : String(caught);
             }
+        } finally {
+            refreshing = false;
+        }
+    }
+
+    function refresh() {
+        refreshing = true;
+        return load();
+    }
+
+    async function pickSort() {
+        const next = await pickOption('Sort by', TRACK_SORTS.filter((entry) => sorts.includes(entry.id)).map((entry) => ({ value: entry.id, label: entry.label })), sort);
+        if (next) {
+            sort = next;
         }
     }
 
@@ -119,12 +153,12 @@
     async function download() {
         const remoteId = tidalLink?.remoteId ?? remote?.refs.find((ref) => ref.source === 'tidal')?.id;
         if (canKeepOffline(remoteId)) {
-            await keepPlaylistOffline({ remoteId, title, tracks: playable });
-            void showToast(`Downloading ${playable.length} songs, kept in sync with Tidal`);
+            await keepPlaylistOffline({ remoteId, title, tracks: playableAll });
+            void showToast(`Downloading ${playableAll.length} songs, kept in sync with Tidal`);
             return;
         }
-        await downloads.enqueue(playable, { kind: 'playlist', playlist: title });
-        void showToast(`Downloading ${playable.length} songs`);
+        await downloads.enqueue(playableAll, { kind: 'playlist', playlist: title });
+        void showToast(`Downloading ${playableAll.length} songs`);
     }
 
     async function addSongs() {
@@ -248,13 +282,19 @@
         }, 'Could not save the playlist');
     }
 
+    function startEditing() {
+        sort = 'custom';
+        findText = '';
+        editing = true;
+    }
+
     function menuItems() {
         const copy = remote?.refs[0] && (remote.refs[0].source === 'tidal' || remote.refs[0].source === 'youtube') ? [{ id: 'copy', title: 'Save to library as a local copy', onSelect: () => void saveCopy() }] : [];
         if (!playlistId && !tidalId) {
             return [{ id: 'download', title: 'Download', onSelect: () => void download() }, ...copy];
         }
         return [
-            { id: 'edit', title: 'Edit order', onSelect: () => (editing = true) },
+            { id: 'edit', title: 'Edit order', onSelect: startEditing },
             { id: 'edit-details', title: 'Edit details', onSelect: () => void edit() },
             { id: 'download', title: 'Download', onSelect: () => void download() },
             ...copy,
@@ -304,59 +344,76 @@
     {#if !editing}
         <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
     {/if}
-    <CollectionView
-        onscroll={(event) => (scrollOffset = listOffset(event, 300))}
-        paddingBottom={$pageBottom?.list ?? 0}
-        paddingTop={editing ? $heroBarHeight : 0}
-        onloaded={drawUnderPadding}
-        items={rows}
-        itemIdGenerator={(item) => stableId(`playlist:${item.key}`)}
-        itemTemplateSelector={selectTemplate}
-        onitemReordered={reordered}
-        reorderEnabled={editing}
-        reorderLongPressEnabled={editing}>
-        {#snippet template_header()}
-            <ListHeader
-                actions={[
-                    ...(followKind ? [{ icon: 'ph-heart', activeIcon: 'ph-fill-heart', active: followed, label: followLabel(), onTap: toggleFollow }] : []),
-                    { icon: 'ph-download-simple', label: 'Download', onTap: download },
-                    ...(isIOS ? [{ icon: 'ph-dots-three', label: 'More', onTap: (event: { object: unknown }) => void showMenu({ anchor: event.object as View, items: menuItems() }) }] : [])
-                ]}
-                {covers}
-                disabled={!playable.length}
-                {meta}
-                {notes}
-                onPlay={() => play(false)}
-                onShuffle={() => play(true)}
-                {owner}
-                {sources}
-                {title}>
-                {#snippet lead()}
-                    {#if playlistId}
-                        <gridlayout class="mpActionPill" accessibilityLabel="Add songs" columns="auto,auto" height={isIOS ? 46 : 48} marginRight={10} ontap={addSongs} padding="0 18">
-                            <Icon marginRight={8} name="ph-plus" size={20} verticalAlignment="middle" />
-                            <label class="mpBtnLabel" col={1} text="Add songs" verticalAlignment="middle" />
+    <uirefreshlayout {refreshing} onrefresh={refresh} topEnabled={!editing}>
+        <CollectionView
+            onscroll={(event) => (scrollOffset = listOffset(event, 300))}
+            paddingBottom={$pageBottom?.list ?? 0}
+            paddingTop={editing ? $heroBarHeight : 0}
+            onloaded={drawUnderPadding}
+            items={rows}
+            itemIdGenerator={(item) => stableId(`playlist:${item.key}`)}
+            itemTemplateSelector={selectTemplate}
+            onitemReordered={reordered}
+            reorderEnabled={editing}
+            reorderLongPressEnabled={editing}>
+            {#snippet template_header()}
+                <ListHeader
+                    actions={[
+                        ...(followKind ? [{ icon: 'ph-heart', activeIcon: 'ph-fill-heart', active: followed, label: followLabel(), onTap: toggleFollow }] : []),
+                        { icon: 'ph-download-simple', label: 'Download', onTap: download },
+                        ...(isIOS ? [{ icon: 'ph-dots-three', label: 'More', onTap: (event: { object: unknown }) => void showMenu({ anchor: event.object as View, items: menuItems() }) }] : [])
+                    ]}
+                    {covers}
+                    disabled={!playable.length}
+                    {meta}
+                    {notes}
+                    onPlay={() => play(false)}
+                    onShuffle={() => play(true)}
+                    {owner}
+                    {sources}
+                    {title}>
+                    {#snippet lead()}
+                        {#if playlistId}
+                            <gridlayout class="mpActionPill" accessibilityLabel="Add songs" columns="auto,auto" height={isIOS ? 46 : 48} marginRight={10} ontap={addSongs} padding="0 18">
+                                <Icon marginRight={8} name="ph-plus" size={20} verticalAlignment="middle" />
+                                <label class="mpBtnLabel" col={1} text="Add songs" verticalAlignment="middle" />
+                            </gridlayout>
+                        {/if}
+                    {/snippet}
+                </ListHeader>
+            {/snippet}
+            {#snippet template_find({ item })}
+                {#if item.type === 'find'}
+                    <FindField hint="Filter songs" onChange={(text) => (findText = text)} text={findText} />
+                {/if}
+            {/snippet}
+            {#snippet template_sort({ item })}
+                {#if item.type === 'sort'}
+                    <gridlayout rows="auto" columns="*,auto" margin="6 16 4 16">
+                        <gridlayout rows="auto" accessibilityLabel={`Sort: ${trackSortLabel(sort)}`} class="mpSortLabel" col={1} columns="auto,auto" ontap={pickSort} verticalAlignment="middle">
+                            <label class="mpSortLabelText" text={trackSortLabel(sort)} verticalAlignment="middle" />
+                            <Icon class="mpSortLabelIcon" col={1} marginLeft={4} name="ph-caret-down" size={16} verticalAlignment="middle" />
                         </gridlayout>
-                    {/if}
-                {/snippet}
-            </ListHeader>
-        {/snippet}
-        {#snippet template_track({ item })}
-            {#if item.type === 'track'}
-                <TrackRow
-                    handle={editing}
-                    onLongPress={(event) => void openEntityMenu(event.object as never, item.track, menuContext(item.position))}
-                    onMore={(event) => void openEntityMenu(event.object as never, item.track, menuContext(item.position))}
-                    onTap={() => play(false, item.track)}
-                    playing={isSameTrack(item.track, $playerState.track)}
-                    segment={item.segment}
-                    subtitle={item.availability.playable ? undefined : item.availability.message}
-                    track={item.track}
-                    unavailable={!item.availability.playable}
-                    {...item.availability.playable ? {} : { ontap: () => openPlayFrom(item.track) }} />
-            {/if}
-        {/snippet}
-    </CollectionView>
+                    </gridlayout>
+                {/if}
+            {/snippet}
+            {#snippet template_track({ item })}
+                {#if item.type === 'track'}
+                    <TrackRow
+                        handle={editing}
+                        onLongPress={(event) => void openEntityMenu(event.object as never, item.track, menuContext(item.position))}
+                        onMore={(event) => void openEntityMenu(event.object as never, item.track, menuContext(item.position))}
+                        onTap={() => play(false, item.track)}
+                        playing={isSameTrack(item.track, $playerState.track)}
+                        segment={item.segment}
+                        subtitle={item.availability.playable ? undefined : item.availability.message}
+                        track={item.track}
+                        unavailable={!item.availability.playable}
+                        {...item.availability.playable ? {} : { ontap: () => openPlayFrom(item.track) }} />
+                {/if}
+            {/snippet}
+        </CollectionView>
+    </uirefreshlayout>
     {#if editing}
         <label class="mpSheetAction" horizontalAlignment="right" marginRight={8} marginTop={$heroBarHeight - 48} ontap={() => (editing = false)} padding="12 16" text="Done" verticalAlignment="top" />
     {/if}
@@ -366,6 +423,8 @@
         <Skeleton marginTop={420} rows={3} verticalAlignment="top" />
     {:else if !tracks.length && !editing}
         <EmptyState icon="ph-music-notes-simple" marginTop={540} text="Add songs from the menu of any song." title="No songs yet" verticalAlignment="top" />
+    {:else if !shown.length && !editing}
+        <EmptyState icon="ph-magnifying-glass" marginTop={640} text="Try other words." title="Nothing matches the filter" verticalAlignment="top" />
     {/if}
     <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
 </AppScreen>
