@@ -1,7 +1,8 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import type { Video } from '~/core/model/types';
 import { addFavouriteVideo, artistVideos, favouriteVideos, removeFavouriteVideo, searchVideos, videoStreamUrl } from '~/sources/tidal/videos';
 import { tidalAuth, tidalClient } from '../app';
+import { videoQuality } from './videoSettings';
 
 const idOf = (video: Video) => video.refs[0].id;
 
@@ -60,4 +61,4 @@ export const loadArtistVideos = (artistId: string, signal?: AbortSignal) => arti
 
 export const searchTidalVideos = (term: string, limit?: number, signal?: AbortSignal) => searchVideos(tidalClient, term, limit, { signal });
 
-export const resolveVideoStream = (video: Video, signal?: AbortSignal) => videoStreamUrl(tidalClient, idOf(video), { signal });
+export const resolveVideoStream = (video: Video, signal?: AbortSignal) => videoStreamUrl(tidalClient, idOf(video), { signal, quality: get(videoQuality) });

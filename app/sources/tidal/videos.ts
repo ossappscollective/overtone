@@ -1,4 +1,5 @@
 import type { Video } from '~/core/model/types';
+import { DEFAULT_VIDEO_QUALITY, type VideoQuality } from '~/core/video/quality';
 import { type CallOptions, NEVER_CACHE, type Page, type TidalClient } from './client';
 import { TIDAL } from './config';
 import { type FetchAllOptions, fetchAll, getJson } from './http';
@@ -68,8 +69,9 @@ export async function videoById(client: TidalClient, id: string, options: CallOp
 }
 
 /** The HLS url of the video. Signed and short lived: ask right before playing. */
-export async function videoStreamUrl(client: TidalClient, id: string, options: CallOptions = {}): Promise<string> {
-    const info = await getJson<TidalVideoPlaybackJson>(client, `videos/${id}/playbackinfo`, { videoquality: 'HIGH', playbackmode: 'STREAM', assetpresentation: 'FULL' }, { ...options, cache: NEVER_CACHE });
+export async function videoStreamUrl(client: TidalClient, id: string, options: CallOptions & { quality?: VideoQuality } = {}): Promise<string> {
+    const { quality = DEFAULT_VIDEO_QUALITY, ...callOptions } = options;
+    const info = await getJson<TidalVideoPlaybackJson>(client, `videos/${id}/playbackinfo`, { videoquality: quality, playbackmode: 'STREAM', assetpresentation: 'FULL' }, { ...callOptions, cache: NEVER_CACHE });
     const url = parseVideoStreamUrl(info);
     if (!url) {
         throw new Error('Tidal returned no stream for this video');

@@ -115,6 +115,14 @@ describe('videos endpoints', () => {
         expect(request.cache).toEqual({ policy: 'noCache' });
     });
 
+    it('videoStreamUrl passes the chosen quality to playbackinfo', async () => {
+        const body = { manifest: btoa(JSON.stringify({ urls: ['https://cdn.example/master.m3u8'] })) };
+        const { http, client } = await clientWith(() => response(200, body));
+        await videoStreamUrl(client, '98765', { quality: 'LOW' });
+        await videoStreamUrl(client, '98765', { quality: 'MEDIUM' });
+        expect(http.requests.map((request) => queryOf(request).videoquality)).toEqual(['LOW', 'MEDIUM']);
+    });
+
     it('videoStreamUrl throws when Tidal gives no stream', async () => {
         const { client } = await clientWith(() => response(200, { manifest: btoa(JSON.stringify({ urls: [] })) }));
         await expect(videoStreamUrl(client, '1')).rejects.toThrow('no stream');

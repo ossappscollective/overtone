@@ -21,3 +21,15 @@
 .mpVideoGlyph {
     color: var(--mpOnImageScrim);
 }
+// the quality button over the stage: a glyph and the current quality in a dark pill, like the play button
+.mpVideoChip {
+    background-color: #0000009e;
+    border-radius: 999;
+    padding: 6 12;
+}
+.mpVideoChipText {
+    color: var(--mpOnImageScrim);
+    font-family: $dataFontMedium;
+    font-size: 13;
+    margin-left: 6;
+}
