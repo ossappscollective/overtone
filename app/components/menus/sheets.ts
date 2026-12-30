@@ -1,6 +1,7 @@
 import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
+import { navigate } from '@shared/utils/svelte/ui';
 import type { ExportReport } from '~/core/library/playlistLinkSync';
-import type { Track } from '~/core/model/types';
+import type { Entity, Track } from '~/core/model/types';
 
 /** The Add to playlist sheet (78 % of the screen) for one or several tracks. */
 export async function openAddToPlaylist(tracks: Track[]): Promise<void> {
@@ -18,4 +19,25 @@ export async function openPlayFrom(track: Track): Promise<void> {
 export async function openExportResult(props: ExportReport): Promise<void> {
     const view = (await import('./ExportResultSheet.svelte')).default;
     await showBottomSheet({ view, props, detents: [{ fraction: 0.6 }], dismissOnDraggingDownSheet: true });
+}
+
+/** The credits page of a track or an album, pushed over the current page. */
+export async function openCredits(entity: Entity): Promise<void> {
+    const page = (await import('../detail/CreditsPage.svelte')).default;
+    navigate({ page, props: { entity } });
+}
+
+/** The similar-songs sheet of a track: its mixes and the songs Tidal suggests. */
+export async function openSimilar(track: Track): Promise<void> {
+    const view = (await import('./SimilarSheet.svelte')).default;
+    await showBottomSheet({ view, props: { track }, detents: [{ fraction: 0.85 }], dismissOnDraggingDownSheet: true });
+}
+
+/** The cover or the picture of an entity, full screen. */
+export async function openImage(entity: Entity): Promise<void> {
+    if (!entity.artwork) {
+        return;
+    }
+    const page = (await import('../common/ImageViewer.svelte')).default;
+    navigate({ page, props: { artwork: entity.artwork, title: entity.kind === 'artist' ? entity.name : entity.title } });
 }

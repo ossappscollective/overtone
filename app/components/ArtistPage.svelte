@@ -24,6 +24,7 @@
     import SourceBadges from './common/SourceBadges.svelte';
     import { showToast } from './common/toast';
     import TrackRow from './common/TrackRow.svelte';
+    import { openImage } from './menus/sheets';
     import MiniPlayer from './player/MiniPlayer.svelte';
     import VideoCards from './video/VideoCards.svelte';
 
@@ -167,7 +168,7 @@
         <CollectionView onscroll={(event) => (scrollOffset = listOffset(event, HERO))} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_hero()}
                 <stacklayout>
-                    <gridlayout height={HERO}>
+                    <gridlayout height={HERO} ontap={() => void openImage(shown)}>
                         <image decodeWidth={1080} fadeDuration={150} src={artworkUrl(shown.artwork, 800)} stretch="aspectFill" />
                         <gridlayout class="mpHeroScrim" />
                         <stacklayout padding="0 20 12" verticalAlignment="bottom">

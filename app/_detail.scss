@@ -184,6 +184,16 @@ $dataFontMedium: IBMPlexMono-Medium;
     font-family: $uiFontSemiBold;
     font-size: 15;
 }
+// the viewer is black in every theme: a cover is looked at on black
+.mpImageViewer {
+    background-color: #000000;
+}
+.mpImageViewerClose {
+    color: #ffffff;
+}
+.mpCreditLink {
+    color: var(--mpPrimary);
+}
 .mpHeroGlyph {
     color: var(--mpOnImageScrim);
 }

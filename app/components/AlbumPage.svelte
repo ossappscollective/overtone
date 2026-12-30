@@ -28,6 +28,7 @@
     import TrackRow from './common/TrackRow.svelte';
     import ActionRow from './detail/ActionRow.svelte';
     import { tintGradient } from './detail/tint';
+    import { openImage } from './menus/sheets';
     import MiniPlayer from './player/MiniPlayer.svelte';
     import { showToast } from './common/toast';
     import { ARTWORK_RADIUS } from '~/utils/platform';
@@ -140,7 +141,7 @@
         <CollectionView onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_header()}
                 <stacklayout>
-                    <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroBarHeight + 8} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />
+                    <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroBarHeight + 8} ontap={() => void openImage(shown)} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />
                     <label class="mpDetailTitle" horizontalAlignment="center" marginTop={20} padding="0 24" text={shown.title} textWrap={true} />
                     <label class="mpDetailLink" horizontalAlignment="center" marginTop={4} ontap={openArtist} padding="0 24" text={artistName} />
                     <label class="mpDetailMeta" horizontalAlignment="center" marginTop={4} text={details} />
@@ -164,7 +165,7 @@
                         actions={[
                             { icon: 'ph-heart', activeIcon: 'ph-fill-heart', active: liked, label: liked ? 'Remove from library' : 'Add to library', onTap: toggleLike },
                             { icon: 'ph-download-simple', label: 'Download', onTap: download },
-                            { icon: 'ph-dots-three', label: 'More', onTap: (event) => void openEntityMenu(event.object as never, shown) }
+                            { icon: 'ph-dots-three', label: 'More', onTap: (event) => void openEntityMenu(event.object as never, shown, { liked }) }
                         ]}
                         disabled={!tracks.length}
                         margin="20 20 8"
