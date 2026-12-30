@@ -142,6 +142,16 @@ export class PlayQueue {
         this.emit();
     }
 
+    /** "Clear queue": what plays now stays, everything before and after it (Autoplay's tracks too) goes. */
+    keepCurrent() {
+        const currentTrack = this.current;
+        this.items = currentTrack ? [currentTrack] : [];
+        this.original = [...this.items];
+        this.position = currentTrack ? 0 : -1;
+        this.autoplayItems.clear();
+        this.emit();
+    }
+
     remove(index: number) {
         if (index < 0 || index >= this.items.length) {
             return;

@@ -11,8 +11,7 @@
     import { backupSource, fallbackCaption, trackDownloadState } from '~/core/ui/nowPlayingInfo';
     import { qualityLabel } from '~/core/ui/quality';
     import { tokenColors } from '~/helpers/tokens';
-    import { downloads, player, playerState } from '~/services/app';
-    import { favourites } from '~/services/library/stores';
+    import { currentLike, downloads, player, playerState } from '~/services/app';
     import { likeStateOf, likeSyncVersion } from '~/services/library/tidalSync';
     import { showOutputPicker } from '~/services/player/OutputPicker';
     import { enabledSources } from '~/services/library/sources';
@@ -43,7 +42,7 @@
     let page = $state(0);
     let lyricsSeen = $state(false);
     let queueOpen = false;
-    let liked = $state(false);
+    const liked = $derived($currentLike);
     let downloadItems = $state.raw<readonly DownloadItem[]>([]);
     let ticker: ReturnType<typeof setInterval> | undefined;
     let unsubscribeDownloads: (() => void) | undefined;
@@ -72,19 +71,6 @@
             lyricsSeen = true;
         }
     });
-    $effect(() => {
-        const liking = track;
-        if (!liking) {
-            return;
-        }
-        let stale = false;
-        favourites
-            .isLiked(liking)
-            .then((state) => !stale && (liked = state))
-            .catch(() => undefined);
-        return () => (stale = true);
-    });
-
     let syncState = $state<LikeState | undefined>();
     $effect(() => {
         const liking = track;
@@ -120,18 +106,7 @@
     const originTarget = $derived(track && origin?.kind === 'album' ? albumOf(track) : track && origin?.kind === 'artist' ? artistOf(track) : undefined);
     const names = $derived(track?.artists.map((artist) => artist.name).join(', ') ?? '');
 
-    async function toggleLike() {
-        if (!track) {
-            return;
-        }
-        liked = !liked;
-        try {
-            liked = await favourites.toggle(track);
-        } catch (error) {
-            liked = !liked;
-            console.error('toggle like', error);
-        }
-    }
+    const toggleLike = () => currentLike.toggle();
 
     const openArtist = () => goTo(track && artistOfTrack(track));
     const openOrigin = () => goTo(originTarget);
@@ -228,6 +203,9 @@
                 </gridlayout>
                 {#if caption}
                     <label class="mpNowCaption" lineBreak="end" marginTop={4} maxLines={1} text={caption} />
+                {/if}
+                {#if current.pauseAfter}
+                    <label class="mpNowCaption" accessibilityLabel="Pauses after this track. Tap to cancel" accessibilityRole={AccessibilityRole.Button} lineBreak="end" marginTop={4} maxLines={1} ontap={() => player.setPauseAfterCurrent(false)} text="Pauses after this track" />
                 {/if}
             </stacklayout>
             <SeekBar duration={duration} marginTop={8} onDragChange={(state) => (dragging = state)} onSeek={(target) => player.seek(target)} playing={current.status === 'playing'} row={5} value={Math.min(position, duration)} />

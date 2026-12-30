@@ -5,6 +5,7 @@
     import { AccessibilityRole, SwipeDirection, type SwipeGestureEventData } from '@nativescript/core';
     import { player, playerState } from '~/services/app';
     import { autoplay } from '~/services/tidal/tidalSettings';
+    import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { windowInset } from '~/variables';
     
     import Icon from '../common/Icon.svelte';
@@ -37,6 +38,21 @@
         }
     }
 
+    async function addQueueToPlaylist() {
+        const view = (await import('./QueuePlaylistSheet.svelte')).default;
+        await showBottomSheet({ view, props: { tracks: [...player.queue.tracks] }, detents: [{ fraction: 0.78 }], dismissOnDraggingDownSheet: true });
+    }
+
+    const queued = $derived.by(() => {
+        void current;
+        return player.queue.tracks.length;
+    });
+    const actions = $derived([
+        { label: 'Clear', icon: 'ph-trash', on: false, disabled: queued <= 1, toggle: () => player.clearQueue() },
+        { label: 'To playlist', icon: 'ph-list-plus', on: false, disabled: queued === 0, toggle: addQueueToPlaylist },
+        { label: 'Pause after', icon: 'ph-pause', on: current.pauseAfter, disabled: !current.track, toggle: () => player.setPauseAfterCurrent(!current.pauseAfter) }
+    ]);
+
     const pills = $derived([
         { label: 'Shuffle', on: current.shuffle, toggle: () => player.setShuffle(!current.shuffle) },
         { label: 'Repeat', on: current.repeat !== 'off', toggle: () => player.setRepeat(current.repeat === 'off' ? 'all' : current.repeat === 'all' ? 'one' : 'off') },
@@ -46,7 +62,7 @@
 
 <!-- its own bottom sheet over the player: the grabber is the plugin's, back and a swipe down close the queue and leave the player -->
 <gesturerootview>
-<gridlayout class="mpQueueSheet" rows="auto,auto,*">
+<gridlayout class="mpQueueSheet" rows="auto,auto,auto,*">
     <gridlayout columns="*,auto" margin="16 20 0" row={0}>
         <label class="mpTitle" text="Queue" />
         <label class="mpQueueDone" accessibilityRole={AccessibilityRole.Button} col={1} ontap={() => closeBottomSheet()} text="Done" verticalAlignment="middle" />
@@ -65,6 +81,14 @@
             </stacklayout>
         {/each}
     </stacklayout>
+    <stacklayout margin="8 20 0" orientation="horizontal" row={2}>
+        {#each actions as action (action.label)}
+            <stacklayout class={action.on ? 'mpQueuePill mpQueuePillOn' : 'mpQueuePill mpQueuePillOff'} accessibilityLabel={action.label === 'Pause after' ? `Pause after current track${action.on ? ', on' : ', off'}` : action.label === 'To playlist' ? 'Add queue to playlist' : 'Clear queue'} accessibilityRole={AccessibilityRole.Button} accessible={true} opacity={action.disabled ? 0.4 : 1} orientation="horizontal" ontap={() => !action.disabled && action.toggle()}>
+                <Icon marginRight={6} name={action.icon} size={16} verticalAlignment="middle" />
+                <label class="mpQueuePillText" text={action.label} verticalAlignment="middle" />
+            </stacklayout>
+        {/each}
+    </stacklayout>
     <CollectionView
         items={rows}
         itemIdGenerator={(row) => stableId(row.key)}
@@ -73,7 +97,7 @@
         paddingBottom={$windowInset.bottom}
         reorderEnabled={true}
         reorderLongPressEnabled={true}
-        row={2}>
+        row={3}>
         {#snippet template_header({ item })}
             {#if item.type === 'header'}
                 <label class="mpQueueLabel" text={item.label} />

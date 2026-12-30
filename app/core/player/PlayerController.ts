@@ -24,6 +24,8 @@ export interface PlayerState {
     repeat: RepeatMode;
     /** Autoplay is on: a radio of the last track is added to the queue. */
     autoplay: boolean;
+    /** The current track is the last one to play: the next one loads paused when it ends. */
+    pauseAfter: boolean;
     context?: QueueContext;
     error?: string;
 }
@@ -80,6 +82,11 @@ export class PlayerController {
     private readonly isBlocked?: (track: Track) => boolean;
     private readonly prefetchEnabled: () => boolean;
     private autoplayEnabled = false;
+    private pauseAfter = false;
+    /** After `restore`: nothing is loaded yet, the first play loads the track and starts it here. */
+    private resumeAtMs?: number;
+    /** A track loaded paused by "Pause after current": it is reported as started when the user plays it. */
+    private pendingStart?: Track;
     private context?: QueueContext;
     private autoplaySeed?: Track;
     /** The track being listened to, until it is reported once. */
@@ -113,7 +120,7 @@ export class PlayerController {
     }
 
     get current(): PlayerState {
-        return { ...this.state, positionMs: finiteMs(this.engine.positionMs), durationMs: finiteMs(this.engine.durationMs) || this.state.durationMs };
+        return { ...this.state, positionMs: this.resumeAtMs ?? finiteMs(this.engine.positionMs), durationMs: finiteMs(this.engine.durationMs) || this.state.durationMs };
     }
 
     subscribe(listener: (state: PlayerState) => void): () => void {
@@ -128,6 +135,27 @@ export class PlayerController {
         this.queue.set(tracks, startIndex);
         this.editing = false;
         await this.playCurrent();
+    }
+
+    /** "Clear queue": the playing track goes on, nothing else stays. */
+    clearQueue() {
+        this.queue.keepCurrent();
+    }
+
+    /** The playing track is the last one before a pause: the engine must not hand over to the next one by itself, so its preload goes. */
+    setPauseAfterCurrent(enabled: boolean) {
+        const next = enabled && this.state.track !== undefined;
+        if (next === this.pauseAfter) {
+            return;
+        }
+        this.pauseAfter = next;
+        if (next) {
+            this.prefetched = undefined;
+            this.engine.clearPreload?.();
+        } else {
+            void this.prefetchNext(this.generation);
+        }
+        this.setState({});
     }
 
     /** Drag and drop in the queue sheet: the playing track stays, the preload follows what is next now. */
@@ -168,8 +196,11 @@ export class PlayerController {
     }
 
     async play() {
-        if (this.state.status === 'paused') {
+        if (this.resumeAtMs !== undefined && this.state.status === 'paused') {
+            await this.playCurrent(true, this.resumeAtMs);
+        } else if (this.state.status === 'paused') {
             await this.engine.play();
+            this.startPending();
             this.setState({ status: 'playing' });
         } else if (this.state.status === 'idle' || this.state.status === 'error') {
             await this.playCurrent();
@@ -210,12 +241,20 @@ export class PlayerController {
     }
 
     async seek(positionMs: number) {
+        if (this.resumeAtMs !== undefined) {
+            this.resumeAtMs = Math.max(0, positionMs);
+            this.setState({});
+            return;
+        }
         await this.engine.seekTo(Math.max(0, positionMs));
         this.setState({});
     }
 
     async stop() {
         this.generation++;
+        this.pauseAfter = false;
+        this.pendingStart = undefined;
+        this.resumeAtMs = undefined;
         this.endListen(finiteMs(this.engine.positionMs));
         await this.engine.stop();
         this.setState({ ...this.snapshotState('idle'), track: undefined, playing: undefined, positionMs: 0, durationMs: 0 });
@@ -229,10 +268,13 @@ export class PlayerController {
         this.queue.setRepeat(mode);
     }
 
-    restore(snapshot: QueueSnapshot) {
+    /** The queue of the last session, paused on its track: loaded only when the user plays it. */
+    restore(snapshot: QueueSnapshot, positionMs = 0, context?: QueueContext) {
         this.editing = true;
         this.queue.restore(snapshot);
         this.editing = false;
+        this.context = context;
+        this.resumeAtMs = positionMs;
         this.setState({ track: this.queue.current, status: 'paused' });
     }
 
@@ -248,26 +290,30 @@ export class PlayerController {
             shuffle: this.queue.shuffle,
             repeat: this.queue.repeat,
             autoplay: this.autoplayEnabled,
+            pauseAfter: this.pauseAfter,
             context: this.context
         };
     }
 
     private setState(patch: Partial<PlayerState>) {
-        this.state = { ...this.state, canNext: this.queue.hasNext, canPrevious: this.queue.hasPrevious, shuffle: this.queue.shuffle, repeat: this.queue.repeat, autoplay: this.autoplayEnabled, context: this.context, ...patch };
+        this.state = { ...this.state, canNext: this.queue.hasNext, canPrevious: this.queue.hasPrevious, shuffle: this.queue.shuffle, repeat: this.queue.repeat, autoplay: this.autoplayEnabled, pauseAfter: this.pauseAfter, context: this.context, ...patch };
         const snapshot = this.current;
         for (const listener of this.listeners) {
             listener(snapshot);
         }
     }
 
-    /** Loads and starts the queue's current track. A newer call makes an older one that is still resolving give up. */
-    private async playCurrent(): Promise<void> {
+    /** Loads and starts the queue's current track (loaded paused after "Pause after current"). A newer call makes an older one that is still resolving give up. */
+    private async playCurrent(autoPlay = true, startAtMs?: number): Promise<void> {
+        this.resumeAtMs = undefined;
         const track = this.firstPlayable();
         if (!track) {
             await this.stop();
             return;
         }
         const generation = ++this.generation;
+        this.pauseAfter = false;
+        this.pendingStart = undefined;
         this.endListen(finiteMs(this.engine.positionMs));
         this.setState({ status: 'loading', track, playing: undefined, durationMs: track.durationMs, error: undefined });
         try {
@@ -275,13 +321,17 @@ export class PlayerController {
             if (generation !== this.generation) {
                 return;
             }
-            await this.engine.load(playback.stream, { autoPlay: true });
+            await this.engine.load(playback.stream, startAtMs === undefined ? { autoPlay } : { autoPlay, startAtMs });
             if (generation !== this.generation) {
                 return;
             }
-            this.listening = track;
-            this.onStarted?.(track);
-            this.setState({ status: 'playing', playing: playback });
+            if (autoPlay) {
+                this.listening = track;
+                this.onStarted?.(track);
+            } else {
+                this.pendingStart = track;
+            }
+            this.setState({ status: autoPlay ? 'playing' : 'paused', playing: playback });
             void this.prefetchNext(generation);
             void this.fillAutoplay();
         } catch (error) {
@@ -315,7 +365,7 @@ export class PlayerController {
         if (!next || next === this.queue.current) {
             return;
         }
-        if (!this.prefetchEnabled() || this.isBlocked?.(next)) {
+        if (!this.prefetchEnabled() || this.pauseAfter || this.isBlocked?.(next)) {
             this.engine.clearPreload?.();
             return;
         }
@@ -360,6 +410,15 @@ export class PlayerController {
         this.setState({ status: 'playing', track: preloaded.track, playing: preloaded.playback, durationMs: preloaded.track.durationMs, error: undefined });
         void this.prefetchNext(generation);
         void this.fillAutoplay();
+    }
+
+    private startPending() {
+        const track = this.pendingStart;
+        this.pendingStart = undefined;
+        if (track && track === this.state.track) {
+            this.listening = track;
+            this.onStarted?.(track);
+        }
     }
 
     private endListen(listenedMs: number) {
@@ -408,10 +467,12 @@ export class PlayerController {
 
     private async onTrackEnded() {
         this.endListen(this.state.track?.durationMs ?? 0);
-        if (this.queue.hasNext) {
-            await this.next();
-        } else {
+        if (!this.queue.hasNext) {
             await this.stop();
+        } else if (this.pauseAfter && this.queue.next()) {
+            await this.playCurrent(false);
+        } else {
+            await this.next();
         }
     }
 

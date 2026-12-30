@@ -1,4 +1,4 @@
-export type TidalLinkKind = 'track' | 'album' | 'artist' | 'playlist';
+export type TidalLinkKind = 'track' | 'album' | 'artist' | 'playlist' | 'mix' | 'video';
 
 export interface TidalLink {
     kind: TidalLinkKind;
@@ -6,10 +6,12 @@ export interface TidalLink {
 }
 
 const HOSTS = new Set(['tidal.com', 'www.tidal.com', 'listen.tidal.com']);
-const isKind = (value: string): value is TidalLinkKind => value === 'track' || value === 'album' || value === 'artist' || value === 'playlist';
+const KINDS: readonly string[] = ['track', 'album', 'artist', 'playlist', 'mix', 'video'];
+const isKind = (value: string): value is TidalLinkKind => KINDS.includes(value);
+const MIX_ID = /^[0-9a-f]{10,}$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The item a Tidal web or `tidal://` link points to, as `TidalLink` of TidalSwift reads it. Anything else (a mix, the login redirect, another host) is undefined. */
+/** The item a Tidal web or `tidal://` link points to, as `TidalLink` of TidalSwift reads it, plus mixes and videos. Anything else (the login redirect, another host) is undefined. */
 export function parseTidalLink(text: string): TidalLink | undefined {
     const cleaned = text.trim().replace(/[?#].*$/, '');
     const scheme = /^tidal:\/\/(.*)$/i.exec(cleaned);
@@ -33,8 +35,22 @@ export function parseTidalLink(text: string): TidalLink | undefined {
     if (!kind || !id || !isKind(kind)) {
         return undefined;
     }
+    if (kind === 'mix') {
+        return MIX_ID.test(id) ? { kind, id: id.toLowerCase() } : undefined;
+    }
     if (kind === 'playlist' ? !UUID.test(id) : !/^\d+$/.test(id)) {
         return undefined;
     }
     return { kind, id };
+}
+
+/** The first Tidal link of a pasted or shared text ("Listen to X on TIDAL https://..."), or of a text that is only a link. */
+export function findTidalLink(text: string): TidalLink | undefined {
+    for (const word of text.trim().split(/\s+/)) {
+        const link = parseTidalLink(word);
+        if (link) {
+            return link;
+        }
+    }
+    return undefined;
 }

@@ -14,6 +14,8 @@ export interface NowPlayingInfo {
     canPrevious: boolean;
     shuffle: boolean;
     repeat: RepeatMode;
+    /** The playing track is in the favourites: the like button of the notification and the lock screen. */
+    liked: boolean;
 }
 
 /** What the lock screen, the notification, headsets and cars can ask the player to do. */
@@ -24,8 +26,9 @@ export interface RemoteHandler {
     next(): void;
     previous(): void;
     seek(positionMs: number): void;
-    /** Fast forward and rewind keys: moves from the current position. */
+    /** Fast forward and rewind keys and the ±15 s commands: moves from the current position. */
     seekBy(deltaMs: number): void;
+    toggleLike(): void;
     stop(): void;
     toggleShuffle(): void;
     cycleRepeat(): void;

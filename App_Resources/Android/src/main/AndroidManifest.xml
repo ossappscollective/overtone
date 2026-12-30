@@ -61,6 +61,8 @@
                 <data android:pathPrefix="/artist" />
                 <data android:pathPrefix="/track" />
                 <data android:pathPrefix="/playlist" />
+                <data android:pathPrefix="/mix" />
+                <data android:pathPrefix="/video" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -71,6 +73,8 @@
                 <data android:host="artist" />
                 <data android:host="track" />
                 <data android:host="playlist" />
+                <data android:host="mix" />
+                <data android:host="video" />
             </intent-filter>
         </activity-alias>
         <activity android:name="com.tns.ErrorReportActivity" android:exported="false" />

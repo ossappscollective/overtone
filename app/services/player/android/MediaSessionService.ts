@@ -6,7 +6,7 @@ import type { NowPlayingInfo, RemoteHandler } from '../NowPlaying';
 const NOTIFICATION_ID = 31337;
 const CHANNEL_ID = 'musicplayer_playback';
 const FLAG_IMMUTABLE = 0x04000000;
-const SEEK_STEP_MS = 30_000;
+const SEEK_STEP_MS = 15_000;
 
 const PlaybackStateCompat = android.support.v4.media.session.PlaybackStateCompat;
 const MediaMetadataCompat = android.support.v4.media.MediaMetadataCompat;
@@ -146,6 +146,9 @@ export function runAction(action: string) {
             break;
         case 'repeat':
             handler?.cycleRepeat();
+            break;
+        case 'like':
+            handler?.toggleLike();
             break;
     }
 }
@@ -301,6 +304,8 @@ export class MediaSessionService extends android.app.Service {
         const state = new PlaybackStateCompat.Builder()
             .setActions(actions)
             .setState(info.playing ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED, info.positionMs, info.playing ? 1 : 0);
+        // the heart for Android 13+ media controls, cars and wearables; the notification carries its own button
+        state.addCustomAction(new PlaybackStateCompat.CustomAction.Builder('like', info.liked ? 'Remove from favourites' : 'Add to favourites', iconId(info.liked ? 'media_ic_heart_filled' : 'media_ic_heart')).build());
         this.session.setPlaybackState(state.build());
         this.session.setShuffleMode(info.shuffle ? PlaybackStateCompat.SHUFFLE_MODE_ALL : PlaybackStateCompat.SHUFFLE_MODE_NONE);
         this.session.setRepeatMode(info.repeat === 'one' ? PlaybackStateCompat.REPEAT_MODE_ONE : info.repeat === 'all' ? PlaybackStateCompat.REPEAT_MODE_ALL : PlaybackStateCompat.REPEAT_MODE_NONE);
@@ -345,6 +350,9 @@ export class MediaSessionService extends android.app.Service {
         add(info?.playing ? 'pause' : 'play', info?.playing ? 'Pause' : 'Play', info?.playing ? 'media_ic_pause' : 'media_ic_play');
         if (info?.canNext) {
             add('next', 'Next', 'media_ic_right');
+        }
+        if (info) {
+            builder.addAction(iconId(info.liked ? 'media_ic_heart_filled' : 'media_ic_heart'), info.liked ? 'Remove from favourites' : 'Add to favourites', this.actionIntent('like'));
         }
         builder.addAction(iconId('media_ic_close'), 'Close', this.actionIntent('stop'));
         const style = new androidx.media.app.NotificationCompat.MediaStyle().setMediaSession(this.session.getSessionToken()).setShowActionsInCompactView(compact);

@@ -531,3 +531,130 @@ describe('PlayerController content rules', () => {
         expect(engine.loaded.map((stream) => stream.url)).toEqual(['u://a', 'u://b']);
     });
 });
+
+describe('PlayerController clear queue', () => {
+    it('keeps the playing track and drops the rest, with its preload', async () => {
+        const { engine, controller, songs } = setup();
+        await controller.playQueue(songs, 1);
+        await flush();
+        controller.clearQueue();
+        await flush();
+        expect(controller.queue.tracks.map((item) => item.title)).toEqual(['b']);
+        expect(controller.current.status).toBe('playing');
+        expect(controller.current.canNext).toBe(false);
+        expect(engine.loaded).toHaveLength(1);
+        expect(engine.cleared).toBe(1);
+    });
+});
+
+describe('PlayerController pause after current', () => {
+    it('loads the next track paused when the current one ends, once', async () => {
+        const { engine, controller, songs } = setup();
+        await controller.playQueue(songs);
+        await flush();
+        controller.setPauseAfterCurrent(true);
+        expect(controller.current.pauseAfter).toBe(true);
+        engine.end();
+        await flush();
+        expect(controller.current.track?.title).toBe('b');
+        expect(controller.current.status).toBe('paused');
+        expect(controller.current.pauseAfter).toBe(false);
+        expect(engine.loaded.map((stream) => stream.url)).toEqual(['u://a', 'u://b']);
+        expect(engine.loadOptions[1].autoPlay).toBe(false);
+        await controller.play();
+        expect(controller.current.status).toBe('playing');
+        engine.end();
+        await flush();
+        expect(controller.current.track?.title).toBe('c');
+        expect(engine.loadOptions[2].autoPlay).toBe(true);
+    });
+
+    it('drops the preload so the engine does not hand over by itself, and preloads again when switched off', async () => {
+        const { engine, controller, songs } = setup();
+        await controller.playQueue(songs);
+        await flush();
+        controller.setPauseAfterCurrent(true);
+        await flush();
+        expect(engine.cleared).toBe(1);
+        controller.setPauseAfterCurrent(false);
+        await flush();
+        expect(engine.preloaded.map((stream) => stream.url)).toEqual(['u://b', 'u://b']);
+        expect(controller.current.pauseAfter).toBe(false);
+    });
+
+    it('does not preload the next track while it is set', async () => {
+        const { engine, controller, songs } = setup();
+        await controller.playQueue(songs);
+        await flush();
+        controller.setPauseAfterCurrent(true);
+        await controller.next();
+        await flush();
+        expect(controller.current.pauseAfter).toBe(false);
+        expect(controller.current.track?.title).toBe('b');
+        expect(engine.loadOptions[1].autoPlay).toBe(true);
+    });
+
+    it('stops at the end of the queue and forgets the flag', async () => {
+        const { engine, controller, songs } = setup();
+        await controller.playQueue(songs, 2);
+        await flush();
+        controller.setPauseAfterCurrent(true);
+        engine.end();
+        await flush();
+        expect(controller.current.status).toBe('idle');
+        expect(controller.current.pauseAfter).toBe(false);
+    });
+
+    it('reports the track that was loaded paused when it starts to play', async () => {
+        const started: string[] = [];
+        const { engine, controller, songs } = setup(undefined, { onStarted: (item) => started.push(item.title) });
+        await controller.playQueue(songs);
+        await flush();
+        controller.setPauseAfterCurrent(true);
+        engine.end();
+        await flush();
+        expect(started).toEqual(['a']);
+        await controller.play();
+        expect(started).toEqual(['a', 'b']);
+    });
+
+    it('takes nothing when nothing plays', () => {
+        const { controller } = setup();
+        controller.setPauseAfterCurrent(true);
+        expect(controller.current.pauseAfter).toBe(false);
+    });
+});
+
+describe('PlayerController restore', () => {
+    it('shows the restored track paused at its saved position and loads it from there on play', async () => {
+        const { engine, controller, songs } = setup();
+        controller.restore({ items: songs, index: 1, shuffle: false, repeat: 'off' }, 42_000);
+        expect(controller.current.track?.title).toBe('b');
+        expect(controller.current.status).toBe('paused');
+        expect(controller.current.positionMs).toBe(42_000);
+        expect(engine.loaded).toHaveLength(0);
+        await controller.play();
+        await flush();
+        expect(controller.current.status).toBe('playing');
+        expect(engine.loaded.map((stream) => stream.url)).toEqual(['u://b']);
+        expect(engine.loadOptions[0]).toEqual({ autoPlay: true, startAtMs: 42_000 });
+    });
+
+    it('a seek before the first play moves the point it starts from', async () => {
+        const { engine, controller, songs } = setup();
+        controller.restore({ items: songs, index: 0, shuffle: false, repeat: 'off' }, 1_000);
+        await controller.seek(9_000);
+        expect(engine.calls).toEqual([]);
+        await controller.play();
+        expect(engine.loadOptions[0].startAtMs).toBe(9_000);
+    });
+
+    it('moving to another track forgets the saved position', async () => {
+        const { engine, controller, songs } = setup();
+        controller.restore({ items: songs, index: 0, shuffle: false, repeat: 'off' }, 30_000);
+        await controller.next();
+        await flush();
+        expect(engine.loadOptions[0].startAtMs).toBeUndefined();
+        expect(controller.current.track?.title).toBe('b');
+    });
+});

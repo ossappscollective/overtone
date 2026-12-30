@@ -2,6 +2,8 @@ import { ImageSource } from '@nativescript/core';
 import { fetchArtwork } from '~/services/artwork';
 import type { NowPlayingInfo, NowPlayingPublisher, RemoteHandler } from './NowPlaying';
 
+const SKIP_SECONDS = 15;
+
 class IOSPublisher implements NowPlayingPublisher {
     private handler?: RemoteHandler;
     private registered = false;
@@ -83,6 +85,13 @@ class IOSPublisher implements NowPlayingPublisher {
         commands.changePlaybackPositionCommand.addTargetWithHandler((event: MPChangePlaybackPositionCommandEvent) => (this.handler?.seek(event.positionTime * 1000), success));
         commands.changeShuffleModeCommand.addTargetWithHandler(() => (this.handler?.toggleShuffle(), success));
         commands.changeRepeatModeCommand.addTargetWithHandler(() => (this.handler?.cycleRepeat(), success));
+        // like turns the heart on and dislike turns it off, whatever the current state: a double press must not undo itself
+        commands.likeCommand.addTargetWithHandler(() => (this.latest?.liked ? undefined : this.handler?.toggleLike(), success));
+        commands.dislikeCommand.addTargetWithHandler(() => (this.latest?.liked ? this.handler?.toggleLike() : undefined, success));
+        commands.skipForwardCommand.preferredIntervals = NSArray.arrayWithArray([SKIP_SECONDS]);
+        commands.skipBackwardCommand.preferredIntervals = NSArray.arrayWithArray([SKIP_SECONDS]);
+        commands.skipForwardCommand.addTargetWithHandler(() => (this.handler?.seekBy(SKIP_SECONDS * 1000), success));
+        commands.skipBackwardCommand.addTargetWithHandler(() => (this.handler?.seekBy(-SKIP_SECONDS * 1000), success));
         UIApplication.sharedApplication.beginReceivingRemoteControlEvents();
     }
 
@@ -91,6 +100,12 @@ class IOSPublisher implements NowPlayingPublisher {
         commands.nextTrackCommand.enabled = info.canNext;
         commands.previousTrackCommand.enabled = info.canPrevious;
         commands.changePlaybackPositionCommand.enabled = info.durationMs > 0;
+        commands.likeCommand.localizedTitle = 'Add to favourites';
+        commands.likeCommand.active = info.liked;
+        commands.dislikeCommand.localizedTitle = 'Remove from favourites';
+        commands.dislikeCommand.active = !info.liked;
+        commands.skipForwardCommand.enabled = info.durationMs > 0;
+        commands.skipBackwardCommand.enabled = info.durationMs > 0;
         commands.changeShuffleModeCommand.currentShuffleType = info.shuffle ? MPShuffleType.Items : MPShuffleType.Off;
         commands.changeRepeatModeCommand.currentRepeatType = info.repeat === 'one' ? MPRepeatType.One : info.repeat === 'all' ? MPRepeatType.All : MPRepeatType.Off;
     }

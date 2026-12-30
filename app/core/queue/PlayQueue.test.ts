@@ -131,4 +131,29 @@ describe('PlayQueue', () => {
         queue.setShuffle(false);
         expect(titles(queue)).toBe('abd');
     });
+
+    it('keeps only the playing track when cleared, and forgets what Autoplay added', () => {
+        const queue = new PlayQueue(() => 0);
+        queue.set(songs, 2);
+        queue.appendAutoplay([track('tidal', 'r1', 'x')]);
+        queue.keepCurrent();
+        expect(titles(queue)).toBe('c');
+        expect(queue.index).toBe(0);
+        expect(queue.hasNext).toBe(false);
+        expect(queue.isAutoplay(queue.current as never)).toBe(false);
+        queue.setShuffle(true);
+        queue.setShuffle(false);
+        expect(titles(queue)).toBe('c');
+    });
+
+    it('empties a queue that has no current track and tells its listeners', () => {
+        const queue = new PlayQueue();
+        let changes = 0;
+        queue.subscribe(() => changes++);
+        queue.keepCurrent();
+        expect(titles(queue)).toBe('');
+        queue.set(songs, 1);
+        queue.keepCurrent();
+        expect(changes).toBe(3);
+    });
 });

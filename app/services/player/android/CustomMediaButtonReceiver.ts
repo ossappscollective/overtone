@@ -9,7 +9,7 @@ const KEYCODE_MEDIA_PLAY = 126;
 const KEYCODE_MEDIA_PAUSE = 127;
 const KEYCODE_MEDIA_REWIND = 89;
 const KEYCODE_MEDIA_FAST_FORWARD = 90;
-const SEEK_STEP_MS = 30_000;
+const SEEK_STEP_MS = 15_000;
 const ACTION_UP = 1;
 
 /** Headset, Bluetooth and notification buttons. Notification buttons arrive as `MEDIA_CUSTOM_BUTTON` broadcasts carrying the action in the intent type. */

@@ -1,17 +1,20 @@
 import { AndroidApplication, type AndroidActivityNewIntentEventData, Application } from '@nativescript/core';
 import { get } from 'svelte/store';
 import type { Album, Artist, Playlist } from '~/core/model/types';
-import { type TidalLink, parseTidalLink } from '~/core/tidal/links';
-import { openEntity } from '~/components/home/openEntity';
+import { type TidalLink, findTidalLink, parseTidalLink } from '~/core/tidal/links';
+import { openEntity, openPlaylist } from '~/components/home/openEntity';
+import { openVideo } from '~/components/video/openVideo';
 import { tidalClient } from '~/services/app';
 import { mapTrack } from '~/sources/tidal/mappers';
+import { MIX_REF_PREFIX } from '~/sources/tidal/mixes';
+import { videoById } from '~/sources/tidal/videos';
 import { setLinkHandlerEnabled } from './linkHandler';
 import { handleTidalLinks } from './tidalSettings';
 import { showToast } from '~/components/common/toast';
 
 const ref = (id: string) => [{ source: 'tidal' as const, id }];
 
-/** Opens the page a link points to. A track opens its album, as TidalSwift does. */
+/** Opens the page a link points to. A track opens its album, as TidalSwift does; a mix opens as the playlist page it is, a video plays on its own screen. */
 export async function openTidalLink(link: TidalLink): Promise<void> {
     switch (link.kind) {
         case 'artist': {
@@ -26,6 +29,10 @@ export async function openTidalLink(link: TidalLink): Promise<void> {
             const playlist: Playlist = { kind: 'playlist', title: '', refs: ref(link.id) };
             return openEntity(playlist);
         }
+        case 'mix':
+            return openPlaylist({ kind: 'playlist', title: 'Mix', refs: ref(`${MIX_REF_PREFIX}${link.id}`) });
+        case 'video':
+            return openVideo(await videoById(tidalClient, link.id));
         case 'track': {
             const track = mapTrack(await tidalClient.track(link.id));
             if (track.album) {
@@ -35,18 +42,33 @@ export async function openTidalLink(link: TidalLink): Promise<void> {
     }
 }
 
-/** What the system or the clipboard handed the app: a Tidal link opens its page when "Handle Tidal links" is on; anything else is ignored. */
-export async function handleIncomingUrl(url: string): Promise<boolean> {
-    const link = get(handleTidalLinks) ? parseTidalLink(url) : undefined;
-    if (!link) {
-        return false;
-    }
+async function open(link: TidalLink): Promise<void> {
+    DEV_LOG && console.log('[link] open', link.kind, link.id);
     try {
         await openTidalLink(link);
     } catch (error) {
         console.error('tidal link failed', link.kind, error);
         void showToast('Could not open this Tidal link');
     }
+}
+
+/** What the system handed the app: a Tidal link opens its page when "Handle Tidal links" is on; anything else is ignored. */
+export async function handleIncomingUrl(url: string): Promise<boolean> {
+    const link = get(handleTidalLinks) ? parseTidalLink(url) : undefined;
+    if (!link) {
+        return false;
+    }
+    await open(link);
+    return true;
+}
+
+/** A link pasted (or submitted) in the Search field: it opens whatever the "Handle Tidal links" setting says, since the user asked for it. */
+export async function openPastedLink(text: string): Promise<boolean> {
+    const link = findTidalLink(text);
+    if (!link) {
+        return false;
+    }
+    await open(link);
     return true;
 }
 

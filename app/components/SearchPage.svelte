@@ -3,12 +3,14 @@
     import { onDestroy, onMount } from 'svelte';
     import type { RecentSearch } from '~/core/library/RecentSearchStore';
     import type { Entity, SourceId } from '~/core/model/types';
+    import { findTidalLink } from '~/core/tidal/links';
     import type { UnifiedSearchResults } from '~/core/unify/fusion';
     import { hub } from '~/services/app';
     import { recentSearches } from '~/services/library';
     import { browseMode } from '~/services/settings';
     import { selectedTab, TAB } from '~/services/tabs';
     import { loginWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
+    import { openPastedLink } from '~/services/tidal/tidalLinks';
     import { windowInset } from '~/variables';
     import Callout from './common/Callout.svelte';
     import EmptyState from './common/EmptyState.svelte';
@@ -95,13 +97,22 @@
         if (next === query) {
             return;
         }
+        // a Tidal link that lands in one go is a paste: typing one character at a time must not open `/track/1`
+        const pasted = next.length - query.length > 1;
         query = next;
+        if (pasted && findTidalLink(next)) {
+            void openPastedLink(next);
+            return;
+        }
         clearTimeout(debounce);
         debounce = setTimeout(runSearch, DEBOUNCE_MS);
     }
 
     async function submit(text = query) {
         query = text;
+        if (findTidalLink(text) && (await openPastedLink(text))) {
+            return;
+        }
         clearTimeout(debounce);
         void recentSearches.addQuery(text).then(loadRecents, () => undefined);
         await runSearch();
