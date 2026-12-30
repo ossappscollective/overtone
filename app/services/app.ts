@@ -3,6 +3,7 @@ import { type Readable, get, readable } from 'svelte/store';
 import { MusicHub } from '~/core/hub/MusicHub';
 import { artworkUrl } from '~/core/model/artwork';
 import type { Track } from '~/core/model/types';
+import { createCurrentLike } from '~/core/player/currentLike';
 import { PlayerController, type PlayerState, type QueueContext } from '~/core/player/PlayerController';
 import { SqlLinkStore } from '~/core/db/LinkStore';
 import { blockReason } from '~/core/content/content';
@@ -13,13 +14,14 @@ import { LocalSource } from '~/sources/local/LocalSource';
 import { YouTubeSource } from '~/sources/youtube/YouTubeSource';
 import { getDatabase } from './db/database';
 import { createDownloads } from './download';
+import { createStreamPrefetch, startStreamPrefetch } from './download/streamPrefetch';
 import { fileExists } from './local/LocalDevice';
 import { localStore } from './local/store';
 import { nativeHttp } from './http';
 import { getNowPlayingPublisher } from './player/NowPlayingPublisher';
 import { localCopyPorts } from './player/localCopies';
 import { StreamAudioEngine } from './player/StreamAudioEngine';
-import { playHistory } from './library/stores';
+import { favourites, playHistory } from './library/stores';
 import { scrobbleListened, scrobbleStarted } from './scrobble';
 import { randomBytes, tidalClientUniqueKey, tidalTokenStore } from './secrets';
 import { currentSettings } from './settings';
@@ -56,7 +58,10 @@ function linkStore() {
     return links;
 }
 
-export const player = new PlayerController(new StreamAudioEngine(), (track, options) => hub.resolve(track, undefined, options), {
+const engine = new StreamAudioEngine();
+const streamPrefetch = createStreamPrefetch({ resolve: (track, options) => hub.resolve(track, undefined, options), engine });
+
+export const player = new PlayerController(engine, (track, options) => streamPrefetch.resolve(track, options), {
     onListened: (track, listenedMs) => {
         void playHistory.record(track, listenedMs).catch((error) => console.error('play history', error));
         scrobbleListened(track, listenedMs);
@@ -67,6 +72,7 @@ export const player = new PlayerController(new StreamAudioEngine(), (track, opti
     prefetch: () => get(prefetchTracks) > 0
 });
 autoplay.subscribe((enabled) => player.setAutoplay(enabled));
+startStreamPrefetch(streamPrefetch, player);
 
 export const playerState: Readable<PlayerState> = readable(player.current, (set) => player.subscribe(set));
 
@@ -75,6 +81,9 @@ export const downloads = createDownloads((ref, context) => hub.resolveRef(ref, c
 export function playTracks(tracks: readonly Track[], index = 0, context?: QueueContext) {
     return player.playQueue(tracks, index, context);
 }
+
+/** Whether the playing track is liked: the heart of Now playing and the like button of the notification / lock screen. */
+export const currentLike = createCurrentLike(player, favourites);
 
 const publisher = getNowPlayingPublisher();
 publisher.setHandler({
@@ -85,6 +94,7 @@ publisher.setHandler({
     previous: () => void player.previous(),
     seek: (positionMs) => void player.seek(positionMs),
     seekBy: (deltaMs) => void player.seek(player.current.positionMs + deltaMs),
+    toggleLike: () => void currentLike.toggle(),
     stop: () => void player.stop(),
     toggleShuffle: () => player.setShuffle(!player.queue.shuffle),
     cycleRepeat: () => player.setRepeat(player.queue.repeat === 'off' ? 'all' : player.queue.repeat === 'all' ? 'one' : 'off')
@@ -98,8 +108,9 @@ let prefetchedArtwork: string | undefined;
 
 let lastPublished = '';
 
-player.subscribe((state) => {
-    const publishKey = [state.track?.refs[0]?.id, state.status, state.playing?.ref.id, state.canNext, state.canPrevious, state.shuffle, state.repeat].join('|');
+function publish(state: PlayerState) {
+    const liked = currentLike.value;
+    const publishKey = [state.track?.refs[0]?.id, state.status, state.playing?.ref.id, state.canNext, state.canPrevious, state.shuffle, state.repeat, liked].join('|');
     const next = player.queue.peekNext()?.artwork;
     const nextUrl = artworkUrl(next, NOTIFICATION_COVER_SIZE);
     if (nextUrl && nextUrl !== prefetchedArtwork) {
@@ -130,6 +141,10 @@ player.subscribe((state) => {
         canNext: state.canNext,
         canPrevious: state.canPrevious,
         shuffle: state.shuffle,
-        repeat: state.repeat
+        repeat: state.repeat,
+        liked
     });
-});
+}
+
+player.subscribe(publish);
+currentLike.subscribe(() => publish(player.current));

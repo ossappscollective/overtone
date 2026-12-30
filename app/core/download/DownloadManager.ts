@@ -1,5 +1,5 @@
 import type { AudioTier, SourceId, SourceRef, Track } from '../model/types';
-import { type HttpPort, type StreamContext, type StreamInfo, StreamError, isAbortError } from '../source';
+import { type HttpPort, type StreamContext, type StreamInfo, AbortError, StreamError, isAbortError } from '../source';
 import { TagWriteError } from './bytes';
 import { EXTENSION_OF, type Container, sniffContainer } from './container';
 import { type DownloadRecord, type RemoteSource, SqlDownloadStore, downloadKey, localIdOf } from './DownloadStore';
@@ -10,6 +10,7 @@ import { planMp4Tags } from './mp4';
 import { type FilePort, type TransferPort, TransferError } from './ports';
 import { type AudioTags, type TagAlbumInfo, displayTitle, tagsOf } from './tags';
 import { type DownloadContext, type NamingKind, type NamingSettings, kindOfDownload, templateOf } from './naming';
+import { MANUAL, addReasons, dropReason } from './reasons';
 import { relativePath } from './template';
 
 export type DownloadStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -27,6 +28,11 @@ export interface DownloadItem {
     error?: string;
     path?: string;
     quality?: string;
+    /** Tier of the finished file and the ceiling it was made under (`stale.ts` compares them with today's). */
+    tier?: string;
+    ceiling?: string;
+    /** Why the file is kept (`reasons.ts`); it goes when the last one is released. */
+    reasons: string[];
     /** What it was started from, which template names it. Only known until the app restarts: a download resumed after that is named as an album track. */
     kind?: NamingKind;
     playlist?: string;
@@ -166,8 +172,9 @@ export class DownloadManager {
         return !!this.downloadedRef(track);
     }
 
-    /** Queues what is not downloaded or queued yet. */
-    async enqueue(tracks: readonly Track[], context?: DownloadContext): Promise<{ queued: number; skipped: number }> {
+    /** Queues what is not downloaded or queued yet; what is there already only gains `reasons` (one text or several). */
+    async enqueue(tracks: readonly Track[], context?: DownloadContext, reasons: string | readonly string[] = MANUAL): Promise<{ queued: number; skipped: number }> {
+        const wanted = typeof reasons === 'string' ? [reasons] : [...reasons];
         let queued = 0;
         let skipped = 0;
         const { sourceOrder } = this.ports.settings();
@@ -177,17 +184,64 @@ export class DownloadManager {
             const known = remote.map((ref) => this.jobs.get(downloadKey(ref.source, ref.id))).find((job) => job && job.item.status !== 'failed' && job.item.status !== 'cancelled');
             if (!remote.length || known) {
                 skipped++;
+                if (known) {
+                    await this.addReasons(known.item, wanted);
+                }
                 continue;
             }
             const [ref] = remote;
-            await this.ports.store.queue(ref.source, ref.id, track);
-            const item: DownloadItem = { ...this.newItem(ref.source, ref.id, track), kind, playlist: context?.playlist, index: position + 1 };
+            const previous = this.jobs.get(downloadKey(ref.source, ref.id));
+            const all = addReasons(previous?.item.reasons ?? [], wanted);
+            await this.ports.store.queue(ref.source, ref.id, track, all);
+            const item: DownloadItem = { ...this.newItem(ref.source, ref.id, track), reasons: all, kind, playlist: context?.playlist, index: position + 1 };
             this.jobs.set(item.key, { item });
             queued++;
         }
         this.emit(true);
         this.pump();
         return { queued, skipped };
+    }
+
+    private async addReasons(item: DownloadItem, added: readonly string[]): Promise<void> {
+        const all = addReasons(item.reasons, added);
+        if (all.length !== item.reasons.length) {
+            item.reasons = all;
+            await this.ports.store.setReasons(item.source, item.sourceId, all);
+        }
+    }
+
+    /** Takes `reason` off each download that has it and deletes those nothing else keeps (a download still running is cancelled). Resolves with how many were deleted. */
+    async release(keys: readonly string[], reason: string): Promise<number> {
+        let removed = 0;
+        for (const key of keys) {
+            const item = this.jobs.get(key)?.item;
+            if (!item?.reasons.includes(reason)) {
+                continue;
+            }
+            const rest = dropReason(item.reasons, reason);
+            if (rest.length) {
+                item.reasons = rest;
+                await this.ports.store.setReasons(item.source, item.sourceId, rest);
+                continue;
+            }
+            await this.remove(key);
+            removed++;
+        }
+        this.emit(true);
+        return removed;
+    }
+
+    /** Deletes the finished files and downloads them again with the reasons they had, under the ceiling of today. Resolves with how many were started. */
+    async redownload(keys: readonly string[]): Promise<number> {
+        const again = keys.flatMap((key) => {
+            const item = this.jobs.get(key)?.item;
+            return item?.status === 'done' ? [item] : [];
+        });
+        for (const item of again) {
+            await this.remove(item.key);
+            await this.enqueue([item.track], undefined, item.reasons);
+        }
+        return again.length;
     }
 
     cancel(key: string): void {
@@ -258,7 +312,7 @@ export class DownloadManager {
     }
 
     private newItem(source: RemoteSource, sourceId: string, track: Track): DownloadItem {
-        return { key: downloadKey(source, sourceId), source, sourceId, track, status: 'queued', progress: 0, bytes: 0, bytesTotal: 0 };
+        return { key: downloadKey(source, sourceId), source, sourceId, track, status: 'queued', progress: 0, bytes: 0, bytesTotal: 0, reasons: [MANUAL] };
     }
 
     private itemOf(record: DownloadRecord): DownloadItem {
@@ -272,7 +326,10 @@ export class DownloadManager {
             progress: done ? 1 : record.bytesTotal ? record.bytes / record.bytesTotal : 0,
             error: record.error,
             path: done ? record.path : undefined,
-            quality: [record.codec, record.tier].filter(Boolean).join(' ') || undefined
+            quality: [record.codec, record.tier].filter(Boolean).join(' ') || undefined,
+            tier: record.tier,
+            ceiling: record.ceiling,
+            reasons: record.reasons
         };
     }
 
@@ -325,6 +382,9 @@ export class DownloadManager {
             await store.setProgress(item.source, item.sourceId, { status: 'running', error: null });
             this.emit(true);
             const result = await this.downloadWithRetries(item, signal);
+            if (signal?.aborted) {
+                throw new AbortError();
+            }
             const finished = await this.finish(item, result.stream, result.bytes, result.codec, signal);
             item.status = 'done';
             item.progress = 1;
@@ -332,6 +392,8 @@ export class DownloadManager {
             item.bytes = finished.bytes;
             item.bytesTotal = finished.bytes;
             item.quality = [finished.codec, finished.tier].filter(Boolean).join(' ') || undefined;
+            item.tier = finished.tier;
+            item.ceiling = finished.ceiling;
         } catch (error) {
             if (isAbortError(error) || signal?.aborted) {
                 await this.discard(item);
@@ -411,6 +473,7 @@ export class DownloadManager {
         const tagsWritten = await this.writeTags(tempPath, container, item.track, info ?? {}, signal);
         const extension = EXTENSION_OF[container];
         const settings = ports.settings();
+        const ceiling = settings.maxTier[item.source];
         const relative = relativePath(
             settings.naming ? templateOf(settings.naming, item.kind ?? 'album') : settings.template,
             {
@@ -436,8 +499,8 @@ export class DownloadManager {
             await files.remove(tempPath).catch(() => undefined);
             const size = await files.size(finalPath);
             const codec = hlsCodec ?? stream.quality?.codec ?? extension;
-            await store.complete(item.source, item.sourceId, item.track, { path: finalPath, codec, tier: stream.quality?.tier, bytes: size, tagsWritten: false, mtimeMs: (ports.now ?? Date.now)() });
-            return { path: finalPath, bytes: size, codec, tier: stream.quality?.tier };
+            await store.complete(item.source, item.sourceId, item.track, { path: finalPath, codec, tier: stream.quality?.tier, ceiling, bytes: size, tagsWritten: false, mtimeMs: (ports.now ?? Date.now)() });
+            return { path: finalPath, bytes: size, codec, tier: stream.quality?.tier, ceiling };
         }
         if (ownedByOther || (stray && policy === 'rename')) {
             finalPath = finalPath.replace(/\.[^./]+$/, ` [${safeName(item.sourceId)}].${extension}`);
@@ -454,12 +517,13 @@ export class DownloadManager {
             path: finalPath,
             codec,
             tier,
+            ceiling,
             bytes: size || bytes,
             tagsWritten,
             mtimeMs: (ports.now ?? Date.now)(),
             bitrateKbps: stream.quality?.bitrateKbps
         });
-        return { path: finalPath, bytes: size || bytes, codec, tier };
+        return { path: finalPath, bytes: size || bytes, codec, tier, ceiling };
     }
 
     /** Best effort, like the tags: a folder without its `cover.jpg` is still a folder of songs. */

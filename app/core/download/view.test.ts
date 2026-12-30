@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DownloadItem } from './DownloadManager';
-import { codecFamily, codecLabel, formatBytes, groupDownloads, percentText, storageBreakdown } from './view';
+import { codecFamily, codecLabel, formatBytes, groupDownloads, percentText, redownloadText, storageBreakdown, storageSummary, syncedText } from './view';
 
 const item = (key: string, patch: Partial<DownloadItem> = {}): DownloadItem => ({
     key,
@@ -11,6 +11,7 @@ const item = (key: string, patch: Partial<DownloadItem> = {}): DownloadItem => (
     progress: 1,
     bytes: 0,
     bytesTotal: 0,
+    reasons: ['track'],
     ...patch
 });
 
@@ -60,5 +61,26 @@ describe('text', () => {
     it('names the codec of a row and clamps the percent', () => {
         expect([codecLabel('flac max'), codecLabel('mp3 high'), codecLabel(undefined)]).toEqual(['FLAC', 'MP3', undefined]);
         expect([percentText(0.624), percentText(1.4), percentText(-1)]).toEqual(['62%', '100%', '0%']);
+    });
+});
+
+describe('Downloads page lines', () => {
+    it('sums up what is on the device', () => {
+        const items = [item('a', { bytes: 3 * 1024 ** 2 }), item('b', { bytes: 2 * 1024 ** 2 }), item('c', { status: 'queued', bytes: 99 })];
+        expect(storageSummary(items)).toBe('2 songs · 5 MB');
+        expect(storageSummary([item('a', { bytes: 1024 })])).toBe('1 song · 1 KB');
+        expect(storageSummary([])).toBe('No downloads');
+    });
+
+    it('says when a kept playlist was last compared with Tidal', () => {
+        expect(syncedText(1000, 1000 + 30_000)).toBe('Synced just now');
+        expect(syncedText(1000, 1000 + 5 * 60_000)).toBe('Synced 5 min ago');
+        expect(syncedText(1000, 1000 + 3 * 3_600_000)).toBe('Synced 3 h ago');
+        expect(syncedText(1000, 1000 + 50 * 3_600_000)).toBe('Synced 2 days ago');
+    });
+
+    it('offers to download again the songs below the quality of today', () => {
+        expect(redownloadText(1)).toBe('1 song is below your download quality');
+        expect(redownloadText(12)).toBe('12 songs are below your download quality');
     });
 });

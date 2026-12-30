@@ -132,6 +132,25 @@ export class TidalAuth {
         return tokens.userId && tokens.countryCode ? tokens : this.populateUser();
     }
 
+    /** Signs in with a refresh token of the desktop client that the user pasted. A refresh proves it before anything is kept: when Tidal refuses it, the session that was there stays. The token is never logged. */
+    async loginWithRefreshToken(refreshToken: string): Promise<TidalTokens> {
+        const token = refreshToken.trim();
+        if (!token) {
+            throw new TidalLoginError('Paste a refresh token first', 'exchange-failed');
+        }
+        const previous = this.tokens;
+        // the exchange keeps what the old tokens knew (the user, a missing new refresh token): start from the pasted one alone
+        this.tokens = { accessToken: '', refreshToken: token, expiresAt: 0 };
+        try {
+            const tokens = await this.exchange({ grant_type: 'refresh_token', client_id: TIDAL.desktopClientId, refresh_token: token, scope: TIDAL.scope.replace('+', ' ') }, TIDAL.desktopClientId);
+            return tokens.userId && tokens.countryCode ? tokens : await this.populateUser();
+        } catch (error) {
+            this.tokens = previous;
+            await this.store.save(previous);
+            throw error;
+        }
+    }
+
     /** `populateVariablesForAccessToken` of TidalSwift: the token response does not always carry the user. */
     private async populateUser(): Promise<TidalTokens> {
         const tokens = this.tokens;

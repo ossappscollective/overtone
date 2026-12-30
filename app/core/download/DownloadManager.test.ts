@@ -298,3 +298,96 @@ describe('DownloadManager', () => {
         });
     });
 });
+
+describe('DownloadManager reasons', () => {
+    async function finished(options: Parameters<typeof setup>[0] = {}, ids = ['a']) {
+        const kit = await setup(options);
+        for (const id of ids) {
+            kit.transfer.bodies.set(`https://yt/${id}`, m4aFile(id));
+            kit.streams.set(id, () => ({ url: `https://yt/${id}`, kind: 'progressive', quality: { tier: 'medium' } }));
+        }
+        return kit;
+    }
+    const reasonsInDatabase = async (port: Awaited<ReturnType<typeof setup>>['port']) => (await port.all('SELECT source_id, reasons FROM download ORDER BY source_id')).map((row) => [row.source_id, row.reasons && JSON.parse(String(row.reasons))]);
+
+    it('records that a download was asked for, and reads it back after a restart', async () => {
+        const { manager, store, port, files, transfer, settled } = await finished();
+        await manager.enqueue([song('youtube', 'a', 'One')]);
+        await settled();
+        expect(manager.list()[0].reasons).toEqual(['track']);
+        expect(await reasonsInDatabase(port)).toEqual([['a', ['track']]]);
+
+        const again = new DownloadManager({ store, resolveStream: async () => ({ url: 'x', kind: 'progressive' }), http: playlistHttp({}), transfer, files, settings: () => SETTINGS });
+        await again.start();
+        expect(again.list()[0].reasons).toEqual(['track']);
+    });
+
+    it('adds a reason to a download that is already there instead of downloading it again', async () => {
+        const { manager, port, settled } = await finished();
+        const track = song('youtube', 'a', 'One');
+        await manager.enqueue([track]);
+        await settled();
+        expect(await manager.enqueue([track], { kind: 'playlist', playlist: 'Tidal favourites' }, 'favourites')).toEqual({ queued: 0, skipped: 1 });
+        expect(manager.list()[0].reasons).toEqual(['track', 'favourites']);
+        expect(await reasonsInDatabase(port)).toEqual([['a', ['track', 'favourites']]]);
+    });
+
+    it('release keeps a file another reason holds and deletes the one nothing holds', async () => {
+        const { manager, files, port, settled } = await finished({}, ['a', 'b']);
+        const kept = song('youtube', 'a', 'Kept');
+        const gone = song('youtube', 'b', 'Gone');
+        await manager.enqueue([kept]);
+        await manager.enqueue([kept, gone], undefined, 'favourites');
+        await settled();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(manager.list().map((item) => [item.key, item.reasons])).toEqual([
+            ['youtube:a', ['track', 'favourites']],
+            ['youtube:b', ['favourites']]
+        ]);
+
+        expect(await manager.release(['youtube:a', 'youtube:b'], 'favourites')).toBe(1);
+        expect(manager.list().map((item) => item.key)).toEqual(['youtube:a']);
+        expect(manager.list()[0].reasons).toEqual(['track']);
+        expect([...files.files.keys()]).toEqual(['/library/Band/Record/1-01 Kept.m4a']);
+        expect(await reasonsInDatabase(port)).toEqual([['a', ['track']]]);
+        expect(await port.all('SELECT origin_id FROM local_track')).toEqual([{ origin_id: 'a' }]);
+    });
+
+    it('release cancels a download that has not finished and nothing else wants', async () => {
+        const { manager, store } = await finished();
+        await manager.enqueue([song('youtube', 'a', 'Pending')], undefined, 'favourites');
+        expect(await manager.release(['youtube:a'], 'favourites')).toBe(1);
+        expect(manager.list()).toEqual([]);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(await store.list()).toEqual([]);
+    });
+
+    it('release ignores a key without that reason', async () => {
+        const { manager, settled } = await finished();
+        await manager.enqueue([song('youtube', 'a', 'One')]);
+        await settled();
+        expect(await manager.release(['youtube:a', 'youtube:missing'], 'favourites')).toBe(0);
+        expect(manager.list()).toHaveLength(1);
+    });
+
+    it('remembers the quality ceiling a download was made under', async () => {
+        const { manager, port, settled } = await finished();
+        await manager.enqueue([song('youtube', 'a', 'One')]);
+        await settled();
+        expect(manager.list()[0]).toMatchObject({ tier: 'medium', ceiling: 'high' });
+        expect(await port.all('SELECT tier, ceiling FROM download')).toEqual([{ tier: 'medium', ceiling: 'high' }]);
+    });
+
+    it('re-downloads a finished track with the reasons it had, under the current ceiling', async () => {
+        const { manager, streams, resolved, settled, port } = await finished({}, ['a']);
+        await manager.enqueue([song('youtube', 'a', 'One')], undefined, ['track', 'favourites']);
+        await settled();
+        streams.set('a', () => ({ url: 'https://yt/a', kind: 'progressive', quality: { tier: 'high' } }));
+        const done = new Promise<void>((resolve) => manager.subscribe((items) => items[0]?.tier === 'high' && items[0].status === 'done' && resolve()));
+        expect(await manager.redownload(['youtube:a'])).toBe(1);
+        await done;
+        expect(resolved).toHaveLength(2);
+        expect(manager.list()[0].reasons).toEqual(['track', 'favourites']);
+        expect(await reasonsInDatabase(port)).toEqual([['a', ['track', 'favourites']]]);
+    });
+});

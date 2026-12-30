@@ -8,9 +8,10 @@
     import { syncTidalNow } from '~/services/library';
     import { normalisation, streamQuality } from '~/services/settings';
     import { clearCustomTidalClient, hasCustomTidalClient, tidalClientCheckedAt, tidalClientHint } from '~/services/tidal/customClient';
-    import { downloadTidalTier } from '~/services/download/downloadSettings';
+    import { downloadTidalTier, favouritesWifiOnly } from '~/services/download/downloadSettings';
     import { lyricsUseLrclib } from '~/services/library/lyrics';
-    import { loginWithFeedback, logoutWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
+    import { confirmLogout } from '~/services/tidal/logoutDialog';
+    import { loginWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
     import { refreshTidalAccount, saveTidalClient, testTidalConnection } from '~/services/tidal/tidalAccount';
     import {
         allowExplicit,
@@ -83,7 +84,8 @@
     async function choosePrefetch() {
         const chosen = await pickOption('Prefetch tracks', [
             { value: '0', label: 'Off', detail: 'Each track is prepared when its turn comes' },
-            { value: '1', label: 'Next track', detail: 'The next track is prepared while this one plays, so it starts with no gap' }
+            { value: '1', label: 'Next track', detail: 'The next track is prepared while this one plays, so it starts with no gap' },
+            ...[2, 3, 5, 10].map((count) => ({ value: String(count), label: prefetchLabel(count), detail: 'The tracks after the next one are resolved ahead and their first seconds fetched into the cache' }))
         ], String($prefetchTracks));
         if (chosen) {
             prefetchTracks.set(Number(chosen));
@@ -149,11 +151,11 @@
         now = Date.now();
         void showToast(message);
     }
-    async function signOut() {
-        if (await confirm({ title: 'Sign out of Tidal?', message: 'Your favourites and playlists stay on this device. Downloads are kept.', okButtonText: 'Sign out', cancelButtonText: 'Cancel' })) {
-            await logoutWithFeedback();
-        }
+    async function openAccount() {
+        const AccountPage = (await import('./AccountPage.svelte')).default;
+        navigate({ page: AccountPage });
     }
+    const signOut = () => void confirmLogout();
 </script>
 
 <AppScreen large={true} onBack={() => goBack()} title="Tidal">
@@ -184,7 +186,7 @@
 
             <SectionHeader title="Account" variant="label" />
             {#if signedIn}
-                <ListRow icon="ph-crown-simple" segment="first" subtitle={planDetail} title="Your plan" />
+                <ListRow chevron={true} icon="ph-crown-simple" onTap={openAccount} segment="first" subtitle={planDetail} title="Your plan" />
             {/if}
             <ListRow chevron={true} icon="ph-waveform" onTap={openAudio} segment={signedIn ? 'middle' : 'first'} subtitle={streamingSummary} title="Streaming quality" />
             <ListRow chevron={true} icon="ph-download-simple" onTap={chooseDownloadQuality} segment="middle" title="Download quality" value={optionOf('tidal', $downloadTidalTier).label} />
@@ -201,7 +203,7 @@
             <SectionHeader title="Playback" variant="label" />
             <SwitchRow checked={$autoplay} icon="ph-infinity" onChange={(value) => autoplay.set(value)} segment="first" subtitle="Keep playing similar tracks when your queue ends" title="Autoplay" />
             <ListRow chevron={true} icon="ph-speaker-high" onTap={chooseNormalisation} segment="middle" subtitle="Plays loud tracks a little quieter, using the ReplayGain of Tidal" title="Normalise volume" value={normalisationLabel} />
-            <ListRow chevron={true} icon="ph-fast-forward" onTap={choosePrefetch} segment="middle" subtitle="Prepares the next track while one plays" title="Prefetch tracks" value={prefetchLabel($prefetchTracks)} />
+            <ListRow chevron={true} icon="ph-fast-forward" onTap={choosePrefetch} segment="middle" subtitle="Prepares the next tracks while one plays" title="Prefetch tracks" value={prefetchLabel($prefetchTracks)} />
             <ListRow chevron={true} icon="ph-database" onTap={chooseCache} segment="last" subtitle="Disk cache of covers, pages and what the server lets be cached. Applies at the next start" title="Cache size" value={cacheLabel($cacheSizeMb)} />
 
             <SectionHeader title="Display" variant="label" />
@@ -211,6 +213,7 @@
 
             <SectionHeader title="General" variant="label" />
             <SwitchRow checked={$saveFavouritesOffline} disabled={!signedIn} icon="ph-heart" onChange={(value) => saveFavouritesOffline.set(value)} segment="first" subtitle="Downloads the tracks you like on Tidal, with the download settings of Settings" title="Save favourites offline" />
+            <SwitchRow checked={$favouritesWifiOnly} disabled={!signedIn || !$saveFavouritesOffline} icon="ph-wifi-high" onChange={(value) => favouritesWifiOnly.set(value)} segment="middle" subtitle="New likes wait for Wi-Fi before they are downloaded. Unliking a song removes its download either way" title="Favourites on Wi-Fi only" />
             <ListRow disabled={!signedIn} icon="ph-arrows-clockwise" onTap={() => void syncTidalNow().then((message) => showToast(message))} segment="middle" subtitle="Likes are mirrored to Tidal; this also imports yours" title="Sync favourites now" />
             <SwitchRow checked={$lyricsUseLrclib} icon="ph-quotes" onChange={(value) => lyricsUseLrclib.set(value)} segment="middle" subtitle="Used when Tidal has no timed lyrics. Track, artist and album names are sent to lrclib.net" title="Use LRCLIB for lyrics" />
             <SwitchRow checked={$handleTidalLinks} icon="ph-link" onChange={(value) => handleTidalLinks.set(value)} segment="last" subtitle="tidal.com and tidal:// links open in this app" title="Handle Tidal links" />

@@ -34,7 +34,9 @@ import { Application } from '@nativescript/core';
 import { setupHttpCache, sharedOkHttpClient } from '~/services/http';
 import { restoreTidalSession } from '~/services/tidal/TidalLoginService';
 import { startTidalSync } from '~/services/library/tidalSync';
+import { startOfflinePlaylists } from '~/services/download/offlinePlaylists';
 import { startFavouritesOffline } from '~/services/tidal/favouritesOffline';
+import { startQueuePersistence } from '~/services/player/queuePersistence';
 import { startTidalLinks } from '~/services/tidal/tidalLinks';
 import { init as sharedInit } from '@shared/index';
 import { start as startThemeHelper } from '~/helpers/theme';
@@ -94,7 +96,9 @@ try {
     restoreTidalSession().catch((error) => console.error('tidal session restore failed', error));
     startTidalSync();
     startFavouritesOffline();
+    startOfflinePlaylists();
     startTidalLinks();
+    startQueuePersistence().catch((error) => console.error('queue persistence failed', error));
     svelteNative(MainPage, {});
 } catch (error) {
     console.error(error, error.stack);

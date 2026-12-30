@@ -1,5 +1,6 @@
 import type { SqlPort, SqlRow } from '../db/sqlPort';
 import type { SourceId, Track } from '../model/types';
+import { MANUAL, parseReasons } from './reasons';
 
 export type RemoteSource = Exclude<SourceId, 'local'>;
 /** The `download` table only knows these; a cancelled download has no row. */
@@ -21,6 +22,9 @@ export interface DownloadRecord {
     resumeJson?: string;
     attempts: number;
     localTrackId?: string;
+    reasons: string[];
+    /** The quality ceiling the file was made under: a file below it is only worth another go when the ceiling has risen since. */
+    ceiling?: string;
     createdAt: number;
     updatedAt: number;
 }
@@ -32,6 +36,7 @@ export interface CompletedDownload {
     bytes: number;
     tagsWritten: boolean;
     mtimeMs: number;
+    ceiling?: string;
     bitrateKbps?: number;
     sampleRateHz?: number;
     bitDepth?: number;
@@ -80,6 +85,8 @@ function recordOf(row: SqlRow): DownloadRecord {
         resumeJson: text(row.resume_json),
         attempts: Number(row.attempts),
         localTrackId: text(row.local_track_id),
+        reasons: parseReasons(typeof row.reasons === 'string' ? row.reasons : undefined),
+        ceiling: text(row.ceiling),
         createdAt: Number(row.created_at),
         updatedAt: Number(row.updated_at)
     };
@@ -102,14 +109,18 @@ export class SqlDownloadStore {
     }
 
     /** A new or retried download: back to `queued` with its counters at zero. */
-    async queue(source: RemoteSource, sourceId: string, track: Track): Promise<void> {
+    async queue(source: RemoteSource, sourceId: string, track: Track, reasons: readonly string[] = [MANUAL]): Promise<void> {
         const now = this.now();
         await this.port.run(
-            `INSERT INTO download (source, source_id, path, bytes, status, tags_written, created_at, updated_at, track_json, attempts, bytes_total)
-            VALUES (?, ?, '', 0, 'queued', 0, ?, ?, ?, 0, 0)
-            ON CONFLICT (source, source_id) DO UPDATE SET status = 'queued', error = NULL, bytes = 0, bytes_total = 0, attempts = 0, tags_written = 0, track_json = excluded.track_json, updated_at = excluded.updated_at`,
-            [source, sourceId, now, now, JSON.stringify(track)]
+            `INSERT INTO download (source, source_id, path, bytes, status, tags_written, created_at, updated_at, track_json, attempts, bytes_total, reasons)
+            VALUES (?, ?, '', 0, 'queued', 0, ?, ?, ?, 0, 0, ?)
+            ON CONFLICT (source, source_id) DO UPDATE SET status = 'queued', error = NULL, bytes = 0, bytes_total = 0, attempts = 0, tags_written = 0, track_json = excluded.track_json, reasons = excluded.reasons, updated_at = excluded.updated_at`,
+            [source, sourceId, now, now, JSON.stringify(track), JSON.stringify(reasons)]
         );
+    }
+
+    async setReasons(source: SourceId, sourceId: string, reasons: readonly string[]): Promise<void> {
+        await this.port.run('UPDATE download SET reasons = ?, updated_at = ? WHERE source = ? AND source_id = ?', [JSON.stringify(reasons), this.now(), source, sourceId]);
     }
 
     /** A key left out keeps its column, a key given as `null` clears it. */
@@ -161,8 +172,8 @@ export class SqlDownloadStore {
                 ]
             );
             await tx.run(
-                `UPDATE download SET status = 'done', path = ?, codec = ?, tier = ?, bytes = ?, bytes_total = ?, tags_written = ?, error = NULL, temp_path = NULL, resume_json = NULL, local_track_id = ?, updated_at = ? WHERE source = ? AND source_id = ?`,
-                [done.path, done.codec ?? null, done.tier ?? null, done.bytes, done.bytes, done.tagsWritten ? 1 : 0, localId, now, source, sourceId]
+                `UPDATE download SET status = 'done', path = ?, codec = ?, tier = ?, bytes = ?, bytes_total = ?, tags_written = ?, error = NULL, temp_path = NULL, resume_json = NULL, local_track_id = ?, ceiling = ?, updated_at = ? WHERE source = ? AND source_id = ?`,
+                [done.path, done.codec ?? null, done.tier ?? null, done.bytes, done.bytes, done.tagsWritten ? 1 : 0, localId, done.ceiling ?? null, now, source, sourceId]
             );
             return localId;
         });

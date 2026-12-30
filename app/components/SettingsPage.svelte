@@ -185,6 +185,10 @@
         const TidalSourcePage = (await import('./settings/TidalSourcePage.svelte')).default;
         navigate({ page: TidalSourcePage });
     }
+    async function openAccount() {
+        const AccountPage = (await import('./settings/AccountPage.svelte')).default;
+        navigate({ page: AccountPage });
+    }
     const openSource = (source: SourceId) => source === 'tidal' && void openTidal();
 
     const rows = $derived.by<Item[]>(() => [
@@ -256,7 +260,7 @@
     {/snippet}
     {#snippet template_account({ item })}
         {#if item.type === 'account'}
-            <gridlayout rows="auto" class="mpCard mpAccountCard" accessibilityLabel={tidalSignedIn ? 'Account, Tidal, signed in' : 'Account, sign in'} accessible={true} columns="auto,*,auto" ontap={openTidal}>
+            <gridlayout rows="auto" class="mpCard mpAccountCard" accessibilityLabel={tidalSignedIn ? 'Account, Tidal, signed in' : 'Account, sign in'} accessible={true} columns="auto,*,auto" ontap={tidalSignedIn ? openAccount : openTidal}>
                 <gridlayout class="mpShaped mpShapedStrong mpAvatar" height={56} width={56}>
                     <label class="mpAvatarLetter" horizontalAlignment="center" text={tidalSignedIn ? ($tidalName || 'Tidal').slice(0, 1).toUpperCase() : '?'} verticalAlignment="middle" />
                 </gridlayout>

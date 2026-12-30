@@ -85,3 +85,24 @@ export function codecLabel(quality?: string): string | undefined {
 export function percentText(progress: number): string {
     return `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%`;
 }
+
+/** The line under the size of the Downloads page. */
+export function storageSummary(items: readonly DownloadItem[]): string {
+    const done = items.filter((item) => item.status === 'done');
+    const bytes = done.reduce((total, item) => total + item.bytes, 0);
+    return done.length ? `${done.length} ${done.length === 1 ? 'song' : 'songs'} · ${formatBytes(bytes)}` : 'No downloads';
+}
+
+export function syncedText(syncedAt: number, now: number): string {
+    const minutes = Math.floor((now - syncedAt) / 60_000);
+    if (minutes < 1) {
+        return 'Synced just now';
+    }
+    if (minutes < 60) {
+        return `Synced ${minutes} min ago`;
+    }
+    const hours = Math.floor(minutes / 60);
+    return hours < 24 ? `Synced ${hours} h ago` : `Synced ${Math.floor(hours / 24)} days ago`;
+}
+
+export const redownloadText = (count: number): string => `${count} ${count === 1 ? 'song is' : 'songs are'} below your download quality`;

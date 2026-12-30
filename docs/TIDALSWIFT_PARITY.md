@@ -8,7 +8,7 @@ Source: `TidalSwift/Preferences/{PreferencesGeneralTab,PreferencesDisplayTab,Pre
 
 | Option (TidalSwift tab) | TidalSwift behaviour | Mobile decision | Effect / where it is applied |
 |---|---|---|---|
-| Save Favorites Offline (General) | Favourites are part of the wanted offline set, downloaded automatically | DONE | `saveFavouritesOffline`: liked Tidal tracks are queued in the download manager (playlist "Tidal favourites"), on switch on, after each favourites import and on each new like (`services/tidal/favouritesOffline.ts`, selection `core/download/favouritesOffline.ts`). Off stops queueing, files already saved stay. |
+| Save Favorites Offline (General) | Favourites are part of the wanted offline set, downloaded automatically | DONE | `saveFavouritesOffline` + `favouritesWifiOnly`: see M4 (unlike now removes the download, Wi-Fi only option). |
 | Show menu bar icon | Menu bar extra with playback controls | N/A | macOS menu bar. The phone has the media notification / lock screen controls. |
 | Keep playing when the window is closed | Quit vs keep running in menu bar | N/A | A phone app has no window to close; playback already continues in the background service. |
 | Hide Dock icon when the window is closed | Accessory activation policy | N/A | macOS Dock. |
@@ -33,7 +33,7 @@ Source: `TidalSwift/Preferences/{PreferencesGeneralTab,PreferencesDisplayTab,Pre
 | Prefer Dolby Atmos for streaming | `EAC3_JOC` rung first at High / Max | DONE | `preferAtmosStream`: tracks tagged `DOLBY_ATMOS` (kept as `QualityInfo.atmos`) ask the manifest for `EAC3_JOC` first and fall back to the stereo ladder (`TidalSource.resolveStream`, unit tested). Not verified on device: no Atmos track played on the emulator. |
 | Prefer Dolby Atmos for downloads | Same for the offline store | DONE | `preferAtmosDownload`: the download manager asks `resolveStream` with `forDownload`. Not verified on device. |
 | Always play downloaded Atmos files | Atmos file plays below High only when on | DONE | `alwaysPlayOfflineAtmos`: a download whose tier is `atmos` is skipped by the local-copy lookup below High unless on (`core/tidal/policy.ts`, `services/player/localCopies.ts`). Unit tested. |
-| Prefetch tracks (Playback) | Tracks prepared ahead, 0 to 15 | PARTIAL | `prefetchTracks`: Off or Next track. Off stops resolving and preloading the next track (`PlayerController` `prefetch`, unit tested). More than one track ahead needs a multi-item preload in `audio-stream` (plugin gap). |
+| Prefetch tracks (Playback) | Tracks prepared ahead, 0 to 15 | PARTIAL | `prefetchTracks`: Off, Next track, 2, 3, 5, 10. The next track is the controller's preload; deeper ones are resolved ahead and warmed in the HTTP cache (see M11). |
 | Cache size (Playback) | Disk budget of the prefetched hi-res files | PARTIAL | `cacheSizeMb` sizes the shared HTTP disk cache (covers, catalog pages, whatever the CDN lets be cached), applied at the next start. A track cache with LRU (Media3 `SimpleCache`) is a plugin gap: `docs/AUDIO_PLUGIN_GAPS.md`. |
 | Ignore subscription limits | Offers tiers above the plan | DONE | `ignoreSubscriptionLimits`: pickers offer every tier and the ceiling is not lowered. |
 | Normalize volume (Playback) | ReplayGain attenuation | DONE (setting existed, gain was never fed) | Settings > Audio and playback has Off / Track / Album; the Tidal page shows it too. The manifest of `trackManifests` now provides `trackAudioNormalizationData` / `albumAudioNormalizationData`; `StreamAudioEngine` applies `setReplayGain(replayGainFor(mode, stream))` per track, also on the gapless handover. Verified on the emulator: `[engine] replay gain -4.79` then `-9.71` logged for two tracks of an album. The plugin only attenuates (a gain above 0 dB is not used). |
@@ -82,16 +82,16 @@ Wiring note: all Tidal HTTP goes through `sources/tidal/client.ts` (`TidalClient
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
 | C1 | Top tracks, albums, EPs & singles | `TS/Detail Views/ArtistView.swift`, `Lib/Session/Artist.swift` | DONE | `components/ArtistPage.svelte` (Top songs, albums, singles, compilations rails) | H | - |
-| C2 | Appearances ("appears on") rail | `ArtistView.swift` "Appearances", `artistAlbums(filter:)` | MISSING | `client.artistAlbums` only `EPSANDSINGLES` / `COMPILATIONS` | M | S |
+| C2 | Appearances ("appears on") rail | `ArtistView.swift` "Appearances", `artistAlbums(filter:)` | DONE (Android verified) | `ArtistPage.svelte` "Appears on" rail (`artistAlbums` filter `COMPILATIONS`, `TidalSource.artist` `appearsOn`); the audit row was stale | M | S |
 | C3 | Artist videos rail | `ArtistView.swift` "Videos", `artistVideos` | DONE (Android verified) | `ArtistPage.svelte` header + `VideoCards` row, `videos.ts` `artistVideos` (`artists/{id}/videos`) | M | - |
 | C4 | Bio / about | `TS/Extra Views/ArtistBioView.swift`, `artistBio` | DONE | `components/ArtistAboutPage.svelte`, `client.artistBio` | H | - |
 | C5 | Similar artists | `artistSimilar` | DONE | `sources/tidal/similar.ts` + YouTube merge, verified on emulator | H | - |
 | C6 | Artist radio | `artistRadio`, `ArtistContextMenu` | DONE | `ArtistPage.svelte` `radio()`, `hub.radio` merged across sources | H | - |
-| C7 | Artist mix (curated "Artist Mix" id) | `Lib/Session/Artist.swift` `artistMix`, `mixPlaylistTracks` | MISSING | none | M | S |
+| C7 | Artist mix (curated "Artist Mix" id) | `Lib/Session/Artist.swift` `artistMix`, `mixPlaylistTracks` | DONE (Android verified) | menu item "Artist mix" (`entityMenu.ts`) -> `sources/tidal/similarTracks.ts` `artistMixCard` (`artists/{id}/mix`) -> mix playlist page; no mix = toast | M | S |
 | C8 | Follow / favourite artist | `ArtistView` Favorite, `Lib/Favorites.swift` | DONE | `ArtistPage.svelte` `toggleFollow` + `core/library/LikeSync.ts` outbox to Tidal | H | - |
-| C9 | Artist picture in own window | `ArtistContextMenu` "Picture", `ImageWindowController` | MISSING | no image viewer | L | S (shared, see D6) |
+| C9 | Artist picture in own window | `ArtistContextMenu` "Picture", `ImageWindowController` | DONE (Android verified) | artist hero tap and menu "Show picture" -> `components/common/ImageViewer.svelte` (full screen, aspect fit, tap to close; no pinch zoom) | L | S (shared, see D6) |
 | C10 | Block / unblock artist | `ArtistContextMenu`, `Player.block` | MISSING | no block list anywhere in `app/` | M | M (see G12) |
-| C11 | Download all albums of the artist | `ArtistContextMenu` "Download all Albums" | MISSING | `components/common/entityMenu.ts` artist menu has no download | M | S |
+| C11 | Download all albums of the artist | `ArtistContextMenu` "Download all Albums" | DONE (unit tested, not run on device) | artist menu "Download all albums": albums + singles (not appearances) of `hub.artist`, tracks of each album, one `downloads.enqueue` | M | S |
 | C12 | Share artist | `ArtistView` Share | DONE | `components/menus/shareLink.ts` | H | - |
 
 ### D. Album
@@ -101,9 +101,9 @@ Wiring note: all Tidal HTTP goes through `sources/tidal/client.ts` (`TidalClient
 | D1 | Album page: header, tracks, quality, count, duration | `TS/Detail Views/AlbumView.swift` | DONE | `components/AlbumPage.svelte` + `albumRows.ts` | H | - |
 | D2 | Favourite album | `Lib/Favorites.swift` `addAlbum` | DONE | `AlbumPage.svelte` heart, like sync | H | - |
 | D3 | Download / available offline badge | `AlbumView` "Available Offline", `DownloadActions.swift` | DONE | `AlbumPage.svelte` download action, `core/download/` | H | - |
-| D4 | Album credits | `AlbumView` Credits, `Lib/Session/Album.swift` `albumCredits` | MISSING | none (see K) | M | M |
+| D4 | Album credits | `AlbumView` Credits, `Lib/Session/Album.swift` `albumCredits` | DONE (Android verified) | album menu "Credits" -> `components/detail/CreditsPage.svelte`, `sources/tidal/credits.ts` `albumCredits` (`albums/{id}/credits`) | M | M |
 | D5 | Share album | `AlbumView` Share | DONE | `shareLink.ts` | H | - |
-| D6 | Cover in own window / full size | `AlbumView` "Show cover in new window", `ImageWindowController` | MISSING | none | M | S |
+| D6 | Cover in own window / full size | `AlbumView` "Show cover in new window", `ImageWindowController` | DONE (Android verified) | album cover tap and menu "Show cover" -> `ImageViewer.svelte` | M | S |
 | D7 | Album context menu: add now/next/last, add to playlist, go to artist, favourites, offline | `TS/Context Menus/AlbumContextMenu.swift` | DONE | `entityMenu.ts` (play next, queue, add to playlist, go to artist, download) | H | - |
 
 ### E. Playlists
@@ -119,8 +119,8 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | E5 | Remove track from playlist | `RemoveFromPlaylistView.swift`, `removeItem` | DONE | `removeTidalPlaylistItem`, entity menu "Remove from playlist" | H | - |
 | E6 | Reorder tracks (drag) | `PlaylistEditing.swift` `moveItem` | DONE | `PlaylistPage.svelte` "Edit order", `moveInTidalPlaylist`; written, not exercised on device | H | - |
 | E7 | Add track(s) to playlist, duplicate handling | `AddToPlaylistView.swift`, `addTracks(duplicate:)` | DONE | `menus/AddToPlaylistSheet.svelte`, `addToTidalPlaylist` (own playlists writable, others disabled) | H | - |
-| E8 | Add whole album / playlist / mix / video to a playlist | `AlbumContextMenu`, `PlaylistContextMenu`, `MixContextMenu`, `VideoContextMenu` "Add to Playlist …" | PARTIAL | albums yes; `entityMenu.ts` line 77 hides it for playlists; no mix / video entity | M | S |
-| E9 | Add the queue to a playlist | `TidalSwiftApp.swift` "Add Queue to Playlist" | PARTIAL | `addQueueToPlaylist(queue, target)` exported from `services/library` (`playlistQueue.ts`, logic + toast text in `core/library/queuePlaylist.ts`, tested). Not mounted in `QueueSheet.svelte` (WP5). Not run on device | H | S |
+| E8 | Add whole album / playlist / mix / video to a playlist | `AlbumContextMenu`, `PlaylistContextMenu`, `MixContextMenu`, `VideoContextMenu` "Add to Playlist …" | PARTIAL | albums and playlists (and mixes, they are playlists) have "Add to playlist" in `entityMenu.ts` (unit tested); video entity is WP4 | M | S |
+| E9 | Add the queue to a playlist | `TidalSwiftApp.swift` "Add Queue to Playlist" | DONE (not run on device) | Queue sheet "To playlist" opens `QueuePlaylistSheet.svelte` (own and Tidal-owned playlists + New playlist), calls `addQueueToPlaylist` / `addQueueMessage` of `services/library`. Written, not run on device (see WP5 note) | H | - |
 | E10 | Favourite (follow) someone else's playlist | `Lib/Favorites.swift` `addPlaylist` / `removePlaylist`, `PlaylistContextMenu` | DONE | heart on a Tidal playlist page = follow / unfollow (`setFollowed`, `core/library/CollectionFollows.ts`: local first, `collection_follow` table, sent by `CollectionSync`, retried with backoff, imported / mirrored at start and by Sync now; `sources/tidal/collection.ts` `favorites/playlists`). Real API checked: unfollow then re-follow, account re-fetched each time. Heart tap itself seen only on a mix | H | S |
 | E11 | Playlist mosaic cover | `PlaylistMosaicImage.swift`, `playlistArtworkTiles` | DONE | `components/common/PlaylistCollage.svelte` | H | - |
 | E12 | Created / updated dates, creator, public flag | `PlaylistView.swift` line 138, `HomeFeed.swift` `publicPlaylist` | PARTIAL | playlist page shows Public / Private, description, `Created` / `Updated` dates (`mapPlaylist` keeps `created`, `lastUpdated`, `duration`, `publicPlaylist`; `playlistMeta.ts`); creator was already shown. Created date + Private seen on device; Updated / Public not seen | L | S |
@@ -136,8 +136,8 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | F1 | My mixes on home / mix page | `Lib/Session/Mix.swift` `mixes`, `mixPlaylistTracks`, `TS/Detail Views/MixPlaylistView.swift` | DONE | `sources/tidal/mixes.ts`, Home "Made for you", verified live | H | - |
 | F2 | "Mixes & Radio" collection screen + add / remove mix from collection | `TS/Top-Level Views/CollectionScreens.swift`, `Lib/Session/Collection.swift` `collectionMixes`, `addMixesToCollection`, `removeMixesFromCollection` | DONE | Library `Mixes` tab lists the saved mixes (`collection_follow` kind `mix`, local first); heart on a mix page saves / removes it (`/v2/favorites/mixes/add|remove`, PUT with a dummy body: the native http layer refuses a PUT without one). Verified on device: saved My Mix 1, deleted the local row, forced pull brought it back from `/v2/my-collection/mixes`. No separate "Mixes & Radio" screen, no cursor load more beyond 20 pages | M | S |
 | F3 | Track radio ("Radio" menu) | `Lib/Session/Track.swift` `trackRadio`, `TrackContextMenu` | DONE | `entityMenu.ts` `radio`, `hub.radio` | H | - |
-| F4 | Track mix list for a track (`trackMixesRadio`, `trackMix`) | `Lib/Session/Track.swift` | MISSING | none | M | S |
-| F5 | Similar-tracks panel (Track Radio / Artist Radio cards + suggested tracks) | `TS/Extra Views/SimilarTracksPanel.swift`, `SimilarTracksCache.swift`, `trackSimilar` | MISSING | merged radio exists, but no panel or `trackSimilar` call | M | M |
+| F4 | Track mix list for a track (`trackMixesRadio`, `trackMix`) | `Lib/Session/Track.swift` | DONE (Android verified) | `similarTracks.ts` `trackMixes` (`tracks/{id}/mix`, `artists/{id}/mix`) shown as "Mixes and radio" cards in the similar-songs sheet | M | S |
+| F5 | Similar-tracks panel (Track Radio / Artist Radio cards + suggested tracks) | `TS/Extra Views/SimilarTracksPanel.swift`, `SimilarTracksCache.swift`, `trackSimilar` | DONE (Android verified) | track menu "Similar songs" (also from Now playing "..." menu) -> `components/menus/SimilarSheet.svelte`: mix cards + suggested songs (`tracks/{id}/radio`, as TidalSwift `trackSimilar`) | M | M |
 | F6 | Autoplay when queue ends (similar, then radio) | `Player.swift` `continueWithSimilarTracks` | DONE | `core/queue/PlayQueue.ts`, `PlayerController` Autoplay via `hub.radio`, marked rows in queue | H | - |
 | F7 | Merged radio across sources | not in TidalSwift | DONE (beyond) | `core/hub/MusicHub.ts` | H | - |
 
@@ -148,12 +148,12 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | G1 | Add Now / Next / Last | `TS/Context Menus/TrackContextMenu.swift` | DONE | `entityMenu.ts` Play next, Add to queue (Now = tap) | H | - |
 | G2 | Add to playlist | same | DONE | see E7 | H | - |
 | G3 | Remove from playlist | same | DONE | see E5 | H | - |
-| G4 | Add / remove favourite | same | PARTIAL | heart on Now playing + rows (`LikeSync`); not an item of `entityMenu.ts` | H | S |
+| G4 | Add / remove favourite | same | DONE (unit tested, not run on device) | `entityMenu.ts` item "Add to favourites" / "Remove from favourites" for tracks and albums (state read by `openEntityMenu`; not shown in the hero "..." menus, the page has its heart) | H | S |
 | G5 | Go to album | same | DONE | `entityMenu.ts` `goAlbum` | H | - |
-| G6 | Go to each artist (one item per artist) | same "Go to \(artist.name)" | PARTIAL | `artistOf` picks the first artist only (`entityMenu.ts` line 33) | H | S |
+| G6 | Go to each artist (one item per artist) | same "Go to \(artist.name)" | DONE (unit tested, not run on device) | one "Go to <name>" item per artist (max 4) when a track or album has several, `goArtist:<n>`; one artist keeps "Go to artist" | H | S |
 | G7 | Radio | same | DONE | see F3 | H | - |
-| G8 | Credits | same | MISSING | see K1 | M | M |
-| G9 | Cover viewer | same | MISSING | see D6 | L | S |
+| G8 | Credits | same | DONE (Android verified) | track menu "Credits" -> `CreditsPage.svelte` | M | M |
+| G9 | Cover viewer | same | DONE (Android verified) | track menu "Show cover" -> `ImageViewer.svelte` | L | S |
 | G10 | Share track / Copy URL | same | DONE | `shareLink.ts` (Tidal + YouTube Music links) | H | - |
 | G11 | Download / Remove download | same | DONE | `entityMenu.ts` download, removeDownload | H | - |
 | G12 | Block / unblock track and artist (skipped by player, autoplay, shuffle) | `TrackContextMenu` lines 237-241, `Player.isBlocked`, `Player.block`, `PlayerInfoView` `BlockButton` | MISSING | no block store; `PlayerController` skips only unplayable tracks | M | M |
@@ -197,8 +197,8 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
-| K1 | Track credits (roles, names, link to artist) | `TS/Extra Views/CreditsView.swift`, `CreditsPanel.swift`, `Lib/Session/Track.swift` `trackCredits` | MISSING | grep `credit` in `app/`: only `core/match/similarity.ts` (unrelated) | M | M |
-| K2 | Album credits | `Lib/Session/Album.swift` `albumCredits` | MISSING | none | M | S (reuse K1) |
+| K1 | Track credits (roles, names, link to artist) | `TS/Extra Views/CreditsView.swift`, `CreditsPanel.swift`, `Lib/Session/Track.swift` `trackCredits` | DONE (Android verified) | `CreditsPage.svelte` (roles, contributors; a contributor Tidal knows as an artist opens their page), `sources/tidal/credits.ts` `trackCredits` | M | M |
+| K2 | Album credits | `Lib/Session/Album.swift` `albumCredits` | DONE (Android verified) | same page for an album, `albumCredits` | M | S (reuse K1) |
 
 ### L. Bio, reviews, info
 
@@ -213,17 +213,17 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
 | M1 | Download track / album / playlist, resume, tags (FLAC + MP4), cover | `Lib/Download.swift`, `Offline.swift`, `Metadata.swift`, `FLACTagWriter.swift`, `MP4TagWriter.swift` | DONE | `core/download/*`, `services/download/*`, `DownloadsPage.svelte` (core tested; native tag step re-run pending) | H | - |
-| M2 | Download all albums of an artist | `ArtistContextMenu` | MISSING | see C11 | M | S |
+| M2 | Download all albums of an artist | `ArtistContextMenu` | DONE (unit tested, not run on device) | see C11 | M | S |
 | M3 | Local copy first (offline playback) | `Offline.stream(for:ceiling:)` | DONE | `core/player/localCopy`, `hub.resolve`, verified | H | - |
-| M4 | Keep favourite tracks offline automatically (sync) | `Offline.swift` `syncFavoriteTracks`, `asyncSyncFavoriteTracks`, Preferences Library tab | MISSING | downloads are manual | H | M |
-| M5 | Offline playlists stay in sync (re-sync on change, `syncPlaylist`) | `Offline.swift` `syncPlaylists`, `syncPlaylist` | PARTIAL | playlist download is a one-shot; "Sync now" only for exported playlists | M | M |
+| M4 | Keep favourite tracks offline automatically (sync) | `Offline.swift` `syncFavoriteTracks`, `asyncSyncFavoriteTracks`, Preferences Library tab | DONE (Android verified) | Switches "Save favourites offline" and "Favourites on Wi-Fi only" (Tidal page). Each download has `reasons` (`core/download/reasons.ts`, column `download.reasons`): `track` (asked by the user, also every row from before), `favourites`, `playlist:<key>`. A like queues the Tidal copy with reason `favourites` (a file already there only gains the reason). An unlike, or a favourite that left the account, releases it, and `DownloadManager.release` deletes the file only when no reason is left (a manual download of the same song stays). A list that lost more than half of 10+ files is taken for a failed read and releases nothing. LikeSync hook = `favourites.subscribe` (plus import, the setting, connection change). Seen on device: enabling queued the 325 likes (reasons `["favourites"]`; an older download became `["track","favourites"]`); liking a song queued its download, unliking removed it. Unit tested. A favourite download removed by hand comes back at the next sync, as in TidalSwift. | H | M |
+| M5 | Offline playlists stay in sync (re-sync on change, `syncPlaylist`) | `Offline.swift` `syncPlaylists`, `syncPlaylist` | DONE (resync unit tested, not seen on device) | "Download" on a Tidal playlist (`PlaylistPage`, a remote one or a local one linked to Tidal) keeps it offline: `offline_playlist` row + downloads with reason `playlist:tidal:<uuid>`. `syncOfflinePlaylists` (start, sign in, connection change, at most every 15 min; "Sync now" on the Downloads page) compares a revision (`lastUpdated|numberOfTracks`, `sources/tidal/playlistRevision.ts`: the playlist body has no etag and `client.ts` keeps the real ETag private, so `playlist_link.etag` is not used) and downloads what the playlist gained, deletes what only it held and it lost. "Stop" on the Downloads page. A 404 lets the playlist go. YouTube / local playlists and mixes are not kept in sync. | M | M |
 | M6 | Library layout, file name templates, library organizer, cover.jpg | `Lib/LibraryTemplate.swift`, `LibraryOrganizer.swift`, `LibraryConverter.swift` | DONE | `FileNamesPage.svelte`, templates, tested | M | - |
 | M7 | Move library (relocate) | `Offline.relocateLibrary` | DONE | Settings > Downloads folder, move or leave | M | - |
-| M8 | Re-organise library / re-download for the new format | `Offline.reorganizeLibrary`, `redownloadForCurrentFormat` | MISSING | none | L | S |
-| M9 | Used storage of downloads | `Offline.storeSizeBytes` | PARTIAL | free space shown, not used size | M | S |
+| M8 | Re-organise library / re-download for the new format | `Offline.reorganizeLibrary`, `redownloadForCurrentFormat` | DONE (unit tested, not seen on device) | Downloads page: "N songs are below your download quality" + Re-download (confirm). Stale = tier below today's ceiling (capped by the plan) and not made under that ceiling or a higher one (`download.ceiling`), so a song Tidal only has in a lower tier is not offered again and again. No format conversion (Preferences: Format is N/A). | L | S |
+| M9 | Used storage of downloads | `Offline.storeSizeBytes` | DONE (Android verified) | Downloads page: size, "N songs · X" line and the codec bar. | M | S |
 | M10 | Remove all offline content | `TidalSwiftApp.swift` Account menu | DONE | `SettingsPage.svelte`, `DownloadManager.removeAll` | H | - |
-| M11 | Stream prefetch (N tracks ahead) + on-disk playback cache with LRU | `Lib/PlaybackCache.swift`, `PlaybackCacheEviction.swift`, `Player.prefetchUpcoming` | PARTIAL | next-track preload only (`core/queue/PlayQueue.ts`, `PlayerController`); no depth setting, no disk cache | H | M |
-| M12 | Offline grace period / subscription validity | `AccountInfoView.swift` | MISSING | no `subscriptionInfo` call | L | S |
+| M11 | Stream prefetch (N tracks ahead) + on-disk playback cache with LRU | `Lib/PlaybackCache.swift`, `PlaybackCacheEviction.swift`, `Player.prefetchUpcoming` | PARTIAL (app side done, the cache needs the plugin) | Prefetch picker: Off, Next track, 2, 3, 5, 10. `StreamPrefetcher` (`core/download/streamCache.ts`, wired in `services/app.ts`) resolves the tracks after the next one ahead and fetches the first segments of their HLS stream into the shared OkHttp cache (`StreamPlayer` uses the same client); the player takes a prepared stream once. Not verified that ExoPlayer hits that cache. No whole-track LRU byte cache: Media3 `SimpleCache` in `audio-stream`; precise gap and the optional `PrefetchingEngine` hook in `docs/AUDIO_PLUGIN_GAPS.md`. | H | M |
+| M12 | Offline grace period / subscription validity | `AccountInfoView.swift` | DONE (Android verified) | Account page: valid until with days left, offline grace period (`offlineGracePeriod`, days). | L | S |
 | M13 | Download indicator badge on rows | `TS/Partial Views/DownloadIndicator.swift` | DONE | `LibraryRow.svelte`, Now playing download state | H | - |
 
 ### N. Queue and player behaviour
@@ -233,19 +233,19 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 | N1 | Play / pause / next / previous / seek | `Player.swift` | DONE | `core/player/PlayerController.ts`, `services/player/StreamAudioEngine.ts` | H | - |
 | N2 | Shuffle, repeat (off / all / one) | `Player.shuffle`, `repeat` | DONE | `QueueSheet.svelte` pills, `NowPlaying.svelte` | H | - |
 | N3 | Queue view: remove, reorder, playing-from, count + duration | `TS/Extra Views/QueueView.swift` | DONE | `QueueSheet.svelte` (drag, swipe, sections, origin) | H | - |
-| N4 | Clear queue | `TidalSwiftApp.swift` "Clear Queue", `QueueView` Clear | MISSING | no clear action in `QueueSheet.svelte` | H | S |
-| N5 | Pause after current track | `Player.swift` `playbackInfo.pauseAfter`, Control menu | MISSING | none | M | S |
+| N4 | Clear queue | `TidalSwiftApp.swift` "Clear Queue", `QueueView` Clear | DONE | `PlayQueue.keepCurrent`, `PlayerController.clearQueue` (playing track stays, as `clearQueue(leavingCurrent:)`), queue sheet "Clear"; tested | H | - |
+| N5 | Pause after current track | `Player.swift` `playbackInfo.pauseAfter`, Control menu | DONE | `PlayerController.setPauseAfterCurrent` (one shot: preload dropped so the engine cannot hand over, next track loads paused when the current one ends), queue sheet pill "Pause after" and a line on Now playing; tested. TidalSwift keeps the flag on, ours clears it after one use | M | - |
 | N6 | Gapless | AVPlayer queue | DONE | `StreamAudioEngine` (Android verified, iOS not) | H | - |
-| N7 | Volume normalisation (ReplayGain) | `Player.updateNormalization`, `normalizeVolume` | PARTIAL | `StreamAudioEngine.ts` line 61 applies `stream.gain` always; the Off / Track / Album setting is never read (`core/settings/audio.ts`) | H | S |
-| N8 | Crossfade, equaliser | not in TidalSwift | N/A (beyond, unfinished) | crossfade slider saved but unused (`services/settings.ts`), "equaliser not available yet" | M | M |
+| N7 | Volume normalisation (ReplayGain) | `Player.updateNormalization`, `normalizeVolume` | DONE | `replayGainFor(mode, stream)` (Off / Track / Album, album falls back to track) applied by `StreamAudioEngine` at load, at the gapless handover and when the setting changes; the Tidal manifest feeds `gain` / `albumGain`. Local file tags are not read. `setReplayGain` only attenuates (`AUDIO_PLUGIN_GAPS.md`) | H | - |
+| N8 | Crossfade, equaliser | not in TidalSwift | N/A (plugin gap) | the crossfade slider is hidden: `audio-stream` has one preload slot and no fade (`AUDIO_PLUGIN_GAPS.md`); the stored setting stays; equaliser not available | M | M |
 | N9 | Skip unplayable / failed streams, stop after repeated failures | `Player.skipFailedItem`, `failedItems < 5` | DONE | `PlayerController` retry with fresh stream, skip | H | - |
 | N10 | Quality shown for current track | `Player.currentQualityString` | DONE | `common/QualityPill.svelte` | H | - |
 | N11 | Output device (AirPlay) | `TS/Partial Views/AirPlayButton.swift` | DONE | `services/player/OutputPicker.*.ts`, Now playing "Output" | H | - |
 | N12 | Playback history list | `TS/Extra Views/PlaybackHistoryView.swift` | DONE | Recently played (persistent, `PlayHistoryStore`) | H | - |
 | N13 | View history (recently opened pages) | `TS/Extra Views/ViewHistoryView.swift` | MISSING | none | L | S |
-| N14 | Dolby Atmos playback | README Audio quality | PARTIAL | `AudioTier` has `atmos`; Tidal ladder uses `FLAC_HIRES..HEAACV1` only (`TidalSource.ts`); preference side belongs to the Preferences section | M | M |
+| N14 | Dolby Atmos playback | README Audio quality | DONE (logic, not heard) | `TidalSource.resolveStream` asks `EAC3_JOC` first when the track has the tag, "Prefer Dolby Atmos" is on and the ceiling is High or more, falls back to the stereo ladder on a refusal (tests in `preferences.test.ts`). Not verified on a device: needs an Atmos track and a decoder | M | - |
 | N15 | Mini player window, volume keys, menu bar, Touch Bar, shortcuts | `MiniplayerWindowController`, `TouchBarView`, `TidalSwiftApp.swift` | N/A | mini player bar exists (`player/MiniPlayer.svelte`) | N/A | - |
-| N16 | Queue persisted across launches | AppModel save loop | DONE | `queue_state` table, `core/db/migrations.ts` line 129 (not verified on device) | H | - |
+| N16 | Queue persisted across launches | AppModel save loop | DONE (written, verified in node) | The table existed but nothing wrote it. `core/queue/QueueStateStore.ts` (tested on sqlite), `services/player/queuePersistence.ts` saves the queue 1.5 s after a change and every 15 s while playing, `PlayerController.restore` brings it back paused at its second; the first play loads the track | H | - |
 
 ### O. Account and session
 
@@ -253,26 +253,26 @@ TidalSwift has no playlist folders and no collaborative playlists (grep: only th
 |---|---|---|---|---|---|---|
 | O1 | Desktop PKCE login (`tidal://login/auth`) | `Lib/DesktopLogin.swift`, `Pop-Ups/LoginView.swift` | DONE | `sources/tidal/auth.ts`, Android WebView, iOS `ASWebAuthenticationSession`; a real login never completed | H | - |
 | O2 | Device-code login fallback | `Session.startAuthorization` | DONE | `deviceLogin.ts` default sign-in | H | - |
-| O3 | Manual refresh-token login | `LoginView.swift` | MISSING | `TokenSheet` is ListenBrainz only | L | S |
+| O3 | Manual refresh-token login | `LoginView.swift` | DONE (sheet seen, a real token not tried) | Account page > "Sign in with a refresh token" (`openTokenSheet`): `TidalAuth.loginWithRefreshToken` refreshes as the desktop client first, keeps the user Tidal answers, puts the old session back when Tidal refuses. Unit tested. The token is never logged. | L | S |
 | O4 | Token refresh, session persistence in Keychain | `Login.swift`, `KeychainStore.swift` | DONE | `services/secureVault.ts` | H | - |
-| O5 | Account info (name, e-mail, country, subscription, valid until, highest quality) | `TS/Pop-Ups/AccountInfoView.swift`, `Lib/Session/User.swift` `subscriptionInfo`, `user` | MISSING | `tidalSession.countryCode` shown in Settings row only | M | S |
-| O6 | Logout with "also remove downloads" choice | `TidalSwiftApp.logout(removeDownloads:)` | PARTIAL | `logoutWithFeedback()` signs out; no remove-downloads prompt | M | S |
-| O7 | Quality tiers allowed by the subscription | `Lib/AudioQualityPolicy.swift` | MISSING | ceiling only falls back on refusal (`tierLadder`); no subscription read (Preferences section may cover the toggle) | M | S (with O5) |
+| O5 | Account info (name, e-mail, country, subscription, valid until, highest quality) | `TS/Pop-Ups/AccountInfoView.swift`, `Lib/Session/User.swift` `subscriptionInfo`, `user` | DONE (Android verified) | `components/settings/AccountPage.svelte`: name, country, e-mail, plan, valid until, highest quality, grace, refresh (`sources/tidal/accountInfo.ts`: `users/{id}`, `users/{id}/subscription`). Opened from the Settings account card and the "Your plan" row of the Tidal page. | M | S |
+| O6 | Logout with "also remove downloads" choice | `TidalSwiftApp.logout(removeDownloads:)` | DONE (dialog seen up to Cancel) | `confirmLogout`: Sign out / Cancel / "Sign out and remove downloads" (Tidal downloads and kept playlists only), buttons in danger. Used by the Account and Tidal pages. | M | S |
+| O7 | Quality tiers allowed by the subscription | `Lib/AudioQualityPolicy.swift` | DONE (Android verified) | Refreshing the Account page sets the plan and highest tier (`tidalHighestTier`) that cap the pickers (`subscriptionCap`). | M | S (with O5) |
 
 ### P. Sharing and links
 
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
 | P1 | Share / copy URL of track, album, artist, playlist | `*ContextMenu` "Share", "Copy URL" | DONE | `menus/shareLink.ts`, `services/share.ts` | H | - |
-| P2 | Open Tidal links in the app (`tidal.com/browse/...`, `tidal://track/...`) | `Lib/TidalLink.swift`, `TidalLinkHandling.swift`, `TS/Helpers/TidalLinks.swift` | MISSING | `AndroidManifest.xml` only claims `tidal://login/auth`; no https App Links, no iOS universal link, no parser | H | M |
+| P2 | Open Tidal links in the app (`tidal.com/browse/...`, `tidal://track/...`) | `Lib/TidalLink.swift`, `TidalLinkHandling.swift`, `TS/Helpers/TidalLinks.swift` | PARTIAL | `core/tidal/links.ts` (track, album, artist, playlist, mix, video; `findTidalLink` in a shared text), `services/tidal/tidalLinks.ts` routes them, activity-alias with the https and `tidal://` filters, paste or submit of a link in Search. All routes run on the Android emulator. https links open in the browser unless the app is chosen (App Links cannot be verified for `tidal.com`); iOS: only the `tidal://` scheme (a universal link needs an association file on tidal.com), cold start from a link not handled | H | - |
 
 ### Q. Now playing and notifications
 
 | ID | Feature | TidalSwift | Status | This app | Mobile | Eff |
 |---|---|---|---|---|---|---|
 | Q1 | System now-playing + remote commands (play, pause, next, previous, seek, shuffle, repeat) | `TS/Helpers/NowPlayingController.swift`, `NowPlayingInfoBuilder.swift` | DONE | `services/player/android/*` (MediaStyle notification), `NowPlayingPublisher.ios.ts`; written, not run | H | - |
-| Q2 | Like / dislike remote command toggles favourite | `NowPlayingController` likeCommand | MISSING | not registered | M | S |
-| Q3 | Skip ±15 s remote commands | `NowPlayingController` | MISSING | not registered | L | S |
+| Q2 | Like / dislike remote command toggles favourite | `NowPlayingController` likeCommand | DONE (Android written, iOS written) | `createCurrentLike` shares the heart between Now playing and the remotes; Android: notification action + `like` custom action of the session; iOS: `likeCommand` / `dislikeCommand`. Not tapped from the notification on device | M | - |
+| Q3 | Skip ±15 s remote commands | `NowPlayingController` | DONE (written) | Android fast forward / rewind keys and session actions step 15 s; iOS `skipForwardCommand` / `skipBackwardCommand` with `[15]`. Unverified on iOS: with both enabled the lock screen may show skip instead of next / previous | L | - |
 | Q4 | Artwork + tint | `NowPlayingAmbient.swift` | DONE | `player/coverTint.ts`, notification artwork | H | - |
 | Q5 | Scrobbling (ListenBrainz) | `Lib/ListenBrainz.swift`, `PlayTracker.swift`, `Helpers/Scrobbler.swift` | DONE | `core/scrobble/*` (rules, outbox, custom server) | H | - |
 | Q6 | Handoff, Dock, status-bar menu | `TidalSwiftApp.swift` | N/A | - | N/A | - |

@@ -42,6 +42,31 @@ A JS `new androidx.media3.common.Player.Listener({...})` never receives its call
 | Cache size (TidalSwift: GB of prepared tracks, LRU, current track and prefetch window exempt) | The setting sizes the shared `@nativescript-community/https` disk cache (covers, catalog pages, whatever the CDN lets be cached), applied at the next start. Audio segments are not under it. | Android: Media3 `CacheDataSource` over a `SimpleCache(LeastRecentlyUsedCacheEvictor(bytes))`, size from `StreamPlayer` options, a `cacheUsageBytes` getter and a `clearCache()`. iOS: `AVAssetDownloadURLSession` / a resource loader cache with the same budget. |
 | Volume normalisation | Done in the app: `StreamAudioEngine` feeds the ReplayGain of the Tidal manifest to `setReplayGain` for each track, also at the gapless handover. | None. `setReplayGain` only attenuates (a positive gain is capped at 0 dB), so quiet tracks are not raised. A real gain stage (loudness enhancer, `AudioProcessor`) would let them be raised. |
 
+## Stream cache and prefetch depth (WP6, 2026-12-30)
+
+What the app does without the plugin (`core/download/streamCache.ts`, `services/download/streamPrefetch.ts`, wired in `services/app.ts`):
+
+- `StreamPrefetcher` sits between the controller and `hub.resolve`. With "Prefetch tracks" at N >= 2 it resolves the tracks `index + 2 .. index + N` of the queue ahead (the controller still preloads `index + 1` in the engine) and keeps their `ResolvedPlayback` for up to 10 minutes (never past `expiresAt` minus a minute). The controller's own `resolve` takes a prepared stream once, then resolves normally, so the retry after a dead url always gets a fresh stream.
+- Byte warming through the shared HTTP cache, Android only: `StreamPlayer` is built with `okHttpClient: sharedOkHttpClient()`, the client of `@nativescript-community/https`, so a response `nativeHttp` stored (`maxAgeSeconds` forces the storage whatever the CDN says) is a cache hit for ExoPlayer. For an HLS stream the app fetches the playlists, the init segment and the first two segments of the highest variant. Bounded by the "Cache size" setting (the OkHttp disk cache, LRU by OkHttp). **Not verified that ExoPlayer hits it**: no counter on the OkHttp cache is reachable from JS. Progressive streams (YouTube) are not warmed (ExoPlayer asks `Range` requests, which OkHttp does not store). iOS has no equivalent: `AVPlayer` reads through `NSURLSession`, not through this cache.
+
+What needs the plugin (`audio-stream`, `StreamPlayer`):
+
+| Gap | Wanted |
+|---|---|
+| Whole-track byte cache with LRU, current track and prefetch window exempt (TidalSwift `PlaybackCache` / `PlaybackCacheEviction`) | Android: `androidx.media3:media3-datasource` `CacheDataSource.Factory` over `SimpleCache(File, LeastRecentlyUsedCacheEvictor(bytes), StandaloneDatabaseProvider)` used by the `MediaSourceFactory` of `StreamPlayer`; `CacheKeyFactory` must drop the signed query of Tidal urls from the key. iOS: `AVAssetDownloadURLSession` or an `AVAssetResourceLoaderDelegate` with a file cache of the same budget. |
+| Several preloaded items | `preloadNext(stream)` is one slot; ExoPlayer `addMediaItem` can hold N, with `itemChanged` as today. |
+
+The app side is ready behind an optional, duck-typed interface (`PrefetchingEngine` in `core/download/streamCache.ts`; `AudioEngine` itself is untouched): when the engine object has `prefetch(stream, signal)`, `streamPrefetch.ts` calls it instead of the HTTP warming. `setCacheLimit(bytes)` (optional too) gets the "Cache size" setting at start and on each change. A usage getter and `clearCache()` are not declared: add them with the plugin cache, the Downloads page would show them.
+
+## Crossfade (found 2026-12-30)
+
+`StreamPlayer` plays one item and keeps one preload slot, with no fade: a crossfade needs two players overlapping at the join (or a fade curve on the volume of both). The Settings slider was saved and read by nothing, so it is hidden; `crossfadeSeconds` stays stored in `services/settings.ts` for when the plugin can do it.
+
+| Item | Today | Plugin work |
+|---|---|---|
+| Crossfade (0 to 12 s) | none, slider hidden | Android: a second `ExoPlayer` for the incoming item, started `fadeMs` before the end of the first, both volumes ramped (`setVolume`) from the 150 ms watch loop. iOS: two `AVPlayer`s the same way. Expose `crossfadeMs` in `StreamPlayerOptions` and keep `itemChanged` `reason: 'auto'` |
+| Volume gain above 0 dB | `setReplayGain` attenuates only | a loudness enhancer / audio processor (see the normalisation row above) |
+
 ## Video (found 2026-12-30)
 
 No gap blocks Tidal videos: the app plays them with its own `ExoPlayer` / `AVPlayer` in `app/components/video/VideoView.{android,ios}.ts` (see the WP4 spike note in `TIDALSWIFT_PARITY.md`). What the plugin could offer later:

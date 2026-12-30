@@ -4,11 +4,16 @@
     import { goBack } from '@shared/utils/svelte/ui';
     import { onMount } from 'svelte';
     import type { DownloadItem } from '~/core/download/DownloadManager';
-    import { CODEC_FAMILY_LABEL, type StorageSlice, codecLabel, formatBytes, groupDownloads, percentText, storageBreakdown } from '~/core/download/view';
+    import { confirm } from '@nativescript-community/ui-dialogs';
+    import type { OfflinePlaylist } from '~/core/download/offlinePlaylists';
+    import { staleDownloads } from '~/core/download/stale';
+    import { CODEC_FAMILY_LABEL, type StorageSlice, codecLabel, formatBytes, groupDownloads, percentText, redownloadText, storageBreakdown, storageSummary, syncedText } from '~/core/download/view';
     import { SOURCE_NAMES, optionOf } from '~/core/settings/audio';
     import { downloads, playTracks } from '~/services/app';
     import { downloadTidalTier, downloadYoutubeTier, downloadsPaused } from '~/services/download/downloadSettings';
     import { freeStorageBytes } from '~/services/download/files';
+    import { offlinePlaylists, stopKeepingPlaylistOffline, syncOfflinePlaylists } from '~/services/download/offlinePlaylists';
+    import { cappedTier } from '~/services/tidal/tidalSettings';
     import { windowInset } from '~/variables';
     import AppScreen from './common/AppScreen.svelte';
     import Artwork from './common/Artwork.svelte';
@@ -24,11 +29,14 @@
     type Row =
         | { type: 'storage'; key: string }
         | { type: 'head'; key: string; title: string; action?: { text: string; onTap: () => void } }
+        | { type: 'kept'; key: string; playlist: OfflinePlaylist; segment: Segment }
         | { type: 'active'; key: string; item: DownloadItem; segment: Segment }
         | { type: 'done'; key: string; item: DownloadItem; segment: Segment };
 
     let items = $state.raw<DownloadItem[]>([]);
     let freeBytes = $state(0);
+    let kept = $state.raw<OfflinePlaylist[]>([]);
+    const stale = $derived(staleDownloads(items, (source) => (source === 'tidal' ? cappedTier($downloadTidalTier) : $downloadYoutubeTier)));
     const sections = $derived(groupDownloads(items));
     const storage = $derived(storageBreakdown(items));
     const waiting = $derived([...sections.downloading, ...sections.queued, ...sections.failed]);
@@ -36,6 +44,13 @@
 
     const rows = $derived.by<Row[]>(() => {
         const list: Row[] = [{ type: 'storage', key: 'storage' }];
+        if (stale.length) {
+            list.push({ type: 'head', key: 'head:stale', title: redownloadText(stale.length), action: { text: 'Re-download', onTap: () => void redownloadStale() } });
+        }
+        if (kept.length) {
+            list.push({ type: 'head', key: 'head:kept', title: `Playlists kept offline · ${kept.length}`, action: { text: 'Sync now', onTap: () => void syncKept() } });
+            kept.forEach((playlist, index) => list.push({ type: 'kept', key: `kept:${playlist.key}`, playlist, segment: segmentOf(index, kept.length) }));
+        }
         if (waiting.length) {
             list.push({ type: 'head', key: 'head:active', title: `Downloading · ${waiting.length}`, action: { text: $downloadsPaused ? 'Resume all' : 'Pause all', onTap: () => downloadsPaused.update((paused) => !paused) } });
             waiting.forEach((item, index) => list.push({ type: 'active', key: `active:${item.key}`, item, segment: segmentOf(index, waiting.length) }));
@@ -70,12 +85,37 @@
         }
     }
 
-    onMount(() =>
-        downloads.subscribe((list) => {
+    async function loadKept() {
+        kept = await offlinePlaylists.list();
+    }
+
+    async function redownloadStale() {
+        const count = stale.length;
+        if (await confirm({ title: `Download ${count} ${count === 1 ? 'song' : 'songs'} again?`, message: 'Their files are replaced by the quality you download at now. A song Tidal only has in a lower quality comes back the same.', okButtonText: 'Re-download', cancelButtonText: 'Cancel' })) {
+            await downloads.redownload(stale.map((item) => item.key));
+            await showToast(`Downloading ${count} ${count === 1 ? 'song' : 'songs'} again`);
+        }
+    }
+
+    async function syncKept() {
+        const changed = await syncOfflinePlaylists(true);
+        await loadKept();
+        await showToast(changed ? `${changed} ${changed === 1 ? 'playlist' : 'playlists'} updated` : 'Nothing to sync');
+    }
+
+    async function stopKept(playlist: OfflinePlaylist) {
+        const removed = await stopKeepingPlaylistOffline(playlist.remoteId);
+        await loadKept();
+        await showToast(removed ? `Stopped. ${removed} ${removed === 1 ? 'song' : 'songs'} removed` : 'Stopped keeping it offline');
+    }
+
+    onMount(() => {
+        void loadKept();
+        return downloads.subscribe((list) => {
             items = [...list];
             freeBytes = freeStorageBytes();
-        })
-    );
+        });
+    });
 
     // not `common/safeArea`: it imports services/app, and this page is part of an import cycle with it
     const drawUnderPadding = (event: { object?: unknown }) => (event.object as { nativeViewProtected?: { setClipToPadding?(value: boolean): void } }).nativeViewProtected?.setClipToPadding?.(false);
@@ -91,7 +131,10 @@
             {#if item.type === 'storage'}
                 <stacklayout class="mpStorageCard" accessibilityLabel={`${formatBytes(storage.totalBytes)} used, ${formatBytes(freeBytes)} free`} accessible={true}>
                     <gridlayout rows="auto" columns="*,auto">
-                        <label class="mpStorageTotal" text={formatBytes(storage.totalBytes)} />
+                        <stacklayout>
+                            <label class="mpStorageTotal" text={formatBytes(storage.totalBytes)} />
+                            <label class="mpStorageLegend" text={storageSummary(items)} />
+                        </stacklayout>
                         <label class="mpStorageFree" col={1} text={`${formatBytes(freeBytes)} free`} verticalAlignment="bottom" />
                     </gridlayout>
                     <gridlayout rows="auto" class="mpStorageBar" columns={columnsOf(storage.slices)} height={6} marginTop={10}>
@@ -114,6 +157,18 @@
                     {#if item.action}
                         <label class="mpSectionAction" accessibilityLabel={item.action.text} col={1} ontap={item.action.onTap} text={item.action.text} verticalAlignment="middle" />
                     {/if}
+                </gridlayout>
+            {/if}
+        {/snippet}
+        {#snippet template_kept({ item })}
+            {#if item.type === 'kept'}
+                {@const playlist = item.playlist}
+                <gridlayout rows="auto" class={`mpTrackRow ${segmentClass(item.segment)}`} columns="*,auto" onlongPress={() => stopKept(playlist)}>
+                    <stacklayout verticalAlignment="middle">
+                        <label class="mpTrackTitle" lineBreak="end" maxLines={1} text={playlist.title} />
+                        <label class="mpTrackSub" lineBreak="end" maxLines={1} text={syncedText(playlist.syncedAt, Date.now())} />
+                    </stacklayout>
+                    <label class="mpSectionAction" accessibilityLabel={`Stop keeping ${playlist.title} offline`} col={1} marginLeft={12} ontap={() => stopKept(playlist)} text="Stop" verticalAlignment="middle" />
                 </gridlayout>
             {/if}
         {/snippet}

@@ -285,7 +285,26 @@ export const COLLECTION_FOLLOW: Migration = {
     ]
 };
 
-export const MIGRATIONS: readonly Migration[] = [INITIAL, DOWNLOAD_STATE, LIBRARY_DATA, LIKE_OUTBOX, REMOTE_FAVOURITES, PLAYLIST_LINK, SCROBBLE_OUTBOX, COLLECTION_FOLLOW];
+export const DOWNLOAD_REASONS: Migration = {
+    version: 9,
+    name: 'download: why a file is kept, the ceiling it was made under; playlists kept offline',
+    statements: [
+        // JSON array of reasons (`core/download/reasons.ts`); NULL is a row from before, read as asked for by the user
+        'ALTER TABLE download ADD COLUMN reasons TEXT',
+        'ALTER TABLE download ADD COLUMN ceiling TEXT',
+        `CREATE TABLE offline_playlist (
+            key TEXT PRIMARY KEY,
+            source TEXT NOT NULL,
+            remote_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            revision TEXT,
+            synced_at INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+        )`
+    ]
+};
+
+export const MIGRATIONS: readonly Migration[] = [INITIAL, DOWNLOAD_STATE, LIBRARY_DATA, LIKE_OUTBOX, REMOTE_FAVOURITES, PLAYLIST_LINK, SCROBBLE_OUTBOX, COLLECTION_FOLLOW, DOWNLOAD_REASONS];
 
 const DESTRUCTIVE = /\bDROP\b|\bDELETE\s+FROM\b/i;
 

@@ -81,6 +81,8 @@ YouTube Music has no ISRC, so YT items match Tidal / local items through `fp:` a
 
 `AudioEngine` is the one interface the app plays through (`load(stream, {startAt})`, `preloadNext(stream)`, `play/pause/seek`, `onState/onProgress/onEnded/onError`). The implementation is `StreamAudioEngine` over `StreamPlayer` of `@nativescript-community/audio-stream` (a package of the audio repo: Media3 ExoPlayer on Android, AVQueuePlayer on iOS). The history of what the old `audio` player lacked is in [AUDIO_PLUGIN_GAPS.md](AUDIO_PLUGIN_GAPS.md).
 
+**Queue behaviour (WP5).** `PlayQueue.keepCurrent` is "Clear queue" (the playing track stays). `PlayerController.setPauseAfterCurrent` is one shot: it drops the engine preload so no gapless handover happens, and `onTrackEnded` then loads the next track with `autoPlay: false` (reported as started only when played). `core/player/currentLike.ts` is the liked state of the playing track, shared by the Now playing heart and the like button of the notification / lock screen (`NowPlayingInfo.liked`, `RemoteHandler.toggleLike`). Tidal links (`core/tidal/links.ts`: track, album, artist, playlist, mix, video) are routed by `services/tidal/tidalLinks.ts` from the Android activity alias, the iOS `tidal://` scheme and a paste in Search.
+
 **Local copy first.** `MusicHub.resolve` looks for a file of this device before it streams (`core/player/localCopy.ts`, ports backed by `services/player/localCopies.ts`): a finished download of any ref of the song or of its `entity_link` counterparts, then a scanned file that is the same recording (ISRC / MBID, else same folded title and lead artist with lengths within 3 s, the `core/library/identity` rules; live and other cuts do not match). The copy is resolved through `LocalSource.resolveStream`, so a file deleted since indexing falls through to the next copy and then to the stream. `ResolvedPlayback.copy` (`downloaded | library`) feeds the Now playing source line and the notification (`Downloaded · FLAC`). Settings: "Offline first" (`priority.offlineFirst`, default on) is the master switch, `preferLocalLibrary` (default on) allows scanned files that are not downloads. A track with `pinnedSource` ("Play from…") and a retry after the player failed on a copy (`skipLocalCopy`) never take a copy. There is no stream cache in the app, so that step does not exist.
 
 Notification and lock screen artwork: `artworkUrl(track.artwork, 640)` (never `replace('{size}')`: Tidal urls hold two placeholders), fetched through the https plugin (`services/artwork.ts`, 10 s timeout, one retry), scaled to 640 px, set as `ALBUM_ART` / `DISPLAY_ICON` and the large icon, re-rendered when it arrives.
@@ -100,7 +102,7 @@ One SQLite file (`@nativescript-community/sqlite-core`, opened like `coros-oss/a
 | `playlist`, `playlist_item` | user playlists whose items hold any `SourceRef` |
 | `download` | `source`, `source_id`, `path`, `codec`, `quality`, `bytes`, `status`, `tags_written` |
 | `play_history` | for recents, stats and optional ListenBrainz scrobbling (port of `PlayTracker`) |
-| `queue_state` | restored on launch |
+| `queue_state` | the queue, its position and context: written by `services/player/queuePersistence.ts` (`core/queue/QueueStateStore`), restored paused on launch (`PlayerController.restore`) |
 
 ## Downloads — parity with TidalSwift
 

@@ -16,6 +16,7 @@
     import { tokenColors } from '~/helpers/tokens';
     import { downloads, hub, playerState, playTracks, player } from '~/services/app';
     import { collectionVersion, deleteTidalPlaylist, enabledSources, exportToTidal, followKindOf, isFollowed, isOwnTidalPlaylist, moveInTidalPlaylist, playlistLinks, playlists, removeTidalPlaylistItem, renameTidalPlaylist, saveSourcePlaylistLocally, setFollowed, syncWithTidal, tidalLinkOf } from '~/services/library';
+    import { canKeepOffline, keepPlaylistOffline } from '~/services/download/offlinePlaylists';
     import { isIOS } from '~/utils/platform';
     import { isSameTrack } from './albumRows';
     import AppScreen from './common/AppScreen.svelte';
@@ -116,6 +117,12 @@
     }
 
     async function download() {
+        const remoteId = tidalLink?.remoteId ?? remote?.refs.find((ref) => ref.source === 'tidal')?.id;
+        if (canKeepOffline(remoteId)) {
+            await keepPlaylistOffline({ remoteId, title, tracks: playable });
+            void showToast(`Downloading ${playable.length} songs, kept in sync with Tidal`);
+            return;
+        }
         await downloads.enqueue(playable, { kind: 'playlist', playlist: title });
         void showToast(`Downloading ${playable.length} songs`);
     }

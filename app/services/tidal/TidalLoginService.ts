@@ -204,6 +204,17 @@ export function login(method: LoginMethod = 'code'): Promise<void> {
     return running;
 }
 
+/** What the token sheet calls: Tidal must accept the token (a refresh proves it) before it is kept. The token is never logged and never part of a message. */
+export async function loginWithRefreshToken(token: string): Promise<{ ok: true } | { ok: false; message: string }> {
+    try {
+        await tidalAuth.loginWithRefreshToken(token);
+        publish();
+        return { ok: true };
+    } catch (error) {
+        return { ok: false, message: readable(messageOf(error)) ?? 'Tidal did not accept the token' };
+    }
+}
+
 export async function logout() {
     attempt?.cancel();
     cancelDeviceLogin();

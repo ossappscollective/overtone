@@ -14,6 +14,7 @@ const KEY_NAMING = 'download_naming';
 const KEY_ROOT = 'download_root';
 const KEY_ON_EXISTING = 'download_on_existing';
 const KEY_WRITE_COVER = 'download_write_cover';
+const KEY_FAVOURITES_WIFI = 'download_favourites_wifi_only';
 
 export const downloadTidalTier = writable<AudioTier>(ApplicationSettings.getString(KEY_TIDAL, 'high') as AudioTier);
 export const downloadYoutubeTier = writable<AudioTier>(ApplicationSettings.getString(KEY_YOUTUBE, 'high') as AudioTier);
@@ -26,6 +27,9 @@ export const downloadNaming = writable<NamingSettings>(parseNaming(ApplicationSe
 export const downloadRoot = writable<string | undefined>(ApplicationSettings.getString(KEY_ROOT, '') || undefined);
 export const downloadOnExisting = writable<ExistingFilePolicy>(ApplicationSettings.getString(KEY_ON_EXISTING, 'rename') as ExistingFilePolicy);
 export const downloadWriteCover = writable<boolean>(ApplicationSettings.getBoolean(KEY_WRITE_COVER, false));
+/** "Save favourites offline" starts new downloads on Wi-Fi only; files already there are never touched by it. */
+export const favouritesWifiOnly = writable<boolean>(ApplicationSettings.getBoolean(KEY_FAVOURITES_WIFI, true));
+favouritesWifiOnly.subscribe((value) => ApplicationSettings.setBoolean(KEY_FAVOURITES_WIFI, value));
 
 downloadNaming.subscribe((value) => ApplicationSettings.setString(KEY_NAMING, JSON.stringify(value)));
 downloadRoot.subscribe((value) => (value ? ApplicationSettings.setString(KEY_ROOT, value) : ApplicationSettings.remove(KEY_ROOT)));
