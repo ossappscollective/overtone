@@ -1,0 +1,75 @@
+diff --git a/request.android.js b/request.android.js
+index 72a4d02b17c85838e07a5147a77c571d3a6f26de..4982ec16082022de9a25c7a01673a167bd36cfee 100644
+--- a/request.android.js
++++ b/request.android.js
+@@ -38,6 +38,8 @@ export function getManager() {
+ // every single property
+ let _timeout = 10;
+ let _cookiesEnabled = true;
++// the runtime lets the JS side of a callback created in JS go once nothing references it: keep it until OkHttp called it
++const liveCallbacks = new Set();
+ class HttpsResponseLegacy {
+     constructor(response, tag, url, resume) {
+         this.response = response;
+@@ -60,23 +62,19 @@ class HttpsResponseLegacy {
+         }
+     }
+     getCallback(resolve, reject) {
+-        return new com.nativescript.https.OkHttpResponse.OkHttpResponseAsyncCallback({
+-            onBitmap(res) {
+-                resolve(new ImageSource(res));
+-            },
+-            onString(res) {
+-                resolve(res);
+-            },
+-            onByteArray(res) {
+-                resolve(ArrayBuffer.from(res));
+-            },
+-            onFile(res) {
+-                resolve(res);
+-            },
+-            onException(err) {
+-                reject(err);
+-            }
++        const done = (settle) => (res) => {
++            liveCallbacks.delete(callback);
++            settle(res);
++        };
++        const callback = new com.nativescript.https.OkHttpResponse.OkHttpResponseAsyncCallback({
++            onBitmap: done((res) => resolve(new ImageSource(res))),
++            onString: done(resolve),
++            onByteArray: done((res) => resolve(ArrayBuffer.from(res))),
++            onFile: done(resolve),
++            onException: done(reject)
+         });
++        liveCallbacks.add(callback);
++        return callback;
+     }
+     toArrayBuffer() {
+         try {
+@@ -594,8 +592,9 @@ export function createRequest(opts, useLegacy = true) {
+         nativeRequest: call,
+         cancel: () => cancelRequest(tag, client),
+         run(resolve, reject) {
+-            call.enqueue(new okhttp3.Callback({
++            const callback = new okhttp3.Callback({
+                 onResponse(call, response) {
++                    liveCallbacks.delete(callback);
+                     delete runningClients[tag];
+                     if (!OkHttpResponse) {
+                         OkHttpResponse = com.nativescript.https.OkHttpResponse;
+@@ -668,10 +667,13 @@ export function createRequest(opts, useLegacy = true) {
+                     }
+                 },
+                 onFailure(task, error) {
++                    liveCallbacks.delete(callback);
+                     delete runningClients[tag];
+                     reject(error);
+                 }
+-            }));
++            });
++            liveCallbacks.add(callback);
++            call.enqueue(callback);
+         }
+     };
+ }
