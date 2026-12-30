@@ -7,6 +7,8 @@ export interface QueueSnapshot {
     index: number;
     shuffle: boolean;
     repeat: RepeatMode;
+    /** Positions in `items` of the songs Autoplay added. */
+    autoplay?: number[];
 }
 
 export type RandomSource = () => number;
@@ -205,7 +207,8 @@ export class PlayQueue {
     }
 
     snapshot(): QueueSnapshot {
-        return { items: [...this.items], index: this.position, shuffle: this.shuffled, repeat: this.repeatMode };
+        const autoplay = this.items.flatMap((item, position) => (this.autoplayItems.has(item) ? [position] : []));
+        return { items: [...this.items], index: this.position, shuffle: this.shuffled, repeat: this.repeatMode, ...(autoplay.length ? { autoplay } : {}) };
     }
 
     restore(snapshot: QueueSnapshot) {
@@ -215,6 +218,11 @@ export class PlayQueue {
         this.shuffled = snapshot.shuffle;
         this.repeatMode = snapshot.repeat;
         this.autoplayItems.clear();
+        for (const position of snapshot.autoplay ?? []) {
+            if (this.items[position]) {
+                this.autoplayItems.add(this.items[position]);
+            }
+        }
         this.emit();
     }
 

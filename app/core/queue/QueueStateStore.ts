@@ -16,12 +16,12 @@ function parse(text: string, positionMs: number): SavedQueue | undefined {
         if (typeof stored !== 'object' || stored === null) {
             return undefined;
         }
-        const { items, index, shuffle, repeat, context } = stored as Partial<QueueSnapshot & { context: QueueContext }>;
+        const { items, index, shuffle, repeat, context, autoplay } = stored as Partial<QueueSnapshot & { context: QueueContext }>;
         const readable = Array.isArray(items) && items.length > 0 && items.every((item) => item?.kind === 'track' && typeof item.title === 'string' && Array.isArray(item.refs));
         if (!readable || typeof index !== 'number' || index < 0 || index >= items.length) {
             return undefined;
         }
-        return { snapshot: { items, index, shuffle: shuffle === true, repeat: repeat && REPEATS.includes(repeat) ? repeat : 'off' }, positionMs, context: context?.title ? context : undefined };
+        return { snapshot: { items, index, shuffle: shuffle === true, repeat: repeat && REPEATS.includes(repeat) ? repeat : 'off', ...(Array.isArray(autoplay) ? { autoplay: autoplay.filter((position) => Number.isInteger(position)) } : {}) }, positionMs, context: context?.title ? context : undefined };
     } catch {
         return undefined;
     }

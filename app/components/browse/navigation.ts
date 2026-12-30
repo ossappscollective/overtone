@@ -5,6 +5,7 @@ import { tidalBrowse } from '~/services/tidal/browse';
 import type { BrowseItem, BrowsePage, BrowseTarget } from '~/sources/tidal/pages';
 import { showToast } from '../common/toast';
 import { openEntity } from '../home/openEntity';
+import { openVideo } from '../video/openVideo';
 
 export type PageLoader = (cursor?: string) => Promise<BrowsePage>;
 
@@ -33,7 +34,7 @@ export async function openBrowseTarget(target: BrowseTarget): Promise<void> {
     }
 }
 
-/** A tap on a card of a module. Songs play inside the module's songs, a video has no player yet. */
+/** A tap on a card of a module. Songs play inside the module's songs, a video opens the video player. */
 export async function openBrowseItem(item: BrowseItem, tracks: readonly Track[] = []): Promise<void> {
     switch (item.kind) {
         case 'promotion':
@@ -44,8 +45,7 @@ export async function openBrowseItem(item: BrowseItem, tracks: readonly Track[] 
         case 'link':
             return openBrowseTarget(item.target);
         case 'video':
-            await showToast('Videos are not playable yet');
-            return;
+            return openVideo(item);
         case 'track': {
             const index = tracks.indexOf(item);
             return void (await playTracks(index >= 0 ? tracks : [item], Math.max(0, index)));

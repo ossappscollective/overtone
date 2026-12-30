@@ -101,7 +101,8 @@
     const backup = $derived(track && playing && unified ? backupSource(track, playing.ref.source, enabledSources()) : undefined);
     const caption = $derived(playing ? (offlineCaption(playing.copy) ?? fallbackCaption(playing.skipped)) : undefined);
     const download = $derived(track ? trackDownloadState(downloadItems, track) : { state: 'none' as const, progress: 0 });
-    const origin = $derived(current.context ?? (track?.album ? { kind: 'album', title: track.album.title } : undefined));
+    // a song Autoplay added does not come from the album or playlist the queue was started from
+    const origin = $derived(track && player.queue.isAutoplay(track) ? { kind: 'autoplay', title: 'Similar songs' } : (current.context ?? (track?.album ? { kind: 'album', title: track.album.title } : undefined)));
     // album and artist queues know where they come from: the header opens that page
     const originTarget = $derived(track && origin?.kind === 'album' ? albumOf(track) : track && origin?.kind === 'artist' ? artistOf(track) : undefined);
     const names = $derived(track?.artists.map((artist) => artist.name).join(', ') ?? '');

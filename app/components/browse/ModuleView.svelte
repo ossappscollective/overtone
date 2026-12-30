@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Track } from '~/core/model/types';
+    import type { Track, Video } from '~/core/model/types';
     import type { BrowseItem, BrowseModule } from '~/sources/tidal/pages';
     import AlbumCard from '../common/AlbumCard.svelte';
     import ArtistCircle from '../common/ArtistCircle.svelte';
@@ -9,6 +9,7 @@
     import RowGroup from '../common/RowGroup.svelte';
     import SectionHeader from '../common/SectionHeader.svelte';
     import TrackRow from '../common/TrackRow.svelte';
+    import VideoCards from '../video/VideoCards.svelte';
     import { openBrowseItem, openBrowseTarget } from './navigation';
     import { cardOf, plainText } from './cards';
 
@@ -20,6 +21,7 @@
     const { module, trackLimit = 5 }: Props = $props();
 
     const tracks = $derived(module.items.filter((item): item is Track => item.kind === 'track'));
+    const videos = $derived(module.items.filter((item): item is Video => item.kind === 'video'));
     const viewAll = $derived(module.viewAll);
     const onViewAll = $derived(viewAll ? () => void openBrowseTarget(viewAll) : undefined);
     const rail = $derived(module.layout !== 'tracks' && module.layout !== 'links');
@@ -36,7 +38,12 @@
             <SectionHeader title={module.title} />
         {/if}
         <label class="mpBody" margin="4 20 8" text={plainText(module.text ?? '')} textWrap={true} />
-    {:else if module.layout !== 'videos'}
+    {:else if module.layout === 'videos'}
+        {#if module.title}
+            <SectionHeader onTap={onViewAll} title={module.title} />
+        {/if}
+        <VideoCards {videos} />
+    {:else}
         {#if module.title}
             <SectionHeader onTap={onViewAll} title={module.title} />
         {/if}

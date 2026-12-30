@@ -364,6 +364,8 @@
         <EmptyState action="Retry" icon="ph-warning-circle" onAction={load} text={error} title="Could not load this playlist" />
     {:else if !loaded}
         <Skeleton marginTop={420} rows={3} verticalAlignment="top" />
+    {:else if !tracks.length && !editing}
+        <EmptyState icon="ph-music-notes-simple" marginTop={540} text="Add songs from the menu of any song." title="No songs yet" verticalAlignment="top" />
     {/if}
     <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
 </AppScreen>

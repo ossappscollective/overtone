@@ -156,4 +156,13 @@ describe('PlayQueue', () => {
         queue.keepCurrent();
         expect(changes).toBe(3);
     });
+
+    it('keeps which songs Autoplay added through a snapshot, so a restored queue still knows them', () => {
+        const queue = new PlayQueue();
+        queue.set(songs.slice(0, 2));
+        queue.appendAutoplay(songs.slice(2));
+        const restored = new PlayQueue();
+        restored.restore(JSON.parse(JSON.stringify(queue.snapshot())));
+        expect(restored.tracks.map((item) => restored.isAutoplay(item))).toEqual([false, false, true, true]);
+    });
 });
