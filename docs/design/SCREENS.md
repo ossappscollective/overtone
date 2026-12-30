@@ -211,6 +211,10 @@ Never show the saved token again: only the last four characters. Replacing it me
 
 New tokens: none (`danger` was added with the second-pass screens). New components: `SecretField`, `TokenSheet`, `TextPrompt` (see mapping).
 
+### Brand
+
+Name (Overtone), the mark, app icon and splash screens are specified in `brand/README.md` (colours, geometry, files, NativeScript target paths, launch animation). Boards: `Brand`, `AppIcon`, `SplashiOS`, `SplashAndroid` and their light variants. The launch screen background is the app `bg` so the first frame matches Home.
+
 **Links in the prototype** (the boards are clickable): Search tab > SearchStart > (recent) > Search; Artist "monthly listeners" > ArtistAbout; Library sort > SortFilter; Library Downloads row > Downloads; Library "Night drive" > Playlist; Now playing `quote` icon > Lyrics, `queue` icon > Queue; TrackMenu "Add to playlist" > AddToPlaylist; Settings account > Welcome, "Streaming quality" > AudioQuality, Settings Tidal row > SourceDetail > API token > TokenEmpty (Rename playlist alert is reached from the Playlist "..." menu, drawn as `TextPrompt`).
 
 New tokens used by these screens: `danger` (dark `#FF8A8E`, light `#B3261E`), for destructive menu rows and failed downloads only.

@@ -1,572 +1,646 @@
 {
- "v": 3,
- "createdOnFiles": {
-  "v": 1,
-  "at": "2026-12-30T14:05:00Z"
- },
- "title": "Musicplayer app design",
- "launch": {
-  "view": "canvas"
- },
- "pages": [],
- "boards": {
-  "Main.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1880,
-   "h": 1180,
-   "title": "Design direction"
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AndroidAddToPlaylist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Add to playlist",
+      "w": 390,
+      "x": 2820,
+      "y": 6600
+    },
+    "AndroidAlbum.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Album",
+      "w": 390,
+      "x": 1410,
+      "y": 2810
+    },
+    "AndroidArtist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Artist",
+      "w": 390,
+      "x": 940,
+      "y": 2810
+    },
+    "AndroidArtistAbout.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Artist about",
+      "w": 390,
+      "x": 940,
+      "y": 6600
+    },
+    "AndroidAudioQuality.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Audio and playback",
+      "w": 390,
+      "x": 4230,
+      "y": 6600
+    },
+    "AndroidContextMenu.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Context menu",
+      "w": 390,
+      "x": 2350,
+      "y": 6600
+    },
+    "AndroidDownloads.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Downloads",
+      "w": 390,
+      "x": 3760,
+      "y": 6600
+    },
+    "AndroidHome.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Home",
+      "w": 390,
+      "x": 0,
+      "y": 2810
+    },
+    "AndroidHomeLight.dc.html": {
+      "h": 844,
+      "title": "Android · Home · light",
+      "w": 390,
+      "x": 1880,
+      "y": 4040
+    },
+    "AndroidLibrary.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Library",
+      "w": 390,
+      "x": 2350,
+      "y": 2810
+    },
+    "AndroidLibraryLight.dc.html": {
+      "h": 844,
+      "title": "Android · Library · light",
+      "w": 390,
+      "x": 2820,
+      "y": 4040
+    },
+    "AndroidLyrics.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Lyrics",
+      "w": 390,
+      "x": 1410,
+      "y": 6600
+    },
+    "AndroidNowPlaying.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Now playing",
+      "w": 390,
+      "x": 1880,
+      "y": 2810
+    },
+    "AndroidNowPlayingLight.dc.html": {
+      "h": 844,
+      "title": "Android · Now playing · light",
+      "w": 390,
+      "x": 2350,
+      "y": 4040
+    },
+    "AndroidPlaylist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Playlist",
+      "w": 390,
+      "x": 470,
+      "y": 6600
+    },
+    "AndroidQueue.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Queue",
+      "w": 390,
+      "x": 1880,
+      "y": 6600
+    },
+    "AndroidSearch.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Search",
+      "w": 390,
+      "x": 470,
+      "y": 2810
+    },
+    "AndroidSearchStart.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Search start",
+      "w": 390,
+      "x": 0,
+      "y": 6600
+    },
+    "AndroidSettings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Settings",
+      "w": 390,
+      "x": 2820,
+      "y": 2810
+    },
+    "AndroidSettingsLight.dc.html": {
+      "h": 844,
+      "title": "Android · Settings · light",
+      "w": 390,
+      "x": 3290,
+      "y": 4040
+    },
+    "AndroidSortFilter.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Sort and filter",
+      "w": 390,
+      "x": 3290,
+      "y": 6600
+    },
+    "AndroidSourceDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Source detail",
+      "w": 390,
+      "x": 0,
+      "y": 9120
+    },
+    "AndroidTextPrompt.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Text prompt",
+      "w": 390,
+      "x": 1880,
+      "y": 9120
+    },
+    "AndroidTokenBusy.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Token sheet · checking",
+      "w": 390,
+      "x": 940,
+      "y": 9120
+    },
+    "AndroidTokenEmpty.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Token sheet · empty",
+      "w": 390,
+      "x": 470,
+      "y": 9120
+    },
+    "AndroidTokenError.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Token sheet · error",
+      "w": 390,
+      "x": 1410,
+      "y": 9120
+    },
+    "AndroidTrackMenu.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Play from sheet",
+      "w": 390,
+      "x": 3290,
+      "y": 2810
+    },
+    "AndroidWelcome.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android · Welcome",
+      "w": 390,
+      "x": 4700,
+      "y": 6600
+    },
+    "AppIcon.dc.html": {
+      "h": 1180,
+      "title": "Overtone · App icon",
+      "w": 1880,
+      "x": 1960,
+      "y": 10400
+    },
+    "Brand.dc.html": {
+      "h": 1180,
+      "title": "Overtone · Name and mark",
+      "w": 1880,
+      "x": 0,
+      "y": 10400
+    },
+    "IosAddToPlaylist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Add to playlist",
+      "w": 390,
+      "x": 2820,
+      "y": 5380
+    },
+    "IosAlbum.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Album",
+      "w": 390,
+      "x": 1410,
+      "y": 1580
+    },
+    "IosArtist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Artist",
+      "w": 390,
+      "x": 940,
+      "y": 1580
+    },
+    "IosArtistAbout.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Artist about",
+      "w": 390,
+      "x": 940,
+      "y": 5380
+    },
+    "IosAudioQuality.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Audio and playback",
+      "w": 390,
+      "x": 4230,
+      "y": 5380
+    },
+    "IosContextMenu.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Context menu",
+      "w": 390,
+      "x": 2350,
+      "y": 5380
+    },
+    "IosDownloads.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Downloads",
+      "w": 390,
+      "x": 3760,
+      "y": 5380
+    },
+    "IosHome.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Home",
+      "w": 390,
+      "x": 0,
+      "y": 1580
+    },
+    "IosHomeLight.dc.html": {
+      "h": 844,
+      "title": "iOS · Home · light",
+      "w": 390,
+      "x": 0,
+      "y": 4040
+    },
+    "IosLibrary.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Library",
+      "w": 390,
+      "x": 2350,
+      "y": 1580
+    },
+    "IosLibraryLight.dc.html": {
+      "h": 844,
+      "title": "iOS · Library · light",
+      "w": 390,
+      "x": 940,
+      "y": 4040
+    },
+    "IosLyrics.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Lyrics",
+      "w": 390,
+      "x": 1410,
+      "y": 5380
+    },
+    "IosNowPlaying.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Now playing",
+      "w": 390,
+      "x": 1880,
+      "y": 1580
+    },
+    "IosNowPlayingLight.dc.html": {
+      "h": 844,
+      "title": "iOS · Now playing · light",
+      "w": 390,
+      "x": 470,
+      "y": 4040
+    },
+    "IosPlaylist.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Playlist",
+      "w": 390,
+      "x": 470,
+      "y": 5380
+    },
+    "IosQueue.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Queue",
+      "w": 390,
+      "x": 1880,
+      "y": 5380
+    },
+    "IosSearch.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Search",
+      "w": 390,
+      "x": 470,
+      "y": 1580
+    },
+    "IosSearchStart.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Search start",
+      "w": 390,
+      "x": 0,
+      "y": 5380
+    },
+    "IosSettings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Settings",
+      "w": 390,
+      "x": 2820,
+      "y": 1580
+    },
+    "IosSettingsLight.dc.html": {
+      "h": 844,
+      "title": "iOS · Settings · light",
+      "w": 390,
+      "x": 1410,
+      "y": 4040
+    },
+    "IosSortFilter.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Sort and filter",
+      "w": 390,
+      "x": 3290,
+      "y": 5380
+    },
+    "IosSourceDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Source detail",
+      "w": 390,
+      "x": 0,
+      "y": 7900
+    },
+    "IosTextPrompt.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Text prompt",
+      "w": 390,
+      "x": 1880,
+      "y": 7900
+    },
+    "IosTokenBusy.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Token sheet · checking",
+      "w": 390,
+      "x": 940,
+      "y": 7900
+    },
+    "IosTokenEmpty.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Token sheet · empty",
+      "w": 390,
+      "x": 470,
+      "y": 7900
+    },
+    "IosTokenError.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Token sheet · error",
+      "w": 390,
+      "x": 1410,
+      "y": 7900
+    },
+    "IosTrackMenu.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Play from sheet",
+      "w": 390,
+      "x": 3290,
+      "y": 1580
+    },
+    "IosWelcome.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS · Welcome",
+      "w": 390,
+      "x": 4700,
+      "y": 5380
+    },
+    "Main.dc.html": {
+      "h": 1180,
+      "title": "Design direction",
+      "w": 1880,
+      "x": 0,
+      "y": 0
+    },
+    "SplashAndroid.dc.html": {
+      "h": 844,
+      "title": "Android · Splash",
+      "w": 390,
+      "x": 4860,
+      "y": 10400
+    },
+    "SplashAndroidLight.dc.html": {
+      "h": 844,
+      "title": "Android · Splash · light",
+      "w": 390,
+      "x": 5330,
+      "y": 10400
+    },
+    "SplashiOS.dc.html": {
+      "h": 844,
+      "title": "iOS · Splash",
+      "w": 390,
+      "x": 3920,
+      "y": 10400
+    },
+    "SplashiOSLight.dc.html": {
+      "h": 844,
+      "title": "iOS · Splash · light",
+      "w": 390,
+      "x": 4390,
+      "y": 10400
+    }
   },
-  "IosHome.dc.html": {
-   "x": 0,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Home",
-   "is_interactive": true
+  "createdOnFiles": {
+    "at": "2026-12-30T14:05:00Z",
+    "v": 1
   },
-  "IosSearch.dc.html": {
-   "x": 470,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Search",
-   "is_interactive": true
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
   },
-  "IosArtist.dc.html": {
-   "x": 940,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Artist",
-   "is_interactive": true
+  "noteOrder": [
+    "t_ios",
+    "t_and",
+    "t_light",
+    "t_ios2",
+    "t_and2",
+    "t_ios3",
+    "t_and3",
+    "t_brand"
+  ],
+  "notes": {
+    "t_and": {
+      "kind": "title1",
+      "maxW": 3760,
+      "text": "Android · Material 3 Expressive",
+      "w": 240,
+      "x": 0,
+      "y": 2560
+    },
+    "t_and2": {
+      "kind": "title1",
+      "maxW": 5170,
+      "text": "Android · Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome",
+      "w": 240,
+      "x": 0,
+      "y": 6350
+    },
+    "t_and3": {
+      "kind": "title1",
+      "maxW": 3000,
+      "text": "Android · Text input: source detail, API token sheet (empty, checking, error), short text prompt",
+      "w": 240,
+      "x": 0,
+      "y": 8870
+    },
+    "t_brand": {
+      "kind": "title1",
+      "maxW": 5170,
+      "text": "Brand · Name, app icon, splash screens",
+      "w": 240,
+      "x": 0,
+      "y": 10150
+    },
+    "t_ios": {
+      "kind": "title1",
+      "maxW": 3760,
+      "text": "iOS 26 · Liquid Glass",
+      "w": 240,
+      "x": 0,
+      "y": 1330
+    },
+    "t_ios2": {
+      "kind": "title1",
+      "maxW": 5170,
+      "text": "iOS 26 · Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome",
+      "w": 240,
+      "x": 0,
+      "y": 5130
+    },
+    "t_ios3": {
+      "kind": "title1",
+      "maxW": 3000,
+      "text": "iOS 26 · Text input: source detail, API token sheet (empty, checking, error), short text prompt",
+      "w": 240,
+      "x": 0,
+      "y": 7650
+    },
+    "t_light": {
+      "kind": "title1",
+      "maxW": 3760,
+      "text": "Light theme · iOS then Android",
+      "w": 240,
+      "x": 0,
+      "y": 3790
+    }
   },
-  "IosAlbum.dc.html": {
-   "x": 1410,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Album",
-   "is_interactive": true
-  },
-  "IosNowPlaying.dc.html": {
-   "x": 1880,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Now playing",
-   "is_interactive": true
-  },
-  "IosLibrary.dc.html": {
-   "x": 2350,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Library",
-   "is_interactive": true
-  },
-  "IosSettings.dc.html": {
-   "x": 2820,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Settings",
-   "is_interactive": true
-  },
-  "IosTrackMenu.dc.html": {
-   "x": 3290,
-   "y": 1580,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Play from sheet",
-   "is_interactive": true
-  },
-  "AndroidHome.dc.html": {
-   "x": 0,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Home",
-   "is_interactive": true
-  },
-  "AndroidSearch.dc.html": {
-   "x": 470,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Search",
-   "is_interactive": true
-  },
-  "AndroidArtist.dc.html": {
-   "x": 940,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Artist",
-   "is_interactive": true
-  },
-  "AndroidAlbum.dc.html": {
-   "x": 1410,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Album",
-   "is_interactive": true
-  },
-  "AndroidNowPlaying.dc.html": {
-   "x": 1880,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Now playing",
-   "is_interactive": true
-  },
-  "AndroidLibrary.dc.html": {
-   "x": 2350,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Library",
-   "is_interactive": true
-  },
-  "AndroidSettings.dc.html": {
-   "x": 2820,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Settings",
-   "is_interactive": true
-  },
-  "AndroidTrackMenu.dc.html": {
-   "x": 3290,
-   "y": 2810,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Play from sheet",
-   "is_interactive": true
-  },
-  "IosHomeLight.dc.html": {
-   "x": 0,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Home \u00b7 light"
-  },
-  "IosNowPlayingLight.dc.html": {
-   "x": 470,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Now playing \u00b7 light"
-  },
-  "IosLibraryLight.dc.html": {
-   "x": 940,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Library \u00b7 light"
-  },
-  "IosSettingsLight.dc.html": {
-   "x": 1410,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Settings \u00b7 light"
-  },
-  "AndroidHomeLight.dc.html": {
-   "x": 1880,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Home \u00b7 light"
-  },
-  "AndroidNowPlayingLight.dc.html": {
-   "x": 2350,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Now playing \u00b7 light"
-  },
-  "AndroidLibraryLight.dc.html": {
-   "x": 2820,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Library \u00b7 light"
-  },
-  "AndroidSettingsLight.dc.html": {
-   "x": 3290,
-   "y": 4040,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Settings \u00b7 light"
-  },
-  "IosSearchStart.dc.html": {
-   "x": 0,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Search start",
-   "is_interactive": true
-  },
-  "IosPlaylist.dc.html": {
-   "x": 470,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Playlist",
-   "is_interactive": true
-  },
-  "IosArtistAbout.dc.html": {
-   "x": 940,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Artist about",
-   "is_interactive": true
-  },
-  "IosLyrics.dc.html": {
-   "x": 1410,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Lyrics",
-   "is_interactive": true
-  },
-  "IosQueue.dc.html": {
-   "x": 1880,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Queue",
-   "is_interactive": true
-  },
-  "IosContextMenu.dc.html": {
-   "x": 2350,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Context menu",
-   "is_interactive": true
-  },
-  "IosAddToPlaylist.dc.html": {
-   "x": 2820,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Add to playlist",
-   "is_interactive": true
-  },
-  "IosSortFilter.dc.html": {
-   "x": 3290,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Sort and filter",
-   "is_interactive": true
-  },
-  "IosDownloads.dc.html": {
-   "x": 3760,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Downloads",
-   "is_interactive": true
-  },
-  "IosAudioQuality.dc.html": {
-   "x": 4230,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Audio and playback",
-   "is_interactive": true
-  },
-  "IosWelcome.dc.html": {
-   "x": 4700,
-   "y": 5380,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Welcome",
-   "is_interactive": true
-  },
-  "AndroidSearchStart.dc.html": {
-   "x": 0,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Search start",
-   "is_interactive": true
-  },
-  "AndroidPlaylist.dc.html": {
-   "x": 470,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Playlist",
-   "is_interactive": true
-  },
-  "AndroidArtistAbout.dc.html": {
-   "x": 940,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Artist about",
-   "is_interactive": true
-  },
-  "AndroidLyrics.dc.html": {
-   "x": 1410,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Lyrics",
-   "is_interactive": true
-  },
-  "AndroidQueue.dc.html": {
-   "x": 1880,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Queue",
-   "is_interactive": true
-  },
-  "AndroidContextMenu.dc.html": {
-   "x": 2350,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Context menu",
-   "is_interactive": true
-  },
-  "AndroidAddToPlaylist.dc.html": {
-   "x": 2820,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Add to playlist",
-   "is_interactive": true
-  },
-  "AndroidSortFilter.dc.html": {
-   "x": 3290,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Sort and filter",
-   "is_interactive": true
-  },
-  "AndroidDownloads.dc.html": {
-   "x": 3760,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Downloads",
-   "is_interactive": true
-  },
-  "AndroidAudioQuality.dc.html": {
-   "x": 4230,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Audio and playback",
-   "is_interactive": true
-  },
-  "AndroidWelcome.dc.html": {
-   "x": 4700,
-   "y": 6600,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Welcome",
-   "is_interactive": true
-  },
-  "IosSourceDetail.dc.html": {
-   "x": 0,
-   "y": 7900,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Source detail",
-   "is_interactive": true
-  },
-  "IosTokenEmpty.dc.html": {
-   "x": 470,
-   "y": 7900,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Token sheet \u00b7 empty",
-   "is_interactive": true
-  },
-  "IosTokenBusy.dc.html": {
-   "x": 940,
-   "y": 7900,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Token sheet \u00b7 checking",
-   "is_interactive": true
-  },
-  "IosTokenError.dc.html": {
-   "x": 1410,
-   "y": 7900,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Token sheet \u00b7 error",
-   "is_interactive": true
-  },
-  "IosTextPrompt.dc.html": {
-   "x": 1880,
-   "y": 7900,
-   "w": 390,
-   "h": 844,
-   "title": "iOS \u00b7 Text prompt",
-   "is_interactive": true
-  },
-  "AndroidSourceDetail.dc.html": {
-   "x": 0,
-   "y": 9120,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Source detail",
-   "is_interactive": true
-  },
-  "AndroidTokenEmpty.dc.html": {
-   "x": 470,
-   "y": 9120,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Token sheet \u00b7 empty",
-   "is_interactive": true
-  },
-  "AndroidTokenBusy.dc.html": {
-   "x": 940,
-   "y": 9120,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Token sheet \u00b7 checking",
-   "is_interactive": true
-  },
-  "AndroidTokenError.dc.html": {
-   "x": 1410,
-   "y": 9120,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Token sheet \u00b7 error",
-   "is_interactive": true
-  },
-  "AndroidTextPrompt.dc.html": {
-   "x": 1880,
-   "y": 9120,
-   "w": 390,
-   "h": 844,
-   "title": "Android \u00b7 Text prompt",
-   "is_interactive": true
-  }
- },
- "order": [
-  "Main.dc.html",
-  "IosHome.dc.html",
-  "IosSearch.dc.html",
-  "IosArtist.dc.html",
-  "IosAlbum.dc.html",
-  "IosNowPlaying.dc.html",
-  "IosLibrary.dc.html",
-  "IosSettings.dc.html",
-  "IosTrackMenu.dc.html",
-  "AndroidHome.dc.html",
-  "AndroidSearch.dc.html",
-  "AndroidArtist.dc.html",
-  "AndroidAlbum.dc.html",
-  "AndroidNowPlaying.dc.html",
-  "AndroidLibrary.dc.html",
-  "AndroidSettings.dc.html",
-  "AndroidTrackMenu.dc.html",
-  "IosHomeLight.dc.html",
-  "IosNowPlayingLight.dc.html",
-  "IosLibraryLight.dc.html",
-  "IosSettingsLight.dc.html",
-  "AndroidHomeLight.dc.html",
-  "AndroidNowPlayingLight.dc.html",
-  "AndroidLibraryLight.dc.html",
-  "AndroidSettingsLight.dc.html",
-  "IosSearchStart.dc.html",
-  "IosPlaylist.dc.html",
-  "IosArtistAbout.dc.html",
-  "IosLyrics.dc.html",
-  "IosQueue.dc.html",
-  "IosContextMenu.dc.html",
-  "IosAddToPlaylist.dc.html",
-  "IosSortFilter.dc.html",
-  "IosDownloads.dc.html",
-  "IosAudioQuality.dc.html",
-  "IosWelcome.dc.html",
-  "AndroidSearchStart.dc.html",
-  "AndroidPlaylist.dc.html",
-  "AndroidArtistAbout.dc.html",
-  "AndroidLyrics.dc.html",
-  "AndroidQueue.dc.html",
-  "AndroidContextMenu.dc.html",
-  "AndroidAddToPlaylist.dc.html",
-  "AndroidSortFilter.dc.html",
-  "AndroidDownloads.dc.html",
-  "AndroidAudioQuality.dc.html",
-  "AndroidWelcome.dc.html",
-  "IosSourceDetail.dc.html",
-  "IosTokenEmpty.dc.html",
-  "IosTokenBusy.dc.html",
-  "IosTokenError.dc.html",
-  "IosTextPrompt.dc.html",
-  "AndroidSourceDetail.dc.html",
-  "AndroidTokenEmpty.dc.html",
-  "AndroidTokenBusy.dc.html",
-  "AndroidTokenError.dc.html",
-  "AndroidTextPrompt.dc.html"
- ],
- "notes": {
-  "t_ios": {
-   "x": 0,
-   "y": 1330,
-   "text": "iOS 26 \u00b7 Liquid Glass",
-   "kind": "title1",
-   "maxW": 3760
-  },
-  "t_and": {
-   "x": 0,
-   "y": 2560,
-   "text": "Android \u00b7 Material 3 Expressive",
-   "kind": "title1",
-   "maxW": 3760
-  },
-  "t_light": {
-   "x": 0,
-   "y": 3790,
-   "text": "Light theme \u00b7 iOS then Android",
-   "kind": "title1",
-   "maxW": 3760
-  },
-  "t_ios2": {
-   "x": 0,
-   "y": 5130,
-   "text": "iOS 26 \u00b7 Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome",
-   "kind": "title1",
-   "maxW": 5170
-  },
-  "t_ios3": {
-   "x": 0,
-   "y": 7650,
-   "text": "iOS 26 \u00b7 Text input: source detail, API token sheet (empty, checking, error), short text prompt",
-   "kind": "title1",
-   "maxW": 3000
-  },
-  "t_and3": {
-   "x": 0,
-   "y": 8870,
-   "text": "Android \u00b7 Text input: source detail, API token sheet (empty, checking, error), short text prompt",
-   "kind": "title1",
-   "maxW": 3000
-  },
-  "t_and2": {
-   "x": 0,
-   "y": 6350,
-   "text": "Android \u00b7 Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome",
-   "kind": "title1",
-   "maxW": 5170
-  }
- },
- "designSystems": []
+  "order": [
+    "Main.dc.html",
+    "IosHome.dc.html",
+    "IosSearch.dc.html",
+    "IosArtist.dc.html",
+    "IosAlbum.dc.html",
+    "IosNowPlaying.dc.html",
+    "IosLibrary.dc.html",
+    "IosSettings.dc.html",
+    "IosTrackMenu.dc.html",
+    "AndroidHome.dc.html",
+    "AndroidSearch.dc.html",
+    "AndroidArtist.dc.html",
+    "AndroidAlbum.dc.html",
+    "AndroidNowPlaying.dc.html",
+    "AndroidLibrary.dc.html",
+    "AndroidSettings.dc.html",
+    "AndroidTrackMenu.dc.html",
+    "IosHomeLight.dc.html",
+    "IosNowPlayingLight.dc.html",
+    "IosLibraryLight.dc.html",
+    "IosSettingsLight.dc.html",
+    "AndroidHomeLight.dc.html",
+    "AndroidNowPlayingLight.dc.html",
+    "AndroidLibraryLight.dc.html",
+    "AndroidSettingsLight.dc.html",
+    "IosSearchStart.dc.html",
+    "IosPlaylist.dc.html",
+    "IosArtistAbout.dc.html",
+    "IosLyrics.dc.html",
+    "IosQueue.dc.html",
+    "IosContextMenu.dc.html",
+    "IosAddToPlaylist.dc.html",
+    "IosSortFilter.dc.html",
+    "IosDownloads.dc.html",
+    "IosAudioQuality.dc.html",
+    "IosWelcome.dc.html",
+    "AndroidSearchStart.dc.html",
+    "AndroidPlaylist.dc.html",
+    "AndroidArtistAbout.dc.html",
+    "AndroidLyrics.dc.html",
+    "AndroidQueue.dc.html",
+    "AndroidContextMenu.dc.html",
+    "AndroidAddToPlaylist.dc.html",
+    "AndroidSortFilter.dc.html",
+    "AndroidDownloads.dc.html",
+    "AndroidAudioQuality.dc.html",
+    "AndroidWelcome.dc.html",
+    "IosSourceDetail.dc.html",
+    "IosTokenEmpty.dc.html",
+    "IosTokenBusy.dc.html",
+    "IosTokenError.dc.html",
+    "IosTextPrompt.dc.html",
+    "AndroidSourceDetail.dc.html",
+    "AndroidTokenEmpty.dc.html",
+    "AndroidTokenBusy.dc.html",
+    "AndroidTokenError.dc.html",
+    "AndroidTextPrompt.dc.html",
+    "Brand.dc.html",
+    "AppIcon.dc.html",
+    "SplashiOS.dc.html",
+    "SplashiOSLight.dc.html",
+    "SplashAndroid.dc.html",
+    "SplashAndroidLight.dc.html"
+  ],
+  "pages": [],
+  "title": "Musicplayer app design"
 }

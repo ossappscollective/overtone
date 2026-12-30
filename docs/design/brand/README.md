@@ -1,0 +1,56 @@
+# Brand: name, icon, splash
+
+Status: **designed, not applied**. `App_Resources/` still holds the NativeScript template icons and the name `Music Player`. Preview images: `../previews/16-brand-name-and-mark.png`, `17-brand-app-icon.png`, `18-brand-splash.png`. Boards: `../boards/{Brand,AppIcon,SplashiOS,SplashiOSLight,SplashAndroid,SplashAndroidLight}.dc.html`.
+
+## Name
+
+**Overtone** (lower case in the wordmark: `overtone`). An overtone is a higher tone that sounds above a note and gives it its colour. The mark is that picture: a large fundamental with two smaller tones stacked above it (it also reads as three noteheads). Three tones for three sources (Local, Tidal, YouTube Music), heard as one sound.
+Tagline: *Every source, one sound.*
+
+Availability is **not verified**. A quick web search found no music player or streaming app called Overtone (only a practice app, tuner apps and a meditation app), but store listings, trademarks, domains and the GitHub org were not checked. Alternates if it is taken: **Timbre**, **Tutti** (Tutti has sheet-music apps).
+
+The name only changes the display name: `CFBundleDisplayName` in `App_Resources/iOS/Info.plist` and `app_name` in `App_Resources/Android/src/main/res/values/strings.xml` (today `"Music Player"`, with literal quotes: remove them). Bundle id, package name and repo name stay.
+
+## The mark
+
+Three tilted ellipses on a 108 x 108 grid (same grid as the Android adaptive icon). Tones, bottom to top, `cx, cy, rx, ry, rotation`:
+
+| Tone | cx | cy | rx | ry | rot | colour (dark) | colour (light) |
+|---|---|---|---|---|---|---|---|
+| 1 fundamental | 54 | 72 | 24 | 12 | -2 | `#8C7BFF` | `#5B45D6` |
+| 2 overtone | 56 | 49 | 15 | 8 | 3 | `#B7A9FF` | `#8470F0` |
+| 3 overtone | 52 | 32 | 9 | 6 | -4 | `#E3DEFF` | `#C9BEFF` |
+
+Gaps between tones are 3 units: do not close them (they keep the tones separate at 29 px). The mark spans x 30 to 78, y 26 to 84, inside the 66 dp Android safe circle. The icon background is a vertical gradient `#2D2187` to `#150E3A` with a soft radial glow of `#8C7BFF` at 30 % (centre 50 % / 42 %). Wordmark: Figtree 800, lower case, tracking -0.045 em.
+
+## Files here
+
+| File | Use |
+|---|---|
+| `mark-dark.svg`, `mark-light.svg`, `mark-mono.svg` | Mark only, transparent, tight viewBox. In-app logo (Welcome, About). |
+| `ios-icon-default.svg` / `-dark.svg` / `-tinted.svg` and `ios-icon-*-1024.png` | The three iOS 18+ appearances, full square, no rounded corners (iOS masks it). |
+| `ios-layer-background.svg`, `ios-layer-tone-1/2/3-*.svg` | Layers for an Icon Composer (`.icon`) file: the system adds the Liquid Glass depth, do not paint highlights. |
+| `ic_launcher.xml`, `ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml` | Android adaptive icon, drop-in vector drawables (`res/mipmap-anydpi-v26/` for the first, `res/drawable/` for the rest). The monochrome layer makes the Material You themed icon. |
+| `ic_stat_overtone.xml` | Notification small icon, 24 dp, white (use in the media notification and downloads). |
+| `android-*.svg`, `notification-icon.svg` | The same as plain SVG, for editing. |
+| `play-store-icon-512.png` | Play Store listing icon (full square). |
+
+## Where each goes (NativeScript)
+
+| Target | Location | Notes |
+|---|---|---|
+| iOS app icon | `App_Resources/iOS/Assets.xcassets/AppIcon.appiconset/` | Easiest: one 1024 px `ios-icon-default-1024.png` plus the dark and tinted variants (Xcode 15+ single-size icon set). Or an Icon Composer `.icon` file from the layer SVGs for the iOS 26 glass look. |
+| iOS launch screen | `App_Resources/iOS/LaunchScreen.storyboard` | Static. Background `#0E0E14` (use a named colour with a light value `#F7F6FB`), mark `mark-dark.svg` / `mark-light.svg` centred at 104 pt wide, wordmark `overtone` 44 pt below it. No animation (iOS does not allow one). |
+| Android launcher icon | `App_Resources/Android/src/main/res/` | The XML drawables above, `android:icon="@mipmap/ic_launcher"` and `android:roundIcon="@mipmap/ic_launcher"` in the manifest. |
+| Android splash | `App_Resources/Android/src/main/res/values/` + `values-night/` | Android 12+ `Theme.SplashScreen`: `windowSplashScreenBackground` = `#0E0E14` (night) / `#F7F6FB` (day), `windowSplashScreenAnimatedIcon` = foreground drawable on a `#2D2187` circle (day: `#E3DEFF` with the light tones), `postSplashScreenTheme` = the app theme. Keep the icon inside the central 2/3 of the 288 dp area. |
+| Launch animation | in app, first frame | See below. |
+
+## Launch animation
+
+Tones drop in and settle: the fundamental never moves; middle at 180 ms, top at 360 ms offset by 90 ms each; spring stiffness 380, damping ratio 0.65; total about 650 ms, then the Home screen cross-fades in. With reduced motion on, show the final frame immediately. The splash (static on iOS, system-controlled on Android) must show the final stacked frame so there is no jump.
+
+## Rules
+
+- Never recolour the tones by source: the source colours (`tidal`, `yt`, `local`) stay in dots and badges only.
+- Keep three distinct lightness steps in the mono and tinted variants.
+- Do not add text to the icon.

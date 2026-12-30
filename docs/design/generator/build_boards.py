@@ -1180,6 +1180,165 @@ class Component extends DCLogic {
 '''
 
 
+# ---------------------------------------------------------------- Brand: name, icon, splash
+BR = dict(bg='#0E0E14', ink='#E8E6F2', ink2='#BDBACB', ink3='#8C899C', surface='#17171F', hair='rgba(255,255,255,.08)',
+          s1='#8C7BFF', s2='#B7A9FF', s3='#E3DEFF', deep1='#2D2187', deep2='#150E3A',
+          l_bg='#F7F6FB', l_s1='#5B45D6', l_s2='#8470F0', l_s3='#C9BEFF', l_ink='#14131C', l_ink2='#4A485C')
+_gid = [0]
+STONES = [  # bottom, middle, top   (108 x 108 grid, safe circle r=33 around 54,54)
+    (54, 72, 24, 12, -2), (56, 49, 15, 8, 3), (52, 32, 9, 6, -4)]
+
+
+def stones_g(cols, op=1):
+    out = ''
+    for (cx, cy, rx, ry, rot), col in zip(STONES, cols):
+        out += '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" transform="rotate(%s %s %s)" fill="%s" opacity="%s"/>' % (cx, cy, rx, ry, rot, cx, cy, col, op)
+    return out
+
+
+def svg_mark(px, cols):
+    h = px * 62 / 52
+    return '<svg width="%s" height="%s" viewBox="28 24 52 62" style="display:block;flex-shrink:0" aria-hidden="true">%s</svg>' % (round(px, 1), round(h, 1), stones_g(cols))
+
+
+def svg_icon(px, bgc=('#2D2187', '#150E3A'), cols=None, scale=1.12, mask=True, glow=True, flat=None, shape='ios'):
+    _gid[0] += 1
+    g = 'g%d' % _gid[0]
+    cols = cols or (BR['s1'], BR['s2'], BR['s3'])
+    rx = {'ios': 24.2, 'circle': 54, 'squircle': 38, 'round': 24, 'none': 0, 'drop': 54}[shape]
+    bgfill = ('<rect width="108" height="108" rx="%s" fill="%s"/>' % (rx, flat)) if flat else (
+        '<defs><linearGradient id="%sa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>'
+        '<radialGradient id="%sb" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#8C7BFF" stop-opacity=".30"/><stop offset="1" stop-color="#8C7BFF" stop-opacity="0"/></radialGradient></defs>'
+        '<rect width="108" height="108" rx="%s" fill="url(#%sa)"/>%s' % (g, bgc[0], bgc[1], g, rx, g, ('<rect width="108" height="108" rx="%s" fill="url(#%sb)"/>' % (rx, g)) if glow else ''))
+    drop = ' style="border-radius:50%% 50%% 50%% 8%%"' if shape == 'drop' else ''
+    return ('<svg width="%s" height="%s" viewBox="0 0 108 108" style="display:block;flex-shrink:0"%s aria-hidden="true">%s<g transform="translate(54 54) scale(%s) translate(-54 -54)">%s</g></svg>'
+            % (px, px, drop, bgfill, scale, stones_g(cols)))
+
+
+def wordmark(size, col, ex=''):
+    return '<div style="font-size:%spx;font-weight:800;letter-spacing:-.045em;line-height:1;color:%s;%s">overtone</div>' % (size, col, ex)
+
+
+def tx(s, size=14, w=500, col=None, ex=''):
+    return '<div style="font-size:%spx;font-weight:%s;color:%s;line-height:1.45;%s">%s</div>' % (size, w, col or BR['ink2'], ex, s)
+
+
+def cap(s, col=None):
+    return '<div style="font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:%s">%s</div>' % (col or BR['ink3'], s)
+
+
+def bwrap(w, h, inner, bg=None, pad=64):
+    return '<div style="position:relative;width:%spx;height:%spx;overflow:hidden;background:%s;color:%s;font-family:\'Figtree\',system-ui,sans-serif;padding:%spx;box-sizing:border-box">%s</div>' % (w, h, bg or BR['bg'], BR['ink'], pad, inner)
+
+
+def col_(items, gap=14, ex=''):
+    return '<div style="display:flex;flex-direction:column;gap:%spx;%s">%s</div>' % (gap, ex, ''.join(items))
+
+
+def row_(items, gap=14, ex=''):
+    return '<div style="display:flex;flex-direction:row;gap:%spx;%s">%s</div>' % (gap, ex, ''.join(items))
+
+
+def swatch(hexv, name, dark_text=False):
+    return row_(['<div style="width:44px;height:44px;border-radius:12px;background:%s;border:1px solid rgba(255,255,255,.12);flex-shrink:0"></div>' % hexv,
+                 col_([tx(name, 13.5, 700, BR['ink']), tx(hexv, 12, 500, BR['ink3'], 'font-family:IBM Plex Mono,monospace')], 2)], 12, 'align-items:center')
+
+
+def frame_tile(t, label, offs):
+    # offs: dy for (bottom, middle, top) and opacity
+    s = ''
+    for (cx, cy, rx, ry, rot), col, (dy, op) in zip(STONES, (BR['s1'], BR['s2'], BR['s3']), offs):
+        s += '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" transform="translate(0 %s) rotate(%s %s %s)" fill="%s" opacity="%s"/>' % (cx, cy, rx, ry, dy, rot, cx, cy, col, op)
+    return col_(['<div style="width:150px;height:150px;border-radius:24px;background:%s;display:flex;align-items:center;justify-content:center"><svg width="104" height="124" viewBox="28 -6 52 92" style="display:block">%s</svg></div>' % (BR['surface'], s),
+                 tx(t, 12, 700, BR['ink'], 'font-family:IBM Plex Mono,monospace'), tx(label, 12, 500, BR['ink3'])], 6)
+
+
+def b_brand():
+    dk = (BR['s1'], BR['s2'], BR['s3'])
+    lt = (BR['l_s1'], BR['l_s2'], BR['l_s3'])
+    left = col_([svg_icon(300, shape='ios'), wordmark(100, BR['ink'], 'margin-top:26px'),
+                 tx('Every source, one sound.', 24, 600, BR['ink'], 'margin-top:4px'),
+                 tx('Local files, Tidal and YouTube Music in one library, one queue, one search.', 15, 500, BR['ink2'], 'max-width:430px')], 8, 'width:520px')
+    why = col_([cap('The name'), tx('An <b style="color:#E8E6F2">overtone</b> is a higher tone that sounds above a note and gives it its colour. The mark is that picture: a large fundamental with two smaller tones stacked above it, which also reads as three noteheads. Three tones, three sources (Local, Tidal, YouTube Music), heard as one sound. Eight letters, lower case, easy to say and to type into a search bar.', 15, 500),
+                cap('Name choice', None), tx('<b style="color:#E8E6F2">Overtone</b> is the pick. Alternates if it is taken: <b style="color:#E8E6F2">Timbre</b> and <b style="color:#E8E6F2">Tutti</b>. A quick search found no music player or streaming app called Overtone, only a practice app, tuner apps and a meditation app, but I could not check store listings or trademarks: verify the App Store and Play names, the <span style="font-family:IBM Plex Mono,monospace">overtone.*</span> domains and the GitHub org before committing.', 14, 500),
+                cap('Where the name goes'), tx('Display name only: <span style="font-family:IBM Plex Mono,monospace">CFBundleDisplayName</span> and <span style="font-family:IBM Plex Mono,monospace">android:label</span>. The bundle id and the repo name do not change.', 14, 500)], 10, 'width:470px')
+    sw = col_([cap('Mark colours'), swatch(BR['s1'], 'Tone 1, fundamental'), swatch(BR['s2'], 'Tone 2, overtone'), swatch(BR['s3'], 'Tone 3, overtone'), swatch(BR['deep1'], 'Icon background, top'), swatch(BR['deep2'], 'Icon background, bottom'),
+               cap('Light mark', None), swatch(BR['l_s1'], 'Tone 1, light'), swatch(BR['l_s2'], 'Tone 2, light'), swatch(BR['l_s3'], 'Tone 3, light')], 10, 'width:300px')
+    lock = row_([col_([cap('Lockups'), row_([svg_mark(56, dk), wordmark(64, BR['ink'])], 18, 'align-items:center'),
+                       '<div style="margin-top:10px;display:flex;flex-direction:row;align-items:center;gap:18px;background:%s;border-radius:24px;padding:22px 26px">%s%s</div>' % (BR['l_bg'], svg_mark(56, lt), wordmark(64, BR['l_ink']))], 14),
+                 col_([cap('Size ladder'), row_([svg_icon(120), svg_icon(87), svg_icon(60), svg_icon(40), svg_icon(29)], 18, 'align-items:flex-end'),
+                       tx('180, 120, 87, 60, 40 and 29 px: the three tones stay separate down to 29 px because the gaps are 3 units wide on a 108 unit grid.', 12.5, 500, BR['ink3'], 'max-width:420px')], 14)], 56)
+    anim = col_([cap('Launch animation (Android splash and the first app screen)'), row_([
+        frame_tile('0 ms', 'tones above, hidden', [(-26, 0), (-34, 0), (-42, 0)]),
+        frame_tile('180 ms', 'base lands', [(0, 1), (-18, .7), (-30, .3)]),
+        frame_tile('360 ms', 'middle lands', [(0, 1), (0, 1), (-16, .7)]),
+        frame_tile('560 ms', 'top lands, settles', [(0, 1), (0, 1), (0, 1)]),
+        col_([tx('Spring (stiffness 380, damping .65), 90 ms between tones, the fundamental never moves. Total 650 ms, then the home screen cross-fades in. Skipped when the system asks for reduced motion: the final frame is shown at once.', 13, 500, BR['ink2'], 'max-width:340px')], 4, 'padding-left:16px')], 18, 'align-items:flex-start')], 12)
+    body = row_([left, col_([row_([why, sw], 60), lock, anim], 40)], 70)
+    return bwrap(1880, 1180, body)
+
+
+def b_icons():
+    dk = (BR['s1'], BR['s2'], BR['s3'])
+    mono = ('#FFFFFF',) * 3
+
+    def lab(t, s=None):
+        return col_([cap(t, BR['ink']), tx(s, 12.5, 500, BR['ink3'], 'max-width:300px') if s else ''], 3)
+
+    ios = row_([col_([svg_icon(260), lab('Default', 'Brand colours on the violet gradient.')], 12),
+                col_([svg_icon(260, bgc=('#2A2A38', '#12121A'), glow=False), lab('Dark', 'Near black, same tones (the tones carry the colour).')], 12),
+                col_([svg_icon(260, flat='#000000', cols=('#FFFFFF', '#CFCFCF', '#9A9A9A'), glow=False), lab('Tinted / mono', 'Grey ramp on black: the system tints it. Keep three distinct lightness steps.')], 12),
+                col_([lab('iOS 26 layered (Icon Composer)', 'Export the background and each tone as its own layer so Liquid Glass can give depth. Specular and blur are applied by the system, do not paint them.'),
+                      row_([svg_icon(110, bgc=('#2D2187', '#150E3A')), '<div style="width:110px;height:110px;border-radius:26px;background:#1a1a22;display:flex;align-items:center;justify-content:center">%s</div>' % svg_mark(60, (BR['s1'], 'none', 'none')),
+                            '<div style="width:110px;height:110px;border-radius:26px;background:#1a1a22;display:flex;align-items:center;justify-content:center">%s</div>' % svg_mark(60, ('none', BR['s2'], 'none')),
+                            '<div style="width:110px;height:110px;border-radius:26px;background:#1a1a22;display:flex;align-items:center;justify-content:center">%s</div>' % svg_mark(60, ('none', 'none', BR['s3']))], 10)], 12, 'width:490px')], 40)
+    layers = row_([col_([svg_icon(200, shape='none', scale=1, glow=True, cols=('none', 'none', 'none')), lab('Background layer', 'Solid gradient, full bleed 108 x 108 dp.')], 10),
+                   col_(['<div style="width:200px;height:200px;background:repeating-conic-gradient(#222 0 25%%, #1a1a1a 0 50%%) 50%% / 16px 16px;position:relative"><svg width="200" height="200" viewBox="0 0 108 108" style="position:absolute;left:0;top:0">%s<circle cx="54" cy="54" r="33" fill="none" stroke="#ff7a59" stroke-width=".5" stroke-dasharray="2 2"/></svg></div>' % stones_g(dk), lab('Foreground layer', 'Tones inside the 66 dp safe circle (dashed).')], 10),
+                   col_(['<div style="width:200px;height:200px;background:repeating-conic-gradient(#222 0 25%%, #1a1a1a 0 50%%) 50%% / 16px 16px"><svg width="200" height="200" viewBox="0 0 108 108">%s</svg></div>' % stones_g(('#fff',) * 3), lab('Monochrome layer', 'Alpha only. Used for the themed icon.')], 10)], 28)
+    masks = row_([col_([svg_icon(110, shape=s), tx(n, 12, 600, BR['ink3'])], 8, 'align-items:center') for s, n in (('circle', 'Circle'), ('squircle', 'Squircle'), ('round', 'Rounded square'))], 22)
+    themed = row_([col_([svg_icon(110, flat='#E3DEFF', cols=('#5B45D6',) * 3, scale=1.12, shape='circle'), tx('Themed, light', 12, 600, BR['ink3'])], 8, 'align-items:center'),
+                   col_([svg_icon(110, flat='#3A2C94', cols=('#E3DEFF',) * 3, scale=1.12, shape='circle'), tx('Themed, dark', 12, 600, BR['ink3'])], 8, 'align-items:center'),
+                   col_(['<div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:20px;background:#000;border:1px solid rgba(255,255,255,.1)">%s%s</div>' % (svg_mark(18, mono), tx('Notification', 12.5, 600, '#fff')), tx('Small icon, white, 24 dp', 12, 600, BR['ink3'])], 8, 'align-items:center;justify-content:center')], 30)
+    store = row_([col_([svg_icon(150, shape='round'), tx('Play Store 512 px, full square, no mask baked in', 12, 500, BR['ink3'], 'max-width:170px')], 8),
+                  col_([tx('Sizes to export', 13, 700, BR['ink']), tx('iOS: 1024 px master (Default, Dark, Tinted), Icon Composer layers.<br>Android: adaptive foreground, background and monochrome vector drawables (108 dp), Play Store 512 px, notification small icon vector.', 13, 500, BR['ink2'], 'max-width:460px')], 6)], 26)
+    body = col_([cap('iOS 26 · Liquid Glass icon (system applies the mask and the glass)'), ios, '<div style="height:10px"></div>', cap('Android · Adaptive icon, 108 dp, safe zone 66 dp'), layers,
+                 row_([col_([cap('Launcher masks'), masks], 14), col_([cap('Material You themed icon and notification'), themed], 14), col_([cap('Play Store'), store], 14)], 64)], 18)
+    return bwrap(1880, 1180, body, pad=56)
+
+
+def b_splash(plat, light):
+    bg = BR['l_bg'] if light else BR['bg']
+    cols = (BR['l_s1'], BR['l_s2'], BR['l_s3']) if light else (BR['s1'], BR['s2'], BR['s3'])
+    ink = BR['l_ink'] if light else BR['ink']
+    if plat == 'ios':
+        mid = col_([svg_mark(104, cols), wordmark(44, ink, 'margin-top:26px')], 0, 'align-items:center')
+        note = 'Launch screen (static)'
+    else:
+        circ = '<div style="width:192px;height:192px;border-radius:96px;background:%s;display:flex;align-items:center;justify-content:center;overflow:hidden">%s</div>' % ('#E3DEFF' if light else BR['deep1'], svg_mark(78, cols))
+        mid = circ
+        note = 'Android 12 splash (icon + background colour)'
+    foot = '<div style="position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:%s;opacity:.5">%s</div>' % (ink, note)
+    return '<div style="position:relative;width:390px;height:844px;overflow:hidden;background:%s;font-family:\'Figtree\',system-ui,sans-serif;display:flex;align-items:center;justify-content:center">%s%s</div>' % (bg, mid, foot)
+
+
+def brand_boards(out):
+    files = {'Brand': (b_brand(), 'Overtone · Name and mark', 1880, 1180), 'AppIcon': (b_icons(), 'Overtone · App icon', 1880, 1180)}
+    for plat, pn in (('ios', 'iOS'), ('and', 'Android')):
+        for light in (False, True):
+            files['Splash%s%s' % (pn, 'Light' if light else '')] = (b_splash(plat, light), '%s · Splash%s' % (pn, ' · light' if light else ''), 390, 844)
+    ent = {}
+    for k, (body, title, w, h) in files.items():
+        html = TEMPLATE.replace('@@TITLE@@', title).replace('@@BODY@@', body)
+        assert '{{' not in html, k
+        with open(os.path.join(out, k + '.dc.html'), 'w') as f:
+            f.write(html)
+        ent[k + '.dc.html'] = {'title': title, 'w': w, 'h': h}
+    xs = {'Brand': (0, 10400), 'AppIcon': (1960, 10400), 'SplashiOS': (3920, 10400), 'SplashiOSLight': (4390, 10400), 'SplashAndroid': (4860, 10400), 'SplashAndroidLight': (5330, 10400)}
+    for k, (x, y) in xs.items():
+        ent[k + '.dc.html'].update({'x': x, 'y': y})
+    return ent
+
+
 def build():
     global PLAT, C, THEME, PRE, UID
     os.makedirs(OUT, exist_ok=True)
@@ -1217,10 +1376,11 @@ def build():
             entry['is_interactive'] = True
         boards[fname] = entry
         order.append(fname)
+    bent = brand_boards(OUT)
     cj = {
         'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-30T14:05:00Z'}, 'title': 'Musicplayer app design', 'launch': {'view': 'canvas'}, 'pages': [],
-        'boards': dict([('Main.dc.html', {'x': 0, 'y': 0, 'w': 1880, 'h': 1180, 'title': 'Design direction'})] + list(boards.items())),
-        'order': ['Main.dc.html'] + order,
+        'boards': dict([('Main.dc.html', {'x': 0, 'y': 0, 'w': 1880, 'h': 1180, 'title': 'Design direction'})] + list(boards.items()) + list(bent.items())),
+        'order': ['Main.dc.html'] + order + list(bent.keys()),
         'notes': {
             't_ios': {'x': 0, 'y': 1330, 'text': 'iOS 26 · Liquid Glass', 'kind': 'title1', 'maxW': 3760},
             't_and': {'x': 0, 'y': 2560, 'text': 'Android · Material 3 Expressive', 'kind': 'title1', 'maxW': 3760},
@@ -1228,6 +1388,7 @@ def build():
             't_ios2': {'x': 0, 'y': 5130, 'text': 'iOS 26 · Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome', 'kind': 'title1', 'maxW': 5170},
             't_ios3': {'x': 0, 'y': 7650, 'text': 'iOS 26 · Text input: source detail, API token sheet (empty, checking, error), short text prompt', 'kind': 'title1', 'maxW': 3000},
             't_and3': {'x': 0, 'y': 8870, 'text': 'Android · Text input: source detail, API token sheet (empty, checking, error), short text prompt', 'kind': 'title1', 'maxW': 3000},
+            't_brand': {'x': 0, 'y': 10150, 'text': 'Brand · Name, app icon, splash screens', 'kind': 'title1', 'maxW': 5170},
             't_and2': {'x': 0, 'y': 6350, 'text': 'Android · Search start, playlist, artist bio, lyrics, queue, menus, downloads, audio, welcome', 'kind': 'title1', 'maxW': 5170},
         },
         'designSystems': [],
