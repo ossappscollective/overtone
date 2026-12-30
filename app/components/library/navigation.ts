@@ -24,7 +24,7 @@ export async function openDownloads(): Promise<void> {
 }
 
 export function openLikedSongs(): Promise<void> {
-    return openEntityList('Liked songs', async () => (await favourites.list('track')).map((liked) => liked.entity));
+    return openEntityList('Liked songs', async () => (await favourites.list('track')).map((liked) => liked.entity), { markSync: true });
 }
 
 export async function openLibraryEntity(entity: Entity): Promise<void> {

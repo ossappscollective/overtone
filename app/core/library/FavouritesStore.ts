@@ -2,7 +2,7 @@ import type { LinkStore } from '../hub/MusicHub';
 import type { SqlPort, SqlRow } from '../db/sqlPort';
 import { type Album, type Artist, SOURCE_IDS, type SourceId, type SourceRef, type Track } from '../model/types';
 import { parseEntityOfKind } from './entity';
-import { type Identity, IdentityIndex, type IdentityEntity, type IdentityKind, identityKey, identityOf, refSources } from './identity';
+import { type Identity, IdentityIndex, type IdentityEntity, type IdentityKind, identityKey, identityOf, refId, refSources } from './identity';
 
 export type FavouriteKind = IdentityKind;
 
@@ -11,6 +11,16 @@ export interface FavouriteChange {
     entity: IdentityEntity;
     liked: boolean;
     refs: SourceRef[];
+    /** The like was already there: a later match found the entity under a source it was missing from. */
+    learned?: boolean;
+}
+
+/** Sources whose account a like is mirrored to: a ref found there later is added to an existing like. */
+const MIRRORED_SOURCES: readonly SourceId[] = ['tidal'];
+
+export interface FavouritesOptions {
+    /** Asked before a ref found later is added to a like; `otherRefs` are those the like already has. Refuse to keep the like from reaching that source. */
+    acceptRef?(ref: SourceRef, kind: FavouriteKind, otherRefs: readonly SourceRef[]): Promise<boolean>;
 }
 
 export interface LikeOptions {
@@ -51,7 +61,8 @@ export class FavouritesStore {
     constructor(
         private readonly port: SqlPort,
         private readonly links?: LinkStore,
-        private readonly now: () => number = Date.now
+        private readonly now: () => number = Date.now,
+        private readonly options: FavouritesOptions = {}
     ) {}
 
     /** Called after each like and unlike made through `like` / `unlike` / `toggle`. Returns the function that stops listening. */
@@ -105,8 +116,92 @@ export class FavouritesStore {
         return [...found];
     }
 
+    /** Looking at an entity that is liked, but was found under a source the like lacks (a Tidal copy of a song liked on YouTube), adds that ref to the like: see `addRefs`. */
     async isLiked(entity: IdentityEntity): Promise<boolean> {
-        return (await this.matches(entity)).length > 0;
+        const rows = await this.matches(entity);
+        if (rows.length) {
+            await this.addRefs(entity, { rows });
+        }
+        return rows.length > 0;
+    }
+
+    /** The refs the like of an entity has, empty when it is not liked. */
+    async likedRefs(entity: IdentityEntity): Promise<SourceRef[]> {
+        return (await this.matches(entity)).map((row) => row.ref);
+    }
+
+    /**
+     * Gives the like that `entity` matches (or `options.target` does) the mirrored-source refs of `entity` it lacks, so the like reaches that source. Resolves with the refs added; nothing when the entity is not liked or `acceptRef` refuses.
+     */
+    async addRefs(entity: IdentityEntity, options: { target?: IdentityEntity; rows?: LikedRow[]; silent?: boolean } = {}): Promise<SourceRef[]> {
+        const rows = options.rows ?? (await this.matches(options.target ?? entity));
+        if (!rows.length) {
+            return [];
+        }
+        const have = new Set(rows.map((row) => refId(row.ref)));
+        const otherRefs = rows.map((row) => row.ref);
+        const fresh: SourceRef[] = [];
+        for (const ref of entity.refs) {
+            if (MIRRORED_SOURCES.includes(ref.source) && !have.has(refId(ref)) && !fresh.some((known) => refId(known) === refId(ref)) && (await (this.options.acceptRef?.(ref, entity.kind, otherRefs) ?? true))) {
+                fresh.push(ref);
+            }
+        }
+        if (!fresh.length) {
+            return [];
+        }
+        const [first] = rows;
+        const stored = parseEntityOfKind(entity.kind, first.json) ?? entity;
+        const merged = JSON.stringify({ ...stored, refs: [...stored.refs, ...fresh.filter((ref) => !stored.refs.some((known) => refId(known) === refId(ref)))] });
+        const identity = identityOf(entity);
+        await this.port.transaction(async (tx) => {
+            for (const ref of fresh) {
+                await tx.run(
+                    `INSERT INTO library_item (kind, source, source_id, unified_key, added_at, entity_json, code, mbid, fp, measure) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (kind, source, source_id) DO UPDATE SET unified_key = excluded.unified_key, entity_json = excluded.entity_json`,
+                    [entity.kind, ref.source, ref.id, first.unifiedKey, first.likedAt, merged, identity.code ?? null, identity.mbid ?? null, identity.fp, first.measure]
+                );
+            }
+            for (const row of rows) {
+                await tx.run('UPDATE library_item SET entity_json = ? WHERE kind = ? AND source = ? AND source_id = ?', [merged, entity.kind, row.ref.source, row.ref.id]);
+            }
+        });
+        this.indexes.delete(entity.kind);
+        if (!options.silent) {
+            this.notify({ entity, liked: true, refs: fresh, learned: true });
+        }
+        return fresh;
+    }
+
+    /**
+     * Takes the rows of these refs out of the likes, and only those: the other refs of the same like stay. Resolves with the likes touched and the refs each one still has (empty: no longer liked).
+     * Silent: a removal that came from a source is not sent back to it.
+     */
+    async removeRefs(kind: FavouriteKind, refs: readonly SourceRef[]): Promise<{ entity: IdentityEntity; remaining: SourceRef[] }[]> {
+        const touched: { entity: IdentityEntity; remaining: SourceRef[] }[] = [];
+        await this.port.transaction(async (tx) => {
+            for (const ref of refs) {
+                const row = await tx.get('SELECT unified_key, measure, entity_json FROM library_item WHERE kind = ? AND source = ? AND source_id = ?', [kind, ref.source, ref.id]);
+                if (!row) {
+                    continue;
+                }
+                await tx.run('DELETE FROM library_item WHERE kind = ? AND source = ? AND source_id = ?', [kind, ref.source, ref.id]);
+                const rest = await tx.all('SELECT source, source_id FROM library_item WHERE kind = ? AND unified_key = ? AND measure = ?', [kind, row.unified_key, row.measure]);
+                const entity = parseEntityOfKind(kind, String(row.entity_json ?? ''));
+                if (!entity) {
+                    continue;
+                }
+                const remaining = rest.map((other) => ({ source: SOURCE_IDS.find((source) => source === other.source) ?? 'local', id: String(other.source_id) }));
+                if (remaining.length) {
+                    const json = JSON.stringify({ ...entity, refs: entity.refs.filter((known) => known.source !== ref.source || known.id !== ref.id) });
+                    for (const other of remaining) {
+                        await tx.run('UPDATE library_item SET entity_json = ? WHERE kind = ? AND source = ? AND source_id = ?', [json, kind, other.source, other.id]);
+                    }
+                }
+                touched.push({ entity, remaining });
+            }
+        });
+        this.indexes.delete(kind);
+        return touched;
     }
 
     /** One answer per entity, in order: what a list needs to draw its hearts. */
@@ -134,7 +229,9 @@ export class FavouritesStore {
         if (!entity.refs.length) {
             throw new Error('Cannot like an entity without a source ref');
         }
-        if (await this.isLiked(entity)) {
+        const existing = await this.matches(entity);
+        if (existing.length) {
+            await this.addRefs(entity, { rows: existing, silent: options.silent });
             return false;
         }
         const identity = identityOf(entity);

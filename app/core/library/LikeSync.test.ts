@@ -7,6 +7,7 @@ import { album, artist, track } from '../testkit';
 import { FavouritesStore } from './FavouritesStore';
 import { LikeOutbox, MAX_ATTEMPTS, retryDelayMs } from './LikeOutbox';
 import { LikeSync, shouldPull } from './LikeSync';
+import { LikeDeclines, RemoteFavourites } from './RemoteFavourites';
 
 type Entity = Track | Album | Artist;
 
@@ -42,7 +43,20 @@ async function setup() {
     const outbox = new LikeOutbox(port, () => now);
     const account = new FakeAccount();
     let signedIn = true;
-    const sync = new LikeSync({ favourites, outbox, account: () => (signedIn ? account.asAccount() : undefined), now: () => now });
+    const sync = new LikeSync({ favourites, outbox, remote: new RemoteFavourites(port, () => now), declines: new LikeDeclines(port, () => now), account: () => (signedIn ? account.asAccount() : undefined), now: () => now });
+    // the subscriptions of the tests are fire and forget: a flush has to wait for the like it follows to be queued
+    const recording: Promise<void>[] = [];
+    const record = sync.record.bind(sync);
+    sync.record = (change) => {
+        const done = record(change);
+        recording.push(done);
+        return done;
+    };
+    const flush = sync.flush.bind(sync);
+    sync.flush = async () => {
+        await Promise.all(recording);
+        return flush();
+    };
     return { port, favourites, outbox, account, sync, clock, signOut: () => (signedIn = false), signIn: () => (signedIn = true) };
 }
 
@@ -220,7 +234,7 @@ describe('LikeSync', () => {
             account.remote.track = [newest, older];
             account.remote.album = [album('tidal', 'Record', 'A')];
             account.remote.artist = [artist('tidal', 'Band')];
-            expect(await sync.pull()).toEqual({ imported: { track: 2, album: 1, artist: 1 } });
+            expect(await sync.pull()).toMatchObject({ imported: { track: 2, album: 1, artist: 1 } });
             expect((await favourites.list('track')).map((item) => item.entity.title)).toEqual(['Newest', 'Older']);
             expect(await favourites.isLiked(newest)).toBe(true);
             expect(await outbox.count()).toBe(0);
@@ -244,7 +258,7 @@ describe('LikeSync', () => {
             const { favourites, sync, signOut } = await setup();
             await favourites.like(track('tidal', 'Local like', 'A'));
             signOut();
-            expect(await sync.pull()).toEqual({ imported: { track: 0, album: 0, artist: 0 } });
+            expect(await sync.pull()).toMatchObject({ imported: { track: 0, album: 0, artist: 0 } });
             expect(await favourites.count('track')).toBe(1);
         });
 

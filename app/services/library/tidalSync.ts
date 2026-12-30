@@ -1,7 +1,9 @@
 import { ApplicationSettings } from '@nativescript/core';
 import { writable } from 'svelte/store';
 import { LikeOutbox, retryDelayMs } from '~/core/library/LikeOutbox';
-import { LikeSync, type PullResult, shouldPull } from '~/core/library/LikeSync';
+import type { IdentityEntity } from '~/core/library/identity';
+import { LikeReconciler, RECONCILE_LIMIT, type ReconcileResult } from '~/core/library/LikeReconcile';
+import { LikeSync, type LikeState, type PullResult, shouldPull } from '~/core/library/LikeSync';
 import { positionsOfTidalTrack } from '~/core/library/tidalPlaylist';
 import type { Playlist, Track } from '~/core/model/types';
 import { TidalClient } from '~/sources/tidal/client';
@@ -10,20 +12,41 @@ import { tidalAuth } from '../app';
 import { nativeHttp } from '../http';
 import { tidalSession } from '../tidal/TidalLoginService';
 import { libraryPort } from './port';
-import { favourites } from './stores';
+import { favourites, likeDeclines, links, remoteFavourites } from './stores';
 
 const PULL_INTERVAL_MS = 6 * 3_600_000;
+const RECONCILE_INTERVAL_MS = 6 * 3_600_000;
+const RECONCILE_DELAY_MS = 4000;
+const KEY_RECONCILED_AT = 'tidal_likes_reconciled_at';
 const KEY_PULLED_AT = 'tidal_favourites_pulled_at';
 const KEY_PULLED_USER = 'tidal_favourites_pulled_user';
 
 const tidal = new TidalSource(new TidalClient(nativeHttp, tidalAuth));
 const outbox = new LikeOutbox(libraryPort);
-const sync = new LikeSync({ favourites, outbox, account: () => (tidalAuth.isLoggedIn ? tidal.account : undefined), now: Date.now });
+const sync = new LikeSync({ favourites, outbox, remote: remoteFavourites, declines: likeDeclines, account: () => (tidalAuth.isLoggedIn ? tidal.account : undefined), now: Date.now });
 
-/** Counts up when the Tidal favourites brought something new, so a list that shows them knows to reload. */
+const reconciler = new LikeReconciler({
+    favourites,
+    links,
+    declines: likeDeclines,
+    remote: remoteFavourites,
+    lookup: {
+        byIsrc: (isrc, signal) => tidal.byIsrc(isrc, signal),
+        search: async (query, signal) => {
+            const { tracks, albums, artists } = await tidal.search(query, { limit: 10, signal });
+            return { tracks, albums, artists };
+        }
+    },
+    now: Date.now
+});
+
+/** Counts up when the Tidal favourites brought something new or took something away, so a list that shows them knows to reload. */
 export const tidalFavouritesVersion = writable(0);
+/** Counts up when the outbox changed (a like left, or was queued, or got its Tidal match): what draws the "not synced" marker redraws. */
+export const likeSyncVersion = writable(0);
 
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let reconcileTimer: ReturnType<typeof setTimeout> | undefined;
 let pulling: Promise<void> | undefined;
 let started = false;
 
@@ -32,6 +55,7 @@ export async function flushLikes(): Promise<void> {
     try {
         const { failed, sent } = await sync.flush();
         DEV_LOG && console.log('tidal likes flushed', sent, failed);
+        likeSyncVersion.update((version) => version + 1);
         if (failed && !retryTimer) {
             retryTimer = setTimeout(() => {
                 retryTimer = undefined;
@@ -52,10 +76,12 @@ async function pull(force: boolean): Promise<PullResult | undefined> {
     const result = await sync.pull();
     ApplicationSettings.setString(KEY_PULLED_USER, String(userId));
     ApplicationSettings.setNumber(KEY_PULLED_AT, Date.now());
-    if (result.imported.track + result.imported.album + result.imported.artist) {
+    const changed = (counts: PullResult['imported']) => counts.track + counts.album + counts.artist;
+    if (changed(result.imported) + changed(result.removed)) {
         tidalFavouritesVersion.update((version) => version + 1);
     }
-    DEV_LOG && console.log('tidal favourites imported', JSON.stringify(result.imported));
+    likeSyncVersion.update((version) => version + 1);
+    DEV_LOG && console.log('tidal favourites imported', JSON.stringify(result.imported), 'removed', JSON.stringify(result.removed));
     return result;
 }
 
@@ -68,6 +94,42 @@ export function pullTidalFavourites(force = false): Promise<void> {
     return pulling;
 }
 
+/**
+ * Looks for the Tidal copy of the likes that have none and queues their push (throttled, a few searches per run; `force` skips the throttle). Never throws.
+ */
+export async function reconcileLikes(force = false): Promise<ReconcileResult | undefined> {
+    const lastAt = ApplicationSettings.getNumber(KEY_RECONCILED_AT, 0);
+    if (!tidalAuth.isLoggedIn || !shouldPull(lastAt || undefined, Date.now(), RECONCILE_INTERVAL_MS, force)) {
+        return undefined;
+    }
+    try {
+        const result = await reconciler.run();
+        // a run that hit its cap leaves likes unchecked: the next start goes on instead of waiting out the interval
+        if (!result.failed && result.checked < RECONCILE_LIMIT) {
+            ApplicationSettings.setNumber(KEY_RECONCILED_AT, Date.now());
+        }
+        DEV_LOG && console.log('tidal likes reconciled', JSON.stringify(result));
+        if (result.matched) {
+            tidalFavouritesVersion.update((version) => version + 1);
+            await flushLikes();
+        }
+        return result;
+    } catch (error) {
+        console.error('likes reconcile failed', error);
+        return undefined;
+    }
+}
+
+/** Where a liked item stands against the Tidal account, for the "not synced" marker; undefined when it is not liked or Tidal is signed out (nothing to sync with). */
+export async function likeStateOf(entity: IdentityEntity): Promise<LikeState | undefined> {
+    return tidalAuth.isLoggedIn ? sync.stateOf(entity) : undefined;
+}
+
+/** The same for a list of liked items (their own refs, one outbox read); empty marks when signed out. */
+export async function likeStatesOf(entities: readonly IdentityEntity[]): Promise<(LikeState | undefined)[]> {
+    return tidalAuth.isLoggedIn ? sync.statesOf(entities) : entities.map(() => undefined);
+}
+
 /** "Sync now": sends what is queued, imports the account's favourites, and says what happened in one line. Never throws. */
 export async function syncTidalNow(): Promise<string> {
     if (!tidalAuth.isLoggedIn) {
@@ -76,13 +138,15 @@ export async function syncTidalNow(): Promise<string> {
     try {
         const { sent, failed } = await sync.flush();
         const result = await pull(true);
+        const matched = (await reconcileLikes(true))?.matched ?? 0;
         const imported = result ? result.imported : { track: 0, album: 0, artist: 0 };
         const parts = [
             imported.track ? `${imported.track} ${imported.track === 1 ? 'song' : 'songs'}` : '',
             imported.album ? `${imported.album} ${imported.album === 1 ? 'album' : 'albums'}` : '',
             imported.artist ? `${imported.artist} ${imported.artist === 1 ? 'artist' : 'artists'}` : ''
         ].filter(Boolean);
-        return [parts.length ? `Imported ${parts.join(', ')}` : 'Favourites are up to date', sent ? `sent ${sent}` : '', failed ? `${failed} will be retried` : ''].filter(Boolean).join(' · ');
+        const removed = result ? result.removed.track + result.removed.album + result.removed.artist : 0;
+        return [parts.length ? `Imported ${parts.join(', ')}` : 'Favourites are up to date', removed ? `${removed} removed on Tidal` : '', matched ? `${matched} found on Tidal` : '', sent ? `sent ${sent}` : '', failed ? `${failed} will be retried` : ''].filter(Boolean).join(' · ');
     } catch (error) {
         console.error('tidal sync failed', error);
         return 'Could not reach Tidal';
@@ -95,11 +159,20 @@ export function startTidalSync() {
         return;
     }
     started = true;
-    favourites.subscribe((change) => void sync.record(change).then(flushLikes, (error) => console.error('likes queue failed', error)));
+    favourites.subscribe((change) => {
+        void sync.record(change).then(flushLikes, (error) => console.error('likes queue failed', error));
+        // a like that has no Tidal ref yet: look for its Tidal copy soon, once for a burst of likes
+        if (change.liked && !change.learned && !change.refs.some((ref) => ref.source === 'tidal')) {
+            clearTimeout(reconcileTimer);
+            reconcileTimer = setTimeout(() => void reconcileLikes(true), RECONCILE_DELAY_MS);
+        }
+    });
     let wasLoggedIn = false;
     tidalSession.subscribe(({ loggedIn }) => {
         if (loggedIn && !wasLoggedIn) {
-            void flushLikes().then(() => pullTidalFavourites());
+            void flushLikes()
+                .then(() => pullTidalFavourites())
+                .then(() => reconcileLikes());
         }
         wasLoggedIn = loggedIn;
     });

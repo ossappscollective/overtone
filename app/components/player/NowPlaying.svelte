@@ -3,6 +3,7 @@
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { AccessibilityRole, View } from '@nativescript/core';
     import { onDestroy, onMount } from 'svelte';
+    import type { LikeState } from '~/core/library/LikeSync';
     import type { DownloadItem } from '~/core/download/DownloadManager';
     import { artistOfTrack } from '~/core/library/PlayHistoryStore';
     import { SOURCE_LABEL } from '~/core/library/availability';
@@ -12,6 +13,7 @@
     import { tokenColors } from '~/helpers/tokens';
     import { downloads, player, playerState } from '~/services/app';
     import { favourites } from '~/services/library/stores';
+    import { likeStateOf, likeSyncVersion } from '~/services/library/tidalSync';
     import { showOutputPicker } from '~/services/player/OutputPicker';
     import { enabledSources } from '~/services/library/sources';
     import { browseMode } from '~/services/settings';
@@ -24,6 +26,7 @@
     import QualityPill from '../common/QualityPill.svelte';
     import SeekBar from '../common/SeekBar.svelte';
     import SourceBadge from '../common/SourceBadge.svelte';
+    import SyncMark from '../common/SyncMark.svelte';
     import { blendHex } from '~/core/ui/color';
     import { tintSheetBackground } from '../common/sheetBackground';
     import { tintAlpha, tintGradient } from './coverTint';
@@ -76,6 +79,21 @@
         favourites
             .isLiked(liking)
             .then((state) => !stale && (liked = state))
+            .catch(() => undefined);
+        return () => (stale = true);
+    });
+
+    let syncState = $state<LikeState | undefined>();
+    $effect(() => {
+        const liking = track;
+        void [liked, $likeSyncVersion];
+        if (!liking || !liked) {
+            syncState = undefined;
+            return;
+        }
+        let stale = false;
+        likeStateOf(liking)
+            .then((state) => !stale && (syncState = state))
             .catch(() => undefined);
         return () => (stale = true);
     });
@@ -180,6 +198,7 @@
                     <label class="mpNowArtist" lineBreak="end" maxLines={1} ontap={openArtist} text={names} />
                 </stacklayout>
                 <IconButton col={1} color={liked ? $tokenColors.primary : $tokenColors.ink} fill={liked} icon={liked ? 'ph-fill-heart' : 'ph-heart'} label={liked ? 'Remove from favourites' : 'Add to favourites'} onTap={toggleLike} size={28} />
+                <SyncMark col={1} horizontalAlignment="right" marginRight={2} marginTop={2} size={12} state={syncState} verticalAlignment="top" />
             </gridlayout>
             <stacklayout marginTop={8} row={4}>
                 <gridlayout columns="auto,*,auto">

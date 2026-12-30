@@ -29,7 +29,7 @@ export async function openEntity(entity: Entity, context: readonly Track[] = [])
 }
 
 /** A page that lists entities (Recently played, New arrivals, Liked songs, "Show all" of a rail). */
-export async function openEntityList(title: string, load: () => Promise<Entity[]>): Promise<void> {
+export async function openEntityList(title: string, load: () => Promise<Entity[]>, options: { markSync?: boolean } = {}): Promise<void> {
     const EntityListPage = (await import('./EntityListPage.svelte')).default;
-    navigate({ page: EntityListPage, props: { title, load } });
+    navigate({ page: EntityListPage, props: { title, load, markSync: options.markSync } });
 }

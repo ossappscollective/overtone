@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { LikeState } from '~/core/library/LikeSync';
     import type { Track } from '~/core/model/types';
     import { formatDuration, qualityLabel } from '~/core/ui/quality';
     import { downloads } from '~/services/app';
@@ -8,6 +9,7 @@
     import QualityPill from './QualityPill.svelte';
     import { type Segment, segmentClass } from './segment';
     import SourceBadges from './SourceBadges.svelte';
+    import SyncMark from './SyncMark.svelte';
 
     interface Props {
         track: Track;
@@ -24,13 +26,15 @@
         segment?: Segment;
         /** Badges as a string where UPPERCASE plays (`tY`), when the source that plays is not the first ref (a fallback). */
         sourceCode?: string;
+        /** Liked songs: where the like stands against the Tidal account; a small mark shows when it is not there. */
+        syncState?: LikeState;
         onTap?: () => void;
         /** The "..." button. The long press opens the same menu by default. */
         onMore?: (event: { object: unknown }) => void;
         onLongPress?: (event: { object: unknown }) => void;
         [key: string]: any;
     }
-    const { handle = false, number = undefined, onLongPress = undefined, onMore = undefined, onTap = undefined, playing = false, segment = undefined, sourceCode = undefined, subtitle = undefined, track, unavailable = false, ...rest }: Props = $props();
+    const { handle = false, number = undefined, onLongPress = undefined, onMore = undefined, onTap = undefined, playing = false, segment = undefined, sourceCode = undefined, subtitle = undefined, syncState = undefined, track, unavailable = false, ...rest }: Props = $props();
     const line = $derived(subtitle ?? [track.artists.map((artist) => artist.name).join(', '), track.album?.title].filter(Boolean).join(' · '));
     const quality = $derived(qualityLabel(track.refs.find((ref) => ref.quality)?.quality));
     const downloaded = $derived(downloads.isDownloaded(track));
@@ -69,6 +73,7 @@
         {#if downloaded}
             <Icon class="mpTrackMore" marginRight={6} name="ph-cloud-check" size={18} verticalAlignment="middle" />
         {/if}
+        <SyncMark marginRight={6} state={syncState} verticalAlignment="middle" />
         {#if track.durationMs > 0}
             <label class="mpTrackDuration" text={formatDuration(track.durationMs)} verticalAlignment="middle" />
         {/if}
