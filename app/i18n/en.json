@@ -1,0 +1,12 @@
+{
+    "app_name": "Music Player",
+    "search": "Search",
+    "library": "Library",
+    "settings": "Settings",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next",
+    "previous": "Previous",
+    "stop": "Stop",
+    "tap_to_open": "Tap to open"
+}
