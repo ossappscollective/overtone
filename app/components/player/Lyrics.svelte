@@ -2,15 +2,17 @@
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import type { CollectionView as NativeCollectionView } from '@nativescript-community/ui-collectionview';
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
+    import type { Label } from '@nativescript-community/ui-label';
     import { AccessibilityRole, ApplicationSettings } from '@nativescript/core';
     import { NO_LYRICS, type Lyrics, lyricsFooter } from '~/core/lyrics/types';
-    import { lineLook, lineProgress, sungLength } from '~/core/lyrics/lineView';
+    import { lineLook, lineProgress, lineSpans, sungLength } from '~/core/lyrics/lineView';
     import { blendHex } from '~/core/ui/color';
     import { tokenColors } from '~/helpers/tokens';
     import { player, playerState } from '~/services/app';
     import { getLyrics } from '~/services/library/lyrics';
     import { shareText } from '~/services/shareText';
     import Icon from '../common/Icon.svelte';
+    import { setLineSpans } from './lineText';
     import { stableId } from '../common/listKeys';
 
     interface Props {
@@ -74,6 +76,26 @@
         }
     });
 
+    interface LineTextParams {
+        text: string;
+        sung: number;
+        ink: string;
+        dim: string;
+    }
+    // the text goes in as a native attributed string: a <formattedstring> child breaks when the collection view recycles the cell
+    function lineText(node: NativeViewElementNode<Label>, params: LineTextParams) {
+        const apply = (next: LineTextParams) => {
+            const label = node.nativeView;
+            if (label.nativeTextViewProtected) {
+                setLineSpans(label, lineSpans(next.text, next.sung, next.ink, next.dim));
+            } else {
+                label.once('loaded', () => setLineSpans(label, lineSpans(next.text, next.sung, next.ink, next.dim)));
+            }
+        };
+        apply(params);
+        return { update: apply };
+    }
+
     function cycleSize() {
         sizeIndex = (sizeIndex + 1) % TEXT_SIZES.length;
         ApplicationSettings.setNumber(KEY_SIZE, sizeIndex);
@@ -85,16 +107,7 @@
     {#if lyrics.lines.length}
         <CollectionView bind:element={list} {items} itemIdGenerator={(item) => stableId(item.key)} row={0}>
             {#snippet children({ item })}
-                {#if item.current && item.sung > 0}
-                    <label class={`mpLyricLine ${item.blurClass}`} fontSize={textSize} lineHeight={textSize * 1.18} ontap={() => synced && item.timeMs !== undefined && player.seek(item.timeMs)} textWrap={true}>
-                        <formattedstring>
-                            <span color={$tokenColors.ink} text={item.text.slice(0, item.sung)} />
-                            <span color={dim} text={item.text.slice(item.sung)} />
-                        </formattedstring>
-                    </label>
-                {:else}
-                    <label class={`mpLyricLine ${item.blurClass}`} fontSize={textSize} lineHeight={textSize * 1.18} ontap={() => synced && item.timeMs !== undefined && player.seek(item.timeMs)} opacity={item.opacity} text={item.text} textWrap={true} />
-                {/if}
+                <label class={`mpLyricLine ${item.blurClass}`} fontSize={textSize} lineHeight={textSize * 1.18} accessibilityLabel={item.text} ontap={() => synced && item.timeMs !== undefined && player.seek(item.timeMs)} opacity={item.opacity} textWrap={true} use:lineText={{ text: item.text, sung: item.sung, ink: $tokenColors.ink, dim }} />
             {/snippet}
         </CollectionView>
     {:else}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineLook, lineProgress, sungLength } from './lineView';
+import { lineLook, lineProgress, lineSpans, sungLength } from './lineView';
 import { parseLrc, parsePlain } from './lrc';
 
 const lines = parseLrc('[00:10.00]one\n[00:20.00]two\n[00:40.00]three');
@@ -57,5 +57,22 @@ describe('sungLength', () => {
 
     it('is nothing for an empty line', () => {
         expect(sungLength('', 0.8)).toBe(0);
+    });
+});
+
+describe('lineSpans', () => {
+    it('is one span in the text colour for a line that is not being sung', () => {
+        expect(lineSpans('hello world', 0, '#111111', '#999999')).toEqual([{ text: 'hello world', color: '#111111' }]);
+    });
+
+    it('splits the line in what is sung and what is left', () => {
+        expect(lineSpans('hello world', 5, '#111111', '#999999')).toEqual([
+            { text: 'hello', color: '#111111' },
+            { text: ' world', color: '#999999' }
+        ]);
+    });
+
+    it('is a single sung span once the whole line is sung', () => {
+        expect(lineSpans('hello', 5, '#111111', '#999999')).toEqual([{ text: 'hello', color: '#111111' }]);
     });
 });

@@ -38,3 +38,19 @@ export function sungLength(text: string, progress: number): number {
     const sung = Math.round(progress * words.length);
     return words.slice(0, sung).join(' ').length;
 }
+
+export interface LineSpan {
+    text: string;
+    color: string;
+}
+
+/** The spans of one lyric line: the part already sung in the text colour, the rest dimmed. */
+export function lineSpans(text: string, sung: number, ink: string, dim: string): LineSpan[] {
+    if (sung <= 0 || sung >= text.length) {
+        return [{ text, color: ink }];
+    }
+    return [
+        { text: text.slice(0, sung), color: ink },
+        { text: text.slice(sung), color: dim }
+    ];
+}
