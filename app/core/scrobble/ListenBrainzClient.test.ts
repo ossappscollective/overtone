@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HttpPort, HttpRequest, HttpResponse } from '../source';
 import { track } from '../testkit';
-import { ListenBrainzClient } from './ListenBrainzClient';
+import { ListenBrainzClient, listenBrainzApiRoot } from './ListenBrainzClient';
 import { listenOf } from './listen';
 
 function reply(status: number, body: unknown, headers: Record<string, string> = {}): HttpResponse {
@@ -89,5 +89,35 @@ describe('ListenBrainzClient', () => {
         });
         const result = await new ListenBrainzClient(http).submit('secret-token', listens);
         expect(JSON.stringify(result)).not.toContain('secret-token');
+    });
+});
+
+describe('listenBrainzApiRoot', () => {
+    it('takes a bare server address and adds the API version', () => {
+        expect(listenBrainzApiRoot('https://lb.example.com')).toBe('https://lb.example.com/1');
+        expect(listenBrainzApiRoot('  http://192.168.1.5:8100/  ')).toBe('http://192.168.1.5:8100/1');
+    });
+
+    it('keeps an address that already names the version, and a sub path (compatible servers)', () => {
+        expect(listenBrainzApiRoot('https://lb.example.com/1/')).toBe('https://lb.example.com/1');
+        expect(listenBrainzApiRoot('http://host:42010/apis/listenbrainz')).toBe('http://host:42010/apis/listenbrainz/1');
+    });
+
+    it('refuses what is not an http address', () => {
+        expect(listenBrainzApiRoot('')).toBeUndefined();
+        expect(listenBrainzApiRoot('lb.example.com')).toBeUndefined();
+        expect(listenBrainzApiRoot('ftp://lb.example.com')).toBeUndefined();
+    });
+});
+
+describe('ListenBrainzClient with a custom server', () => {
+    it('reads the base url at each call so a change in settings applies at once', async () => {
+        const { http, requests } = stub(() => reply(200, { valid: true, user_name: 'martin' }));
+        let root = 'https://one.example/1';
+        const client = new ListenBrainzClient(http, () => root);
+        await client.validateToken('tok');
+        root = 'https://two.example/1';
+        await client.validateToken('tok');
+        expect(requests.map((request) => request.url)).toEqual(['https://one.example/1/validate-token', 'https://two.example/1/validate-token']);
     });
 });

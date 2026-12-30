@@ -1,7 +1,16 @@
 import type { HttpPort, HttpResponse } from '../source';
 import { type Listen, toPayload } from './listen';
 
-const BASE_URL = 'https://api.listenbrainz.org/1';
+export const DEFAULT_API_ROOT = 'https://api.listenbrainz.org/1';
+
+/** What the user typed for a self-hosted server as the API root (`…/1`), or undefined when it is not an http address. */
+export function listenBrainzApiRoot(input: string): string | undefined {
+    const trimmed = input.trim().replace(/\/+$/, '');
+    if (!/^https?:\/\/[^/\s]+/i.test(trimmed)) {
+        return undefined;
+    }
+    return /\/1$/.test(trimmed) ? trimmed : `${trimmed}/1`;
+}
 
 export type TokenCheck = { kind: 'valid'; userName: string } | { kind: 'invalid'; message: string } | { kind: 'unreachable'; message: string };
 
@@ -32,12 +41,12 @@ async function errorOf(response: HttpResponse): Promise<string | undefined> {
 export class ListenBrainzClient {
     constructor(
         private readonly http: HttpPort,
-        private readonly baseUrl = BASE_URL
+        private readonly apiRoot: () => string = () => DEFAULT_API_ROOT
     ) {}
 
     async validateToken(token: string, signal?: AbortSignal): Promise<TokenCheck> {
         try {
-            const response = await this.http.request({ url: `${this.baseUrl}/validate-token`, headers: { Authorization: `Token ${token}` }, cache: { policy: 'noCache' }, signal });
+            const response = await this.http.request({ url: `${this.apiRoot()}/validate-token`, headers: { Authorization: `Token ${token}` }, cache: { policy: 'noCache' }, signal });
             const body = await response.json<{ valid?: boolean; user_name?: string; message?: string }>();
             return body.valid && body.user_name ? { kind: 'valid', userName: body.user_name } : { kind: 'invalid', message: body.message ?? 'Invalid token' };
         } catch (error) {
@@ -56,7 +65,7 @@ export class ListenBrainzClient {
     private async send(token: string, type: 'single' | 'import' | 'playing_now', payload: unknown[], signal?: AbortSignal): Promise<SubmitResult> {
         let response: HttpResponse;
         try {
-            response = await this.http.request({ url: `${this.baseUrl}/submit-listens`, method: 'POST', headers: { Authorization: `Token ${token}` }, body: { listen_type: type, payload }, cache: { policy: 'noCache' }, signal });
+            response = await this.http.request({ url: `${this.apiRoot()}/submit-listens`, method: 'POST', headers: { Authorization: `Token ${token}` }, body: { listen_type: type, payload }, cache: { policy: 'noCache' }, signal });
         } catch (error) {
             return { kind: 'retry', message: this.scrub(error, token) };
         }

@@ -2,7 +2,7 @@ import { ApplicationSettings } from '@nativescript/core';
 import { get, writable } from 'svelte/store';
 import { retryDelayMs } from '~/core/library/LikeOutbox';
 import type { Track } from '~/core/model/types';
-import { ListenBrainzClient, type TokenCheck } from '~/core/scrobble/ListenBrainzClient';
+import { DEFAULT_API_ROOT, ListenBrainzClient, listenBrainzApiRoot, type TokenCheck } from '~/core/scrobble/ListenBrainzClient';
 import { ScrobbleOutbox } from '~/core/scrobble/ScrobbleOutbox';
 import { type ScrobbleStatus, Scrobbler } from '~/core/scrobble/Scrobbler';
 import { nativeHttp } from '../http';
@@ -14,6 +14,7 @@ const TOKEN_KEY = 'listenbrainz_token';
 const KEY_ENABLED = 'listenbrainz_enabled';
 const KEY_USER = 'listenbrainz_user';
 const KEY_STATUS = 'listenbrainz_status';
+const KEY_SERVER = 'listenbrainz_server';
 
 function storedStatus(): ScrobbleStatus {
     try {
@@ -26,15 +27,20 @@ function storedStatus(): ScrobbleStatus {
 export const listenBrainzEnabled = writable<boolean>(ApplicationSettings.getBoolean(KEY_ENABLED, false));
 /** The ListenBrainz user the saved token belongs to (not a secret). */
 export const listenBrainzUser = writable<string>(ApplicationSettings.getString(KEY_USER, ''));
+/** API root of the server, the official one unless the user runs their own. */
+export const listenBrainzServer = writable<string>(ApplicationSettings.getString(KEY_SERVER, DEFAULT_API_ROOT));
 export const scrobbleStatus = writable<ScrobbleStatus>(storedStatus());
 
 listenBrainzEnabled.subscribe((value) => ApplicationSettings.setBoolean(KEY_ENABLED, value));
 listenBrainzUser.subscribe((value) => ApplicationSettings.setString(KEY_USER, value));
+listenBrainzServer.subscribe((value) => ApplicationSettings.setString(KEY_SERVER, value));
+
+const apiRoot = () => get(listenBrainzServer);
 
 const outbox = new ScrobbleOutbox(libraryPort);
 
 export const scrobbler = new Scrobbler({
-    client: new ListenBrainzClient(nativeHttp),
+    client: new ListenBrainzClient(nativeHttp, apiRoot),
     outbox,
     token: () => nativeVault.get(TOKEN_KEY),
     enabled: () => get(listenBrainzEnabled),
@@ -82,11 +88,16 @@ export function scrobbleListened(track: Track, listenedMs: number): void {
 
 export const hasListenBrainzToken = (): boolean => !!nativeVault.get(TOKEN_KEY);
 
-/** Checks the token with ListenBrainz. A valid one is saved, remembered by its user name and switches scrobbling on. */
-export async function connectListenBrainz(token: string): Promise<TokenCheck> {
+/** Checks the token with the server (`server` empty means the official one). A valid one is saved with the server, remembered by its user name and switches scrobbling on. */
+export async function connectListenBrainz(token: string, server = ''): Promise<TokenCheck> {
     const trimmed = token.trim();
-    const check = await new ListenBrainzClient(nativeHttp).validateToken(trimmed);
+    const root = server.trim() ? listenBrainzApiRoot(server) : DEFAULT_API_ROOT;
+    if (!root) {
+        return { kind: 'invalid', message: 'The server address must start with http:// or https://' };
+    }
+    const check = await new ListenBrainzClient(nativeHttp, () => root).validateToken(trimmed);
     if (check.kind === 'valid') {
+        listenBrainzServer.set(root);
         nativeVault.set(TOKEN_KEY, trimmed);
         listenBrainzUser.set(check.userName);
         listenBrainzEnabled.set(true);
@@ -100,6 +111,7 @@ export function disconnectListenBrainz(): void {
     nativeVault.remove(TOKEN_KEY);
     listenBrainzUser.set('');
     listenBrainzEnabled.set(false);
+    listenBrainzServer.set(DEFAULT_API_ROOT);
 }
 
 /** "Submit pending": sends everything waiting now and says what happened in one line. */
