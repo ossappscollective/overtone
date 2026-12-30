@@ -73,10 +73,10 @@ function createAccount(client: TidalClient): SourceAccount {
         },
         renamePlaylist: (id, title, description = '') => client.editPlaylist(id, title, description),
         deletePlaylist: (id) => client.deletePlaylist(id),
-        async addToPlaylist(id, tracks, allowDuplicates = false) {
+        async addToPlaylist(id, tracks, duplicates = false) {
             const ids = tracks.flatMap((track) => tidalIdOf(track) ?? []);
             if (ids.length) {
-                await client.addToPlaylist(id, ids, allowDuplicates);
+                await client.addToPlaylist(id, ids, duplicates);
             }
         },
         removeFromPlaylist: (id, index) => client.removeFromPlaylist(id, index),
@@ -107,6 +107,11 @@ export class TidalSource implements Source {
             artists: json.artists.items.map(mapArtist),
             playlists: json.playlists.items.map(mapPlaylist)
         };
+    }
+
+    /** The tracks of the catalog with this ISRC (a recording can have several: remasters, regional editions). */
+    async byIsrc(isrc: string, signal?: AbortSignal): Promise<Track[]> {
+        return (await this.client.tracksByIsrc(isrc, { signal })).map(mapTrack);
     }
 
     /** The user's mixes as one shelf of playlists. Signed out there are none, which is not a failure. */

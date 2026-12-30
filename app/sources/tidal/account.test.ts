@@ -136,6 +136,12 @@ describe('Tidal playlists', () => {
         expect(http.requests[1].form).toMatchObject({ trackIds: '11', onDupes: 'ADD' });
     });
 
+    it("asks Tidal to skip a song the playlist holds with 'skip'", async () => {
+        const { http, account } = await sourceWith((request) => (request.method === 'POST' ? response(200, {}) : response(200, playlistJson, { etag: '"3"' })));
+        await account.addToPlaylist('abc-1', [tidalTrack(11)], 'skip');
+        expect(http.requests[1].form).toMatchObject({ trackIds: '11', onDupes: 'SKIP' });
+    });
+
     it('removes by index and moves with toIndex, both with the etag', async () => {
         const { http, account } = await sourceWith((request) => (!request.method ? response(200, playlistJson, { ETag: '"9"' }) : response(200, {})));
         await account.removeFromPlaylist('abc-1', 3);

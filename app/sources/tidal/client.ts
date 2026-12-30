@@ -3,6 +3,7 @@ import { TidalAuth, TidalLoginError } from './auth';
 import { TIDAL } from './config';
 import type { TidalAlbumJson, TidalArtistJson, TidalPlaylistJson, TidalTrackJson } from './mappers';
 import { type TidalGenreJson, type TidalMixesPageJson, parseMixItems } from './mixes';
+import { parseSimilarArtists } from './similar';
 
 export class TidalApiError extends Error {
     constructor(
@@ -95,6 +96,11 @@ export class TidalClient {
         return this.v1<TidalSearchJson>('search/', { query: term, limit }, { ...options, cache: SEARCH_CACHE });
     }
 
+    /** The tracks that carry this ISRC in the session's country catalog. */
+    async tracksByIsrc(isrc: string, options: CallOptions = {}): Promise<TidalTrackJson[]> {
+        return (await this.v1<Page<TidalTrackJson>>('tracks', { isrc }, { ...options, cache: SEARCH_CACHE })).items;
+    }
+
     artist(id: string, options: CallOptions = {}): Promise<TidalArtistJson> {
         return this.v1<TidalArtistJson>(`artists/${id}`, {}, options);
     }
@@ -107,8 +113,9 @@ export class TidalClient {
         return (await this.v1<Page<TidalAlbumJson>>(`artists/${id}/albums`, { limit: 100, filter }, options)).items;
     }
 
+    /** v2 `similarArtists` relationship: the v1 `artists/{id}/similar` answers 404 for every artist. */
     async artistSimilar(id: string, options: CallOptions = {}): Promise<TidalArtistJson[]> {
-        return (await this.v1<Page<TidalArtistJson>>(`artists/${id}/similar`, {}, options)).items;
+        return parseSimilarArtists(await this.openApi(`artists/${id}/relationships/similarArtists`, { countryCode: this.countryCode, include: 'similarArtists,similarArtists.profileArt' }, options));
     }
 
     async artistRadio(id: string, limit = 100): Promise<TidalTrackJson[]> {
@@ -284,8 +291,8 @@ export class TidalClient {
         return this.serialized(uuid, async () => this.write('DELETE', `playlists/${uuid}`, {}, { etag: await this.playlistEtag(uuid) }));
     }
 
-    addToPlaylist(uuid: string, trackIds: readonly string[], allowDuplicates: boolean): Promise<void> {
-        return this.serialized(uuid, async () => this.write('POST', `playlists/${uuid}/items`, { trackIds: trackIds.join(','), onDupes: allowDuplicates ? 'ADD' : 'FAIL' }, { etag: await this.playlistEtag(uuid) }));
+    addToPlaylist(uuid: string, trackIds: readonly string[], duplicates: boolean | 'skip'): Promise<void> {
+        return this.serialized(uuid, async () => this.write('POST', `playlists/${uuid}/items`, { trackIds: trackIds.join(','), onDupes: duplicates === 'skip' ? 'SKIP' : duplicates ? 'ADD' : 'FAIL' }, { etag: await this.playlistEtag(uuid) }));
     }
 
     removeFromPlaylist(uuid: string, index: number): Promise<void> {

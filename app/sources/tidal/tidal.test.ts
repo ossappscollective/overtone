@@ -142,6 +142,16 @@ describe('TidalSource', () => {
         expect(http.requests[0].headers?.['X-Tidal-Token']).toBeDefined();
     });
 
+    it('finds the tracks of an ISRC', async () => {
+        const { http, source } = await sourceWith(() => response(200, { items: [{ id: 5, title: 'Get Lucky', duration: 369, isrc: 'USQX91300108', artists: [{ id: 1, name: 'Daft Punk' }] }] }));
+        const found = await source.byIsrc('USQX91300108');
+        expect(found.map((track) => track.refs[0].id)).toEqual(['5']);
+        const url = new URL(http.requests[0].url);
+        expect(url.pathname).toMatch(/\/tracks$/);
+        expect(url.searchParams.get('isrc')).toBe('USQX91300108');
+        expect(url.searchParams.get('countryCode')).toBe('DE');
+    });
+
     it('refreshes once on an expired token and retries', async () => {
         let calls = 0;
         const { http, source } = await sourceWith((request) => {

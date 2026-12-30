@@ -89,8 +89,8 @@ export interface SourceAccount {
     createPlaylist(title: string, description?: string): Promise<Playlist>;
     renamePlaylist(id: string, title: string, description?: string): Promise<void>;
     deletePlaylist(id: string): Promise<void>;
-    /** Tracks without a ref in this source are skipped. A duplicate is refused unless `allowDuplicates`. */
-    addToPlaylist(id: string, tracks: readonly Track[], allowDuplicates?: boolean): Promise<void>;
+    /** Tracks without a ref in this source are skipped. A duplicate is refused unless `duplicates` is true (added again) or `'skip'` (left out). */
+    addToPlaylist(id: string, tracks: readonly Track[], duplicates?: boolean | 'skip'): Promise<void>;
     removeFromPlaylist(id: string, index: number): Promise<void>;
     moveInPlaylist(id: string, from: number, to: number): Promise<void>;
 }

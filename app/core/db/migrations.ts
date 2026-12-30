@@ -206,7 +206,65 @@ const LIKE_OUTBOX: Migration = {
     ]
 };
 
-export const MIGRATIONS: readonly Migration[] = [INITIAL, DOWNLOAD_STATE, LIBRARY_DATA, LIKE_OUTBOX];
+const PLAYLIST_LINK: Migration = {
+    version: 6,
+    name: 'playlist link: which source playlist mirrors a local one',
+    statements: [
+        // a local playlist is the truth; this row says where its mirror lives (`etag`: the revision last seen there, when the source tells)
+        `CREATE TABLE playlist_link (
+            playlist_id TEXT NOT NULL,
+            source TEXT NOT NULL,
+            remote_id TEXT NOT NULL,
+            last_synced_at INTEGER,
+            etag TEXT,
+            PRIMARY KEY (playlist_id, source)
+        )`
+    ]
+};
+
+export const SCROBBLE_OUTBOX: Migration = {
+    version: 7,
+    name: 'scrobble outbox: listens waiting to be submitted to ListenBrainz',
+    statements: [
+        // `listen_key` de-dups: the same track started in the same second is one listen
+        `CREATE TABLE scrobble_outbox (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            listen_key TEXT NOT NULL UNIQUE,
+            listened_at INTEGER NOT NULL,
+            listen_json TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            retry_at INTEGER NOT NULL DEFAULT 0,
+            last_error TEXT
+        )`
+    ]
+};
+
+const REMOTE_FAVOURITES: Migration = {
+    version: 5,
+    name: 'remote favourites: what each account listed at the last complete pull, and the mirrors a source was refused',
+    statements: [
+        // the set a unlike is detected against: an id that was here and is gone from the next complete fetch was removed at the source
+        `CREATE TABLE remote_favourites (
+            source TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('track', 'album', 'artist')),
+            id TEXT NOT NULL,
+            seen_at INTEGER NOT NULL,
+            PRIMARY KEY (source, kind, id)
+        )`,
+        // the user removed the item at `source` while it stays liked through another ref: that ref must not push it back there
+        `CREATE TABLE like_declined (
+            source TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('track', 'album', 'artist')),
+            ref_source TEXT NOT NULL,
+            ref_id TEXT NOT NULL,
+            declined_at INTEGER NOT NULL,
+            PRIMARY KEY (source, kind, ref_source, ref_id)
+        )`
+    ]
+};
+
+export const MIGRATIONS: readonly Migration[] = [INITIAL, DOWNLOAD_STATE, LIBRARY_DATA, LIKE_OUTBOX, REMOTE_FAVOURITES, PLAYLIST_LINK, SCROBBLE_OUTBOX];
 
 const DESTRUCTIVE = /\bDROP\b|\bDELETE\s+FROM\b/i;
 
