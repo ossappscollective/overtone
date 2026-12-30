@@ -9,7 +9,7 @@
     import type { Entity, Playlist, Track } from '~/core/model/types';
     import { formatBytes } from '~/core/download/view';
     import { downloads, playTracks } from '~/services/app';
-    import { createTidalPlaylist, favourites, loadAlbumItems, loadArtistItems, loadTrackItems, playlists, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion } from '~/services/library';
+    import { createTidalPlaylist, favourites, loadAlbumItems, loadArtistItems, loadTrackItems, playlistLinks, playlists, tidalFavouritesVersion, tidalPlaylists, tidalPlaylistsVersion } from '~/services/library';
     import { scanState } from '~/services/local/scan';
     import { offline } from '~/services/offline';
     import { browseMode } from '~/services/settings';
@@ -49,6 +49,8 @@
     let albums = $state.raw<LibraryItem[]>([]);
     let artists = $state.raw<LibraryItem[]>([]);
     let playlistInfos = $state.raw<PlaylistInfo[]>([]);
+    // own playlists that mirror a Tidal one
+    let linkedIds = $state.raw(new Set<string>());
     // the playlists of the Tidal account: they open the source's playlist page and are not edited from here
     let tidalLists = $state.raw<Playlist[]>([]);
     // per category: the empty state of a tab must not flash while that tab is still loading
@@ -102,6 +104,7 @@
         const result = await (which === 'songs' ? loadTrackItems() : which === 'albums' ? loadAlbumItems() : which === 'artists' ? loadArtistItems() : playlists.list());
         const liked = await favourites.count('track');
         const remote = which === 'playlists' ? await tidalPlaylists() : undefined;
+        const linked = which === 'playlists' ? await playlistLinks.list() : [];
         if (current !== latestLoad) {
             return;
         }
@@ -114,6 +117,7 @@
         } else {
             playlistInfos = result as PlaylistInfo[];
             tidalLists = remote ?? [];
+            linkedIds = new Set(linked.map((link) => link.playlistId));
         }
         likedCount = liked;
         loadedCategories = loadedCategories.includes(which) ? loadedCategories : [...loadedCategories, which];
@@ -252,7 +256,7 @@
         {/snippet}
         {#snippet template_entry({ item })}
             {#if item.type === 'entry'}
-                <LibraryRow badges={showBadges} entity={item.entity} onTap={() => openEntry(item)} playlist={item.playlist} segment={item.segment} />
+                <LibraryRow badges={showBadges} entity={item.entity} onTap={() => openEntry(item)} linked={item.entity.kind === 'playlist' && linkedIds.has(item.entity.key ?? '')} playlist={item.playlist} segment={item.segment} />
             {/if}
         {/snippet}
     </CollectionView>

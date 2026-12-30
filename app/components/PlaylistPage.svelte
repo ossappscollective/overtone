@@ -8,12 +8,14 @@
     import { onDestroy, onMount } from 'svelte';
     import { availabilityOf, type TrackAvailability } from '~/core/library/availability';
     import type { PlaylistInfo } from '~/core/library/PlaylistStore';
+    import type { PlaylistLink } from '~/core/library/playlistLink';
+    import { exportReport } from '~/core/library/playlistLinkSync';
     import type { Artwork, Playlist, Track } from '~/core/model/types';
     import { TOKEN_NUMBERS } from '~/tokens';
     import { currentRealTheme } from '~/helpers/theme';
     import { tokenColors } from '~/helpers/tokens';
     import { downloads, hub, playerState, playTracks, player } from '~/services/app';
-    import { deleteTidalPlaylist, enabledSources, isOwnTidalPlaylist, moveInTidalPlaylist, playlists, removeTidalPlaylistItem, renameTidalPlaylist } from '~/services/library';
+    import { deleteTidalPlaylist, enabledSources, exportToTidal, isOwnTidalPlaylist, moveInTidalPlaylist, playlistLinks, playlists, removeTidalPlaylistItem, renameTidalPlaylist, saveSourcePlaylistLocally, syncWithTidal, tidalLinkOf } from '~/services/library';
     import { isIOS } from '~/utils/platform';
     import { isSameTrack } from './albumRows';
     import AppScreen from './common/AppScreen.svelte';
@@ -32,7 +34,8 @@
     import { longDuration } from './detail/format';
     import PlaylistCollage from './detail/PlaylistCollage.svelte';
     import { tintGradient } from './detail/tint';
-    import { openPlayFrom } from './menus/sheets';
+    import { openPlaylist } from './library/navigation';
+    import { openExportResult, openPlayFrom } from './menus/sheets';
     import MiniPlayer from './player/MiniPlayer.svelte';
 
     /** `playlistId`: a playlist of the user (the Library). `playlist`: one a source owns (Search, Home). */
@@ -50,6 +53,9 @@
     let loaded = $state(false);
     let error = $state<string | undefined>();
     let editing = $state(false);
+    // the Tidal playlist that mirrors this own playlist, once exported or imported with a link
+    let tidalLink = $state.raw<PlaylistLink | undefined>();
+    let busy = false;
     let scrollOffset = $state(0);
     let controller = new AbortController();
 
@@ -59,7 +65,7 @@
     const covers = $derived<Artwork[]>(info ? info.cover : remote?.artwork ? [remote.artwork] : tracks.flatMap((track) => (track.artwork ? [track.artwork] : [])).filter((artwork, index, all) => all.findIndex((other) => other.url === artwork.url) === index).slice(0, 4));
     const sources = $derived(info?.sources ?? [...new Set(tracks.flatMap((track) => track.refs.map((ref) => ref.source)))]);
     const totalMs = $derived(info?.durationMs ?? tracks.reduce((sum, track) => sum + track.durationMs, 0));
-    const meta = $derived(['Playlist', tracks.length ? `${tracks.length} songs` : '', longDuration(totalMs), playlistId ? 'Private' : ''].filter(Boolean).join(' · '));
+    const meta = $derived(['Playlist', tracks.length ? `${tracks.length} songs` : '', longDuration(totalMs), playlistId ? 'Private' : '', tidalLink ? 'Linked to Tidal' : ''].filter(Boolean).join(' · '));
     const tintAlpha = $derived(TOKEN_NUMBERS[$currentRealTheme === 'dark' || $currentRealTheme === 'black' ? 'dark' : 'light'].tintAlpha);
     const gradient = $derived(tintGradient($tokenColors.background, $tokenColors.tint, tintAlpha));
 
@@ -78,6 +84,7 @@
         try {
             if (playlistId) {
                 info = await playlists.get(playlistId);
+                tidalLink = await tidalLinkOf(playlistId);
                 tracks = (await playlists.entries(playlistId)).map((entry) => entry.track);
             } else if (remote) {
                 const page = await hub.playlist(remote, signal);
@@ -139,7 +146,7 @@
             return;
         }
         try {
-            await (playlistId ? playlists.delete(playlistId) : deleteTidalPlaylist(tidalId ?? ''));
+            await (playlistId ? Promise.all([playlists.delete(playlistId), playlistLinks.removeAll(playlistId)]) : deleteTidalPlaylist(tidalId ?? ''));
             goBack();
         } catch (caught) {
             console.error('delete playlist failed', caught);
@@ -156,14 +163,75 @@
         return id ? { playlist: { id, position, onRemoved: () => void load(), remove: () => removeTidalPlaylistItem(id, position) } } : undefined;
     }
 
+    /** Runs `job` once at a time, with `failure` as the toast when it throws. */
+    async function guarded(job: () => Promise<void>, failure: string) {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        try {
+            await job();
+        } catch (caught) {
+            console.error(failure, caught);
+            void showToast(`${failure}: ${caught instanceof Error ? caught.message : String(caught)}`);
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function exportToTidalNow(mirror: boolean) {
+        const id = playlistId;
+        if (!id || (mirror && !(await confirm({ title: 'Mirror to Tidal exactly', message: 'Songs on the Tidal playlist that are not in this playlist are removed from it, and its order follows this one.', okButtonText: 'Mirror', cancelButtonText: 'Cancel' })))) {
+            return;
+        }
+        await guarded(async () => {
+            void showToast(`Exporting ${title} to Tidal…`, { duration: 2500 });
+            const result = await exportToTidal(id, { mirror });
+            tidalLink = await tidalLinkOf(id);
+            await openExportResult(exportReport(title, result));
+        }, 'Could not export to Tidal');
+    }
+
+    async function syncNow() {
+        const id = playlistId;
+        if (id) {
+            await guarded(async () => {
+                void showToast('Syncing with Tidal…', { duration: 2000 });
+                const line = await syncWithTidal(id);
+                await load();
+                void showToast(line);
+            }, 'Could not sync with Tidal');
+        }
+    }
+
+    async function saveCopy() {
+        if (!remote) {
+            return;
+        }
+        await guarded(async () => {
+            const source = { ...remote, title: fetched?.title || remote.title, description: fetched?.description ?? remote.description, owner: fetched?.owner ?? remote.owner };
+            const { playlistId: copyId, added } = await saveSourcePlaylistLocally(source, tracks, { link: true });
+            void showToast(`Saved ${added} songs to your library`, { action: 'View', onAction: () => void openPlaylist(copyId) });
+        }, 'Could not save the playlist');
+    }
+
     function menuItems() {
+        const copy = remote?.refs[0] && (remote.refs[0].source === 'tidal' || remote.refs[0].source === 'youtube') ? [{ id: 'copy', title: 'Save to library as a local copy', onSelect: () => void saveCopy() }] : [];
         if (!playlistId && !tidalId) {
-            return [{ id: 'download', title: 'Download', onSelect: () => void download() }];
+            return [{ id: 'download', title: 'Download', onSelect: () => void download() }, ...copy];
         }
         return [
             { id: 'edit', title: 'Edit order', onSelect: () => (editing = true) },
             { id: 'rename', title: 'Rename', onSelect: () => void rename() },
             { id: 'download', title: 'Download', onSelect: () => void download() },
+            ...copy,
+            ...(playlistId ? [{ id: 'export', title: 'Export to Tidal', onSelect: () => void exportToTidalNow(false) }] : []),
+            ...(playlistId && tidalLink
+                ? [
+                      { id: 'sync', title: 'Sync now', onSelect: () => void syncNow() },
+                      { id: 'mirror', title: 'Mirror to Tidal exactly', onSelect: () => void exportToTidalNow(true) }
+                  ]
+                : []),
             { separator: true },
             { id: 'delete', title: 'Delete playlist', destructive: true, onSelect: () => void remove() }
         ];

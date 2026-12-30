@@ -4,6 +4,7 @@
     import { countText } from '~/core/library/libraryView';
     import { ARTWORK_RADIUS } from '~/utils/platform';
     import Artwork from '../common/Artwork.svelte';
+    import Icon from '../common/Icon.svelte';
     import { openEntityMenu } from '../common/entityMenu';
     import { type Segment, segmentClass } from '../common/segment';
     import SourceBadge from '../common/SourceBadge.svelte';
@@ -15,12 +16,14 @@
         entity: Entity;
         /** Set for an own playlist: its collage and counts. */
         playlist?: PlaylistInfo;
+        /** An own playlist that mirrors a Tidal playlist. */
+        linked?: boolean;
         segment?: Segment;
         /** Badges only show in All mode: a single-source scope shows none. */
         badges?: boolean;
         onTap: () => void;
     }
-    const { badges = true, entity, onTap, playlist = undefined, segment = undefined }: Props = $props();
+    const { badges = true, entity, linked = false, onTap, playlist = undefined, segment = undefined }: Props = $props();
 
     const title = $derived(entity.kind === 'artist' ? entity.name : entity.title);
     const subtitle = $derived.by(() => {
@@ -58,6 +61,9 @@
                     <SourceBadge marginRight={6} size={15} source={entity.refs[0].source} />
                 {:else}
                     <SourceBadges {refs} />
+                {/if}
+                {#if linked}
+                    <Icon accessibilityLabel="Linked to Tidal" decorative={false} marginRight={4} name="ph-link-simple" size={14} verticalAlignment="middle" />
                 {/if}
                 <label class="mpTrackSub" lineBreak="end" maxLines={1} text={subtitle} verticalAlignment="middle" />
             </stacklayout>
