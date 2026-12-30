@@ -1,7 +1,7 @@
 import { navigate } from '@shared/utils/svelte/ui';
 import type { Album, Artist, Entity, Playlist } from '~/core/model/types';
 import { favourites } from '~/services/library';
-import { openEntityList } from '../home/openEntity';
+import { openTrackList } from '../home/openEntity';
 
 export async function openPlaylist(playlistId: string): Promise<void> {
     const PlaylistPage = (await import('../PlaylistPage.svelte')).default;
@@ -24,7 +24,7 @@ export async function openDownloads(): Promise<void> {
 }
 
 export function openLikedSongs(): Promise<void> {
-    return openEntityList('Liked songs', async () => (await favourites.list('track')).map((liked) => liked.entity), { markSync: true });
+    return openTrackList('Liked songs', async () => (await favourites.list('track')).map((liked) => liked.entity), { markSync: true, icon: 'ph-fill-heart' });
 }
 
 export async function openLibraryEntity(entity: Entity): Promise<void> {

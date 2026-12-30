@@ -28,8 +28,14 @@ export async function openEntity(entity: Entity, context: readonly Track[] = [])
     }
 }
 
-/** A page that lists entities (Recently played, New arrivals, Liked songs, "Show all" of a rail). */
-export async function openEntityList(title: string, load: () => Promise<Entity[]>, options: { markSync?: boolean } = {}): Promise<void> {
+/** A page that lists albums or artists ("Jump back in", "Show all" of a rail). */
+export async function openEntityList(title: string, load: () => Promise<Entity[]>): Promise<void> {
     const EntityListPage = (await import('./EntityListPage.svelte')).default;
-    navigate({ page: EntityListPage, props: { title, load, markSync: options.markSync } });
+    navigate({ page: EntityListPage, props: { title, load } });
+}
+
+/** A page of songs with the hero of a playlist (Recently played, Liked songs, a mix, "Show all" songs). `icon` swaps the collage for a gradient tile. */
+export async function openTrackList(title: string, load: () => Promise<Track[]>, options: { markSync?: boolean; icon?: string } = {}): Promise<void> {
+    const TrackListPage = (await import('./TrackListPage.svelte')).default;
+    navigate({ page: TrackListPage, props: { title, load, markSync: options.markSync, icon: options.icon } });
 }

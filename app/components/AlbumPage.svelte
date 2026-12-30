@@ -20,7 +20,7 @@
     import { openEntityMenu, entityMenuItems } from './common/entityMenu';
     import { stableId } from './common/listKeys';
     import QualityPill from './common/QualityPill.svelte';
-    import { heroBarHeight } from './common/heroOffset';
+    import { heroBarHeight, listOffset } from './common/heroOffset';
     import { drawUnderPadding, pageBottom } from './common/safeArea';
     import { type Segment, segmentOf } from './common/segment';
     import Skeleton from './common/Skeleton.svelte';
@@ -137,7 +137,7 @@
 <AppScreen bottom={false} hero={true} heroHeight={300} menu={() => entityMenuItems(shown)} onBack={() => goBack()} rows="*,auto" {scrollOffset} title={shown.title}>
     <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
     <uirefreshlayout {refreshing} onrefresh={refresh}>
-        <CollectionView onscroll={(event) => (scrollOffset = Math.round(event.scrollOffset) || 0)} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
+        <CollectionView onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_header()}
                 <stacklayout>
                     <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroBarHeight + 8} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />
