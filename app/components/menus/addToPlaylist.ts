@@ -1,0 +1,18 @@
+import { identityOf, IdentityIndex } from '~/core/library/identity';
+import type { PlaylistEntry } from '~/core/library/PlaylistStore';
+import type { Track } from '~/core/model/types';
+
+/** Where a playlist holds the same song as `track` (same ref, ISRC or fingerprint): the rows a tap on "already added" removes. */
+export function positionsOf(entries: readonly PlaylistEntry[], track: Track): number[] {
+    const index = new IdentityIndex<number>();
+    for (const entry of entries) {
+        index.add(entry.position, identityOf(entry.track), entry.track.refs);
+    }
+    return index.find(identityOf(track), track.refs).sort((first, second) => first - second);
+}
+
+/** The songs a Tidal playlist can take (those with a Tidal ref) and how many cannot be added. */
+export function splitForTidal(tracks: readonly Track[]): { addable: Track[]; skipped: number } {
+    const addable = tracks.filter((track) => track.refs.some((ref) => ref.source === 'tidal'));
+    return { addable, skipped: tracks.length - addable.length };
+}

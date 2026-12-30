@@ -1,0 +1,268 @@
+<script lang="ts">
+    import type { CollectionViewReorderEventData } from '@nativescript-community/ui-collectionview';
+    import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
+    import { goBack } from '@shared/utils/svelte/ui';
+    import { showMenu } from '@nativescript-community/ui-menu';
+    import { confirm, prompt } from '@nativescript-community/ui-dialogs';
+    import type { View } from '@nativescript/core';
+    import { onDestroy, onMount } from 'svelte';
+    import { availabilityOf, type TrackAvailability } from '~/core/library/availability';
+    import type { PlaylistInfo } from '~/core/library/PlaylistStore';
+    import type { Artwork, Playlist, Track } from '~/core/model/types';
+    import { TOKEN_NUMBERS } from '~/tokens';
+    import { currentRealTheme } from '~/helpers/theme';
+    import { tokenColors } from '~/helpers/tokens';
+    import { downloads, hub, playerState, playTracks, player } from '~/services/app';
+    import { deleteTidalPlaylist, enabledSources, isOwnTidalPlaylist, moveInTidalPlaylist, playlists, removeTidalPlaylistItem, renameTidalPlaylist } from '~/services/library';
+    import { isIOS } from '~/utils/platform';
+    import { isSameTrack } from './albumRows';
+    import AppScreen from './common/AppScreen.svelte';
+    import EmptyState from './common/EmptyState.svelte';
+    import Icon from './common/Icon.svelte';
+    import { openEntityMenu } from './common/entityMenu';
+    import { stableId } from './common/listKeys';
+    import { heroBarHeight } from './common/heroOffset';
+    import { drawUnderPadding, pageBottom } from './common/safeArea';
+    import { type Segment, segmentOf } from './common/segment';
+    import Skeleton from './common/Skeleton.svelte';
+    import SourceBadges from './common/SourceBadges.svelte';
+    import { showToast } from './common/toast';
+    import TrackRow from './common/TrackRow.svelte';
+    import ActionRow from './detail/ActionRow.svelte';
+    import { longDuration } from './detail/format';
+    import PlaylistCollage from './detail/PlaylistCollage.svelte';
+    import { tintGradient } from './detail/tint';
+    import { openPlayFrom } from './menus/sheets';
+    import MiniPlayer from './player/MiniPlayer.svelte';
+
+    /** `playlistId`: a playlist of the user (the Library). `playlist`: one a source owns (Search, Home). */
+    const { playlist = undefined, playlistId = undefined }: { playlist?: Playlist; playlistId?: string } = $props();
+
+    type Row = { type: 'header'; key: string } | { type: 'track'; key: string; position: number; track: Track; availability: TrackAvailability; segment: Segment };
+
+    const remote = $derived(playlistId ? undefined : playlist);
+
+    let info = $state.raw<PlaylistInfo | undefined>();
+    // what the source answered for the playlist: it names the owner even when the page was opened from a search result
+    let fetched = $state.raw<Playlist | undefined>();
+    let renamedTitle = $state<string | undefined>();
+    let tracks = $state.raw<Track[]>([]);
+    let loaded = $state(false);
+    let error = $state<string | undefined>();
+    let editing = $state(false);
+    let scrollOffset = $state(0);
+    let controller = new AbortController();
+
+    const tidalId = $derived(remote && [remote, fetched].some((candidate) => candidate && isOwnTidalPlaylist(candidate)) ? remote.refs.find((ref) => ref.source === 'tidal')?.id : undefined);
+    const title = $derived(info?.name ?? renamedTitle ?? remote?.title ?? '');
+    const owner = $derived(info?.owner ?? remote?.owner ?? (playlistId ? 'You' : ''));
+    const covers = $derived<Artwork[]>(info ? info.cover : remote?.artwork ? [remote.artwork] : tracks.flatMap((track) => (track.artwork ? [track.artwork] : [])).filter((artwork, index, all) => all.findIndex((other) => other.url === artwork.url) === index).slice(0, 4));
+    const sources = $derived(info?.sources ?? [...new Set(tracks.flatMap((track) => track.refs.map((ref) => ref.source)))]);
+    const totalMs = $derived(info?.durationMs ?? tracks.reduce((sum, track) => sum + track.durationMs, 0));
+    const meta = $derived(['Playlist', tracks.length ? `${tracks.length} songs` : '', longDuration(totalMs), playlistId ? 'Private' : ''].filter(Boolean).join(' · '));
+    const tintAlpha = $derived(TOKEN_NUMBERS[$currentRealTheme === 'dark' || $currentRealTheme === 'black' ? 'dark' : 'light'].tintAlpha);
+    const gradient = $derived(tintGradient($tokenColors.background, $tokenColors.tint, tintAlpha));
+
+    const trackRows = $derived.by<Row[]>(() => {
+        const enabled = enabledSources();
+        return tracks.map((track, position) => ({ type: 'track' as const, key: `t:${position}:${track.refs[0]?.id}`, position, track, availability: availabilityOf(track, enabled), segment: segmentOf(position, tracks.length) }));
+    });
+    const rows = $derived<Row[]>(editing ? trackRows : [{ type: 'header', key: 'header' }, ...trackRows]);
+    const playable = $derived(trackRows.flatMap((row) => (row.type === 'track' && row.availability.playable ? [row.track] : [])));
+
+    async function load() {
+        controller.abort();
+        controller = new AbortController();
+        const { signal } = controller;
+        error = undefined;
+        try {
+            if (playlistId) {
+                info = await playlists.get(playlistId);
+                tracks = (await playlists.entries(playlistId)).map((entry) => entry.track);
+            } else if (remote) {
+                const page = await hub.playlist(remote, signal);
+                tracks = page.tracks;
+                fetched = page.playlist;
+            }
+            loaded = true;
+        } catch (caught) {
+            if (!signal.aborted) {
+                error = caught instanceof Error ? caught.message : String(caught);
+            }
+        }
+    }
+
+    async function play(shuffle: boolean, from?: Track) {
+        if (playable.length) {
+            player.setShuffle(shuffle);
+            await playTracks(playable, from ? Math.max(0, playable.indexOf(from)) : 0, { kind: 'playlist', title });
+        }
+    }
+
+    async function download() {
+        await downloads.enqueue(playable, { kind: 'playlist', playlist: title });
+        void showToast(`Downloading ${playable.length} songs`);
+    }
+
+    async function addSongs() {
+        if (playlistId) {
+            const view = (await import('./menus/AddSongsSheet.svelte')).default;
+            const { showBottomSheet } = await import('@nativescript-community/ui-bottomsheet/svelte5');
+            await showBottomSheet({ view, props: { playlistId }, detents: ['large'], dismissOnDraggingDownSheet: true });
+            await load();
+        }
+    }
+
+    async function rename() {
+        const answer = await prompt({ title: 'Rename playlist', hintText: 'Name', defaultText: title, okButtonText: 'Rename', cancelButtonText: 'Cancel' });
+        const name = answer.text?.trim();
+        if (!answer.result || !name) {
+            return;
+        }
+        if (playlistId) {
+            await playlists.update(playlistId, { name });
+            await load();
+        } else if (tidalId) {
+            try {
+                await renameTidalPlaylist(tidalId, name, fetched?.description ?? remote?.description);
+                renamedTitle = name;
+            } catch (caught) {
+                console.error('tidal rename failed', caught);
+                void showToast('Could not rename the playlist');
+            }
+        }
+    }
+
+    async function remove() {
+        const message = tidalId ? `Delete "${title}" from your Tidal account? This cannot be undone.` : `Delete "${title}"? The songs stay in your library.`;
+        if (!(playlistId || tidalId) || !(await confirm({ title: 'Delete playlist', message, okButtonText: 'Delete', cancelButtonText: 'Cancel' }))) {
+            return;
+        }
+        try {
+            await (playlistId ? playlists.delete(playlistId) : deleteTidalPlaylist(tidalId ?? ''));
+            goBack();
+        } catch (caught) {
+            console.error('delete playlist failed', caught);
+            void showToast('Could not delete the playlist');
+        }
+    }
+
+    /** The "Remove from playlist" entry of a row, for a playlist of the user or a Tidal one the account owns. */
+    function menuContext(position: number) {
+        if (playlistId) {
+            return { playlist: { id: playlistId, position, onRemoved: () => void load() } };
+        }
+        const id = tidalId;
+        return id ? { playlist: { id, position, onRemoved: () => void load(), remove: () => removeTidalPlaylistItem(id, position) } } : undefined;
+    }
+
+    function menuItems() {
+        if (!playlistId && !tidalId) {
+            return [{ id: 'download', title: 'Download', onSelect: () => void download() }];
+        }
+        return [
+            { id: 'edit', title: 'Edit order', onSelect: () => (editing = true) },
+            { id: 'rename', title: 'Rename', onSelect: () => void rename() },
+            { id: 'download', title: 'Download', onSelect: () => void download() },
+            { separator: true },
+            { id: 'delete', title: 'Delete playlist', destructive: true, onSelect: () => void remove() }
+        ];
+    }
+
+    async function reordered(event: CollectionViewReorderEventData) {
+        const target = event.data?.targetIndex;
+        if ((playlistId || tidalId) && event.index !== undefined && target !== undefined && event.index !== target) {
+            try {
+                await (playlistId ? playlists.move(playlistId, event.index, target) : moveInTidalPlaylist(tidalId ?? '', event.index, target));
+            } catch (caught) {
+                console.error('move failed', caught);
+                void showToast('Could not move the song');
+            }
+            await load();
+        }
+    }
+
+    onDestroy(() => controller.abort());
+    onMount(load);
+
+    const selectTemplate = (row: Row) => row.type;
+    const sourceCode = $derived(sources.map((source) => source.charAt(0).toUpperCase()).join(''));
+</script>
+
+<AppScreen bottom={false} hero={true} heroHeight={editing ? 0 : 300} menu={editing ? undefined : menuItems} onBack={() => (editing ? (editing = false) : goBack())} rows="*,auto" {scrollOffset} title={editing ? 'Edit order' : title}>
+    {#if !editing}
+        <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
+    {/if}
+    <CollectionView
+        onscroll={(event) => (scrollOffset = Math.round(event.scrollOffset) || 0)}
+        paddingBottom={$pageBottom?.list ?? 0}
+        paddingTop={editing ? $heroBarHeight : 0}
+        onloaded={drawUnderPadding}
+        items={rows}
+        itemIdGenerator={(item) => stableId(`playlist:${item.key}`)}
+        itemTemplateSelector={selectTemplate}
+        onitemReordered={reordered}
+        reorderEnabled={editing}
+        reorderLongPressEnabled={editing}>
+        {#snippet template_header()}
+            <stacklayout>
+                <PlaylistCollage {covers} horizontalAlignment="center" marginTop={$heroBarHeight + 8} size={208} />
+                <label class="mpDetailTitle" horizontalAlignment="center" marginTop={20} padding="0 24" text={title} textWrap={true} />
+                {#if owner}
+                    <label class="mpDetailLink" horizontalAlignment="center" marginTop={4} text={owner} />
+                {/if}
+                <label class="mpDetailMeta" horizontalAlignment="center" marginTop={4} text={meta} />
+                {#if sources.length}
+                    <stacklayout horizontalAlignment="center" marginTop={10} orientation="horizontal">
+                        <SourceBadges code={sourceCode} size={18} />
+                        {#if sources.length > 1}
+                            <label class="mpDetailNote" marginLeft={8} text={`${sources.length} sources · mixed quality`} verticalAlignment="middle" />
+                        {/if}
+                    </stacklayout>
+                {/if}
+                <ActionRow
+                    actions={[
+                        { icon: 'ph-download-simple', label: 'Download', onTap: download },
+                        ...(isIOS ? [{ icon: 'ph-dots-three', label: 'More', onTap: (event: { object: unknown }) => void showMenu({ anchor: event.object as View, items: menuItems() }) }] : [])
+                    ]}
+                    disabled={!playable.length}
+                    margin="20 20 8"
+                    onPlay={() => play(false)}
+                    onShuffle={() => play(true)}>
+                    {#snippet lead()}
+                        {#if playlistId}
+                            <gridlayout class="mpActionPill" accessibilityLabel="Add songs" columns="auto,auto" height={isIOS ? 46 : 48} marginRight={10} ontap={addSongs} padding="0 18">
+                                <Icon marginRight={8} name="ph-plus" size={20} verticalAlignment="middle" />
+                                <label class="mpBtnLabel" col={1} text="Add songs" verticalAlignment="middle" />
+                            </gridlayout>
+                        {/if}
+                    {/snippet}
+                </ActionRow>
+            </stacklayout>
+        {/snippet}
+        {#snippet template_track({ item })}
+            {#if item.type === 'track'}
+                <TrackRow
+                    handle={editing}
+                    onLongPress={(event) => void openEntityMenu(event.object as never, item.track, menuContext(item.position))}
+                    onMore={(event) => void openEntityMenu(event.object as never, item.track, menuContext(item.position))}
+                    onTap={() => play(false, item.track)}
+                    playing={isSameTrack(item.track, $playerState.track)}
+                    segment={item.segment}
+                    subtitle={item.availability.playable ? undefined : item.availability.message}
+                    track={item.track}
+                    unavailable={!item.availability.playable}
+                    {...item.availability.playable ? {} : { ontap: () => openPlayFrom(item.track) }} />
+            {/if}
+        {/snippet}
+    </CollectionView>
+    {#if editing}
+        <label class="mpSheetAction" horizontalAlignment="right" marginRight={8} marginTop={$heroBarHeight - 48} ontap={() => (editing = false)} padding="12 16" text="Done" verticalAlignment="top" />
+    {/if}
+    {#if error}
+        <EmptyState action="Retry" icon="ph-warning-circle" onAction={load} text={error} title="Could not load this playlist" />
+    {:else if !loaded}
+        <Skeleton marginTop={420} rows={3} verticalAlignment="top" />
+    {/if}
+    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
+</AppScreen>
