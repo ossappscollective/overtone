@@ -12,14 +12,17 @@
     import SectionHeader from '../common/SectionHeader.svelte';
     import SourceBadges from '../common/SourceBadges.svelte';
     import TrackRow from '../common/TrackRow.svelte';
+    import VideoSearchSection from '../video/VideoSearchSection.svelte';
 
     interface Props {
         results: UnifiedSearchResults;
         onOpen: (entity: Entity) => void;
         onPlayTop: (entity: Entity, shuffle: boolean) => void;
         onShowAllSongs: () => void;
+        /** The search text: Tidal videos are searched on their own. */
+        term?: string;
     }
-    const { onOpen, onPlayTop, onShowAllSongs, results }: Props = $props();
+    const { onOpen, onPlayTop, onShowAllSongs, results, term = '' }: Props = $props();
 
     const SONGS_SHOWN = 5;
     const top = $derived(results.top);
@@ -88,4 +91,6 @@
             </stacklayout>
         </scrollview>
     {/if}
+
+    <VideoSearchSection {term} />
 </stacklayout>

@@ -14,7 +14,7 @@
     import EmptyState from './common/EmptyState.svelte';
     import ScopeControl from './common/ScopeControl.svelte';
     import Skeleton from './common/Skeleton.svelte';
-    import { openEntity, openEntityList } from './home/openEntity';
+    import { openEntity, openTrackList } from './home/openEntity';
     import { keepFocusOffField, releaseSearchFocus } from './search/focus';
     import SearchResults from './search/SearchResults.svelte';
     import { playTop } from './search/searchActions';
@@ -184,7 +184,7 @@
         {#if !searching}
             <SearchStart {genres} onClearRecents={clearRecents} onGenre={(name) => submit(name)} onOpenRecent={openRecent} onRemoveRecent={removeRecent} {recents} />
         {:else if results && hasResults}
-            <SearchResults onOpen={open} onPlayTop={playTop} onShowAllSongs={() => openEntityList(`Songs for “${term}”`, async () => results?.tracks ?? [])} {results} />
+            <SearchResults onOpen={open} onPlayTop={playTop} onShowAllSongs={() => openTrackList(`Songs for “${term}”`, async () => results?.tracks ?? [])} {results} {term} />
         {:else if !done}
             <Skeleton rows={5} />
         {:else}

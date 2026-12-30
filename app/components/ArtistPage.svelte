@@ -2,10 +2,11 @@
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { goBack, navigate } from '@shared/utils/svelte/ui';
     import { onDestroy, onMount } from 'svelte';
-    import type { Album, Artist, ArtistPage, Track } from '~/core/model/types';
+    import type { Album, Artist, ArtistPage, Track, Video } from '~/core/model/types';
     import { artworkUrl } from '~/core/model/artwork';
     import { hub, player, playerState, playTracks } from '~/services/app';
     import { favourites } from '~/services/library';
+    import { loadArtistVideos } from '~/services/video/videos';
     import { isSameTrack } from './albumRows';
     import AlbumCard from './common/AlbumCard.svelte';
     import AppScreen from './common/AppScreen.svelte';
@@ -15,6 +16,7 @@
     import { entityMenuItems, openEntityMenu } from './common/entityMenu';
     import Icon from './common/Icon.svelte';
     import { stableId } from './common/listKeys';
+    import { listOffset } from './common/heroOffset';
     import { drawUnderPadding, pageBottom } from './common/safeArea';
     import { type Segment, segmentOf } from './common/segment';
     import SectionHeader from './common/SectionHeader.svelte';
@@ -23,6 +25,7 @@
     import { showToast } from './common/toast';
     import TrackRow from './common/TrackRow.svelte';
     import MiniPlayer from './player/MiniPlayer.svelte';
+    import VideoCards from './video/VideoCards.svelte';
 
     const { artist }: { artist: Artist } = $props();
     const TOP_SONGS = 5;
@@ -33,9 +36,11 @@
         | { type: 'track'; key: string; track: Track; number: number; segment: Segment }
         | { type: 'albums'; key: string; items: Album[] }
         | { type: 'artists'; key: string; items: Artist[] }
+        | { type: 'videos'; key: string; items: Video[] }
         | { type: 'about'; key: string; text: string };
 
     let page = $state.raw<ArtistPage | undefined>();
+    let videos = $state.raw<Video[]>([]);
     let error = $state<string | undefined>();
     let refreshing = $state(false);
     let following = $state(false);
@@ -66,6 +71,9 @@
         rail('albums', 'Albums', page.albums.filter((album) => album.type !== 'single' && album.type !== 'ep'));
         rail('singles', 'Singles and EPs', page.albums.filter((album) => album.type === 'single' || album.type === 'ep'));
         rail('appears', 'Appears on', page.appearsOn ?? []);
+        if (videos.length) {
+            list.push({ type: 'header', key: 'h:videos', title: 'Videos' }, { type: 'videos', key: 'videos', items: videos });
+        }
         const similar = page.similar;
         if (similar.length) {
             list.push(
@@ -87,6 +95,8 @@
         try {
             page = await hub.artist(artist, signal);
             following = await favourites.isLiked(page.artist);
+            const tidalId = page.artist.refs.find((ref) => ref.source === 'tidal')?.id;
+            videos = tidalId ? await loadArtistVideos(tidalId, signal).catch(() => []) : [];
         } catch (caught) {
             if (signal.aborted) {
                 return;
@@ -154,7 +164,7 @@
 
 <AppScreen bottom={false} hero={true} heroHeight={HERO} menu={() => entityMenuItems(shown)} onBack={() => goBack()} rows="*,auto" {scrollOffset} title={shown.name}>
     <uirefreshlayout {refreshing} onrefresh={refresh}>
-        <CollectionView onscroll={(event) => (scrollOffset = Math.round(event.scrollOffset) || 0)} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
+        <CollectionView onscroll={(event) => (scrollOffset = listOffset(event, HERO))} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_hero()}
                 <stacklayout>
                     <gridlayout height={HERO}>
@@ -222,6 +232,11 @@
                             {/each}
                         </stacklayout>
                     </scrollview>
+                {/if}
+            {/snippet}
+            {#snippet template_videos({ item })}
+                {#if item.type === 'videos'}
+                    <VideoCards videos={item.items} />
                 {/if}
             {/snippet}
             {#snippet template_about({ item })}
