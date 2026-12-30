@@ -28,7 +28,7 @@
     import IconButton from './common/IconButton.svelte';
     import LargeHeader from './common/LargeHeader.svelte';
     import ListRow from './common/ListRow.svelte';
-    import { drawUnderPadding } from './common/safeArea';
+    import { drawUnderPadding } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import SectionHeader from './common/SectionHeader.svelte';
     import ShapedIcon from './common/ShapedIcon.svelte';

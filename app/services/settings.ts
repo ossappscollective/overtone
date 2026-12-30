@@ -3,7 +3,7 @@ import { writable } from 'svelte/store';
 import type { BrowseMode, SourceId } from '~/core/model/types';
 import { enabledOrder, normalizeOrder } from '~/core/library/sourceOrder';
 import { DEFAULT_PRIORITY, type PriorityConfig } from '~/core/unify/priority';
-import { type Normalisation, type StreamQuality, clampCrossfade, parseStreamQuality, tierFor } from '~/core/settings/audio';
+import { type NetworkKind, type Normalisation, type StreamQuality, clampCrossfade, parseStreamQuality, tierFor } from '~/core/settings/audio';
 
 const KEY_MODE = 'browse_mode';
 const KEY_ORDER = 'source_order';
@@ -56,11 +56,11 @@ export function currentPriority(): PriorityConfig {
 
 export function currentSettings() {
     // the hub takes one ceiling for every source: Tidal's choice for the network in use (YouTube only reads it as a bitrate ceiling)
-    const maxTier = tierFor(currentQuality, 'tidal', onWifi() ? 'wifi' : 'mobile');
+    const maxTier = tierFor(currentQuality, 'tidal', currentNetwork());
     return { mode: currentMode, priority: currentPriority(), streamContext: { maxTier }, searchTimeoutMs: 6000, preferLocalLibrary: currentOffline };
 }
 
-function onWifi() {
-    const type = Connectivity.getConnectionType();
-    return type !== Connectivity.connectionType.mobile;
+/** The network whose stream quality applies to the next track. */
+export function currentNetwork(): NetworkKind {
+    return Connectivity.getConnectionType() === Connectivity.connectionType.mobile ? 'mobile' : 'wifi';
 }

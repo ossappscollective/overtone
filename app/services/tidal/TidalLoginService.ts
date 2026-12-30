@@ -53,21 +53,8 @@ function installDeepLinkHandlers() {
                 handleLoginCallback(data.toString());
             }
         });
-    } else {
-        // the core SceneDelegate does not forward opened urls; its class is only registered natively when the first scene connects
-        const sceneDelegate: { prototype: Record<string, unknown> } | undefined = Reflect.get(global, 'SceneDelegate');
-        if (sceneDelegate) {
-            sceneDelegate.prototype.sceneOpenURLContexts = (_scene: UIScene, contexts: NSSet<UIOpenURLContext>) => {
-                for (const context of contexts.allObjects) {
-                    const url = context.URL.absoluteString;
-                    // not the login redirect: a Tidal link to open (imported late, the page it opens imports this service)
-                    if (!handleLoginCallback(url)) {
-                        void import('./tidalLinks').then((links) => links.handleIncomingUrl(url));
-                    }
-                }
-            };
-        }
     }
+    // iOS: the redirect arrives through `listenForLinks` (tidalLinks.ts), which hands it to `handleLoginCallback`
 }
 
 export type DeviceLoginState =

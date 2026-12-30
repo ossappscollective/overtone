@@ -16,10 +16,12 @@
     import { showOutputPicker } from '~/services/player/OutputPicker';
     import { enabledSources } from '~/services/library/sources';
     import { browseMode } from '~/services/settings';
-    import { ARTWORK_RADIUS, isAndroid, pick } from '~/utils/platform';
+    import { ARTWORK_RADIUS, isAndroid, isIOS, pick } from '~/utils/platform';
     import { windowInset, windowSize } from '~/variables';
     import Artwork from '../common/Artwork.svelte';
-    import { albumOf, artistOf, goTo, openEntityMenu } from '../common/entityMenu';
+    import { showMenu } from '@nativescript-community/ui-menu';
+    import { albumOf, artistOf, entityMenuItems, goTo } from '../common/entityMenu';
+    import { pickQuickQuality } from '../settings/pickQuality';
     import Icon from '../common/Icon.svelte';
     import IconButton from '../common/IconButton.svelte';
     import QualityPill from '../common/QualityPill.svelte';
@@ -43,6 +45,15 @@
     let lyricsSeen = $state(false);
     let queueOpen = false;
     const liked = $derived($currentLike);
+
+    function openMore(anchor: View) {
+        if (!track) {
+            return;
+        }
+        const items = entityMenuItems(track, { liked });
+        const quality = { id: 'quality', title: 'Streaming quality', icon: isIOS ? 'sys://waveform' : undefined, onSelect: () => void pickQuickQuality() };
+        void showMenu({ anchor, items: [...items, { separator: true }, quality] });
+    }
     let downloadItems = $state.raw<readonly DownloadItem[]>([]);
     let ticker: ReturnType<typeof setInterval> | undefined;
     let unsubscribeDownloads: (() => void) | undefined;
@@ -153,7 +164,7 @@
                     <label class="mpNowFrom" text="NOW PLAYING" />
                 {/if}
             </stacklayout>
-            <gridlayout class="mpHeaderButton" accessibilityLabel="More" accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} margin={0} ontap={(event) => track && event.object instanceof View && openEntityMenu(event.object, track)}>
+            <gridlayout class="mpHeaderButton" accessibilityLabel="More" accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} margin={0} ontap={(event) => event.object instanceof View && openMore(event.object)}>
                 <Icon horizontalAlignment="center" name="ph-dots-three" size={22} verticalAlignment="middle" />
             </gridlayout>
         </gridlayout>

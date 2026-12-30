@@ -30,7 +30,7 @@
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|locale|uiMode"
             android:theme="@style/LaunchScreenTheme"
             android:windowSoftInputMode="adjustPan|stateAlwaysHidden" android:screenOrientation="user"
-            android:launchMode="singleTask" android:exported="true" android:showOnLockScreen="true">
+            android:launchMode="singleTask" android:exported="true" android:showOnLockScreen="true" android:supportsPictureInPicture="true">
             <meta-data android:name="SET_THEME_ON_LAUNCH" android:resource="@style/AppTheme" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

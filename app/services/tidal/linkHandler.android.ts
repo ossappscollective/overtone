@@ -11,3 +11,6 @@ export function setLinkHandlerEnabled(enabled: boolean) {
         packageManager.setComponentEnabledSetting(component, state, android.content.pm.PackageManager.DONT_KILL_APP);
     }
 }
+
+/** iOS only: the activity intents are listened to in `tidalLinks.ts`. */
+export function listenForLinks(_onUrl: (url: string) => void) {}

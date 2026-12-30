@@ -46,6 +46,8 @@
       <string>UIInterfaceOrientationPortrait</string>
       <string>UIInterfaceOrientationPortraitUpsideDown</string>
     </array>
+    <key>NSAppleMusicUsageDescription</key>
+    <string>Reads the songs of this device so they can be played next to Tidal and YouTube Music.</string>
     <key>UIBackgroundModes</key>
     <array>
       <string>audio</string>

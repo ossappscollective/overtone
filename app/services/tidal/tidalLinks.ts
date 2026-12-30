@@ -2,13 +2,15 @@ import { AndroidApplication, type AndroidActivityNewIntentEventData, Application
 import { get } from 'svelte/store';
 import type { Album, Artist, Playlist } from '~/core/model/types';
 import { type TidalLink, findTidalLink, parseTidalLink } from '~/core/tidal/links';
+import { createLinkQueue } from '~/core/tidal/linkQueue';
 import { openEntity, openPlaylist } from '~/components/home/openEntity';
 import { openVideo } from '~/components/video/openVideo';
 import { tidalClient } from '~/services/app';
 import { mapTrack } from '~/sources/tidal/mappers';
 import { MIX_REF_PREFIX } from '~/sources/tidal/mixes';
 import { videoById } from '~/sources/tidal/videos';
-import { setLinkHandlerEnabled } from './linkHandler';
+import { listenForLinks, setLinkHandlerEnabled } from './linkHandler';
+import { handleLoginCallback } from './TidalLoginService';
 import { handleTidalLinks } from './tidalSettings';
 import { showToast } from '~/components/common/toast';
 
@@ -72,10 +74,19 @@ export async function openPastedLink(text: string): Promise<boolean> {
     return true;
 }
 
-/** Android: the link that started the app, and the ones that arrive while it runs (the activity is `singleTask`). */
+/** iOS: the urls the system hands over before the first page is on screen wait here; the login redirect is not a link to open. */
+const iosLinks = createLinkQueue((url) => {
+    if (!handleLoginCallback(url)) {
+        void handleIncomingUrl(url);
+    }
+});
+
+/** Android: the link that started the app, and the ones that arrive while it runs (the activity is `singleTask`). iOS: see `listenForLinks`. */
 export function startTidalLinks() {
     handleTidalLinks.subscribe((enabled) => setLinkHandlerEnabled(enabled));
     if (!__ANDROID__) {
+        listenForLinks((url) => iosLinks.push(url));
+        Application.once(Application.displayedEvent, () => iosLinks.ready());
         return;
     }
     Application.android.on(AndroidApplication.activityNewIntentEvent, (args: AndroidActivityNewIntentEventData) => {
