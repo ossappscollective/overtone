@@ -52,7 +52,9 @@
             }
         } catch (error) {
             console.error('tidal playlist write failed', error);
-            void showToast(target.contains ? `Could not remove from ${target.name}` : `Could not add to ${target.name}`);
+            // Tidal refuses a duplicate; a video is not found by the "contains" check, so its second tap lands here
+            const duplicate = error instanceof Error && /already exists/i.test(error.message);
+            void showToast(duplicate ? `Already in ${target.name}` : target.contains ? `Could not remove from ${target.name}` : `Could not add to ${target.name}`);
         }
         await load();
     }

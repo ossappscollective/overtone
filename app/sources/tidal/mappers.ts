@@ -49,6 +49,8 @@ export interface TidalPlaylistJson {
     title: string;
     description?: string;
     numberOfTracks?: number;
+    /** `numberOfTracks` leaves the videos out, the playlist page lists them. */
+    numberOfVideos?: number;
     squareImage?: string | null;
     image?: string | null;
     creator?: { id?: number; name?: string };
@@ -210,7 +212,7 @@ export function mapPlaylist(json: TidalPlaylistJson): Playlist {
         description: json.description,
         owner: json.creator?.name,
         ownerId: json.creator?.id === undefined ? undefined : String(json.creator.id),
-        trackCount: json.numberOfTracks,
+        trackCount: json.numberOfTracks === undefined && json.numberOfVideos === undefined ? undefined : (json.numberOfTracks ?? 0) + (json.numberOfVideos ?? 0),
         ...dateFields(json),
         artwork: withTitleInImage(tidalImage(json.squareImage ?? json.image, PLAYLIST_SIZES), json.type === 'EDITORIAL'),
         refs: [ref(json.uuid)]

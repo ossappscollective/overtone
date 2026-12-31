@@ -55,6 +55,17 @@ describe('mapPlaylist dates', () => {
     });
 });
 
+describe('mapPlaylist count', () => {
+    it('counts the videos with the songs: the playlist page lists both', () => {
+        expect(mapPlaylist({ uuid: 'p', title: 'T', numberOfTracks: 2, numberOfVideos: 1 }).trackCount).toBe(3);
+    });
+
+    it('keeps the song count when Tidal sends no video count, and none when it sends neither', () => {
+        expect(mapPlaylist({ uuid: 'p', title: 'T', numberOfTracks: 2 }).trackCount).toBe(2);
+        expect(mapPlaylist({ uuid: 'p', title: 'T' }).trackCount).toBeUndefined();
+    });
+});
+
 describe('parseFollowedPlaylists', () => {
     it('reads the item of each favourite and the date it was followed', () => {
         const [first, second] = parseFollowedPlaylists([
