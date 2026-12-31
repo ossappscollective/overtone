@@ -231,7 +231,8 @@
             [50, 300].forEach((delay) => setTimeout(() => releaseSearchFocus(bar), delay));
         }
     }
-    const selectTemplate = (row: Row) => row.type;
+    // a song and the other entries have a template each: one cell that swaps between the two layouts keeps drawing the previous one
+    const selectTemplate = (row: Row) => (row.type === 'entry' && row.entity.kind === 'track' ? 'track' : row.type);
     const EMPTY = {
         playlists: { icon: 'ph-playlist', title: 'No playlists yet', text: 'Create one with the + button.' },
         albums: { icon: 'ph-vinyl-record', title: 'No albums yet', text: 'Like an album, download one or scan this device.' },
@@ -241,6 +242,10 @@
     } as const;
     const FIND_HINT = { playlists: 'Filter playlists', albums: 'Filter albums', artists: 'Filter artists', songs: 'Filter songs', mixes: 'Filter mixes' } as const;
 </script>
+
+{#snippet entryRow(item: Extract<Row, { type: 'entry' }>)}
+    <LibraryRow badges={showBadges} entity={item.entity} onTap={() => openEntry(item)} linked={item.entity.kind === 'playlist' && linkedIds.has(item.entity.key ?? '')} playlist={item.playlist} segment={item.segment} />
+{/snippet}
 
 <uirefreshlayout {refreshing} onrefresh={refresh}>
     <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
@@ -302,7 +307,12 @@
         {/snippet}
         {#snippet template_entry({ item })}
             {#if item.type === 'entry'}
-                <LibraryRow badges={showBadges} entity={item.entity} onTap={() => openEntry(item)} linked={item.entity.kind === 'playlist' && linkedIds.has(item.entity.key ?? '')} playlist={item.playlist} segment={item.segment} />
+                {@render entryRow(item)}
+            {/if}
+        {/snippet}
+        {#snippet template_track({ item })}
+            {#if item.type === 'entry'}
+                {@render entryRow(item)}
             {/if}
         {/snippet}
     </CollectionView>
