@@ -1,3 +1,4 @@
+import { request } from '@nativescript-community/perms';
 import { Utils } from '@nativescript/core';
 import { SDK_VERSION } from '@nativescript/core/utils';
 import type { DownloadItem } from '~/core/download/DownloadManager';
@@ -8,6 +9,7 @@ const CHANNEL_ID = 'musicplayer_downloads';
 const FLAG_IMMUTABLE = 0x04000000;
 
 let channelReady = false;
+let permissionAsked = false;
 
 function notificationManager() {
     return Utils.android.getApplicationContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager;
@@ -24,6 +26,15 @@ function ensureChannel() {
     channelReady = true;
 }
 
+/** Android 13 shows no notification until the user allowed them: asked once per run, when the first download needs it. */
+function askPermissionOnce() {
+    if (permissionAsked || SDK_VERSION < 33) {
+        return;
+    }
+    permissionAsked = true;
+    request('notification').catch((error) => console.warn('notification permission request failed', error));
+}
+
 /** Shows what is downloading, or removes the notification once the queue is empty. */
 export function showDownloadNotification(items: readonly DownloadItem[]) {
     const active = items.filter((item) => item.status === 'queued' || item.status === 'running');
@@ -31,6 +42,7 @@ export function showDownloadNotification(items: readonly DownloadItem[]) {
         notificationManager().cancel(NOTIFICATION_ID);
         return;
     }
+    askPermissionOnce();
     ensureChannel();
     const context = Utils.android.getApplicationContext();
     const running = active.find((item) => item.status === 'running') ?? active[0];

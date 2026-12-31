@@ -230,7 +230,8 @@ export async function runEntityAction(action: string | number | undefined, entit
         }
         const tracks = await tracksOf(entity);
         if (action === 'download') {
-            await downloads.enqueue(tracks);
+            const { queued } = await downloads.enqueue(tracks);
+            void showToast(queued ? `Downloading ${queued} ${queued === 1 ? 'song' : 'songs'}` : 'Already downloaded');
         } else if ((action === 'playNext' || action === 'queue') && !tracks.length) {
             void showToast('Nothing to add');
         } else if (action === 'playNext') {

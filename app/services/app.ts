@@ -1,5 +1,6 @@
 import { getImagePipeline } from '@nativescript-community/ui-image';
 import { type Readable, get, readable } from 'svelte/store';
+import type { DownloadItem } from '~/core/download/DownloadManager';
 import { MusicHub } from '~/core/hub/MusicHub';
 import { artworkUrl } from '~/core/model/artwork';
 import type { Track } from '~/core/model/types';
@@ -77,6 +78,8 @@ startStreamPrefetch(streamPrefetch, player);
 export const playerState: Readable<PlayerState> = readable(player.current, (set) => player.subscribe(set));
 
 export const downloads = createDownloads((ref, context) => hub.resolveRef(ref, context));
+/** Emits whenever a download changes (progress included, throttled by the manager). The manager is not a store: a row reads `downloads.stateOf` inside a `$derived` that depends on this one. */
+export const downloadChanges: Readable<readonly DownloadItem[]> = readable([], (set) => downloads.subscribe(set));
 
 export function playTracks(tracks: readonly Track[], index = 0, context?: QueueContext) {
     return player.playQueue(tracks, index, context);

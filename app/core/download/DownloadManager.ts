@@ -73,6 +73,11 @@ export interface DownloadPorts {
     now?(): number;
 }
 
+/** What a track row shows: a download in progress, a finished one, or one that gave up. */
+export type TrackDownload = { status: 'queued' } | { status: 'running'; progress: number } | { status: 'done' } | { status: 'failed'; error?: string };
+
+const SHOWN_FIRST: readonly DownloadStatus[] = ['done', 'running', 'queued', 'failed'];
+
 type Listener = (items: readonly DownloadItem[]) => void;
 
 interface Job {
@@ -150,6 +155,23 @@ export class DownloadManager {
             }
         }
         return undefined;
+    }
+
+    /** The download that stands for `track` (a track with several refs has one per ref, the furthest along wins), if there is one. */
+    stateOf(track: Track): TrackDownload | undefined {
+        const items = track.refs.filter(isRemote).flatMap((ref) => this.jobs.get(downloadKey(ref.source, ref.id))?.item ?? []);
+        const item = SHOWN_FIRST.flatMap((status) => items.filter((candidate) => candidate.status === status))[0];
+        switch (item?.status) {
+            case 'running':
+                return { status: 'running', progress: item.progress };
+            case 'failed':
+                return { status: 'failed', error: item.error };
+            case 'queued':
+            case 'done':
+                return { status: item.status };
+            default:
+                return undefined;
+        }
     }
 
     /** Key of the finished download of `track`, to remove it. */

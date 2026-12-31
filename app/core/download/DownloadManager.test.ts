@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../model/types';
 import { track as makeTrack } from '../testkit';
 import { AbortError, StreamError, type StreamContext, type StreamInfo } from '../source';
@@ -177,6 +177,26 @@ describe('DownloadManager', () => {
         await settled();
         expect(peak).toBe(2);
         expect(manager.list().map((item) => item.status)).toEqual(['done', 'done', 'done', 'done']);
+    });
+
+    it('tells where a track stands: nothing, queued, running, done or failed', async () => {
+        const { manager, streams, transfer, settled } = await setup({ concurrency: 1 });
+        const [first, second, broken] = [song('youtube', 'a', 'One'), song('youtube', 'b', 'Two'), song('youtube', 'bad', 'Broken')];
+        expect(manager.stateOf(first)).toBeUndefined();
+        transfer.bodies.set('https://yt/a', m4aFile('a'));
+        transfer.bodies.set('https://yt/b', m4aFile('b'));
+        streams.set('a', () => ({ url: 'https://yt/a', kind: 'progressive' }));
+        streams.set('b', () => ({ url: 'https://yt/b', kind: 'progressive' }));
+        await manager.enqueue([first, second]);
+        expect(manager.stateOf(first)).toEqual({ status: 'running', progress: 0 });
+        expect(manager.stateOf(second)).toEqual({ status: 'queued' });
+        await settled();
+        await vi.waitFor(() => expect(manager.stateOf(second)).toEqual({ status: 'done' }));
+        expect(manager.stateOf(first)).toEqual({ status: 'done' });
+
+        streams.set('bad', () => ({ url: 'https://yt/gone', kind: 'progressive' }));
+        await manager.enqueue([broken]);
+        await vi.waitFor(() => expect(manager.stateOf(broken)).toMatchObject({ status: 'failed' }));
     });
 
     it('picks the queue up after a restart and keeps finished downloads', async () => {

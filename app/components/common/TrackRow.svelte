@@ -4,7 +4,7 @@
     import type { Track } from '~/core/model/types';
     import { audioMetaLine } from '~/core/tidal/audioMeta';
     import { formatDuration, qualityLabel } from '~/core/ui/quality';
-    import { downloads } from '~/services/app';
+    import { downloadChanges, downloads } from '~/services/app';
     import { allowExplicit, alphanumericKeys, blockedContent, showAudioMetadata } from '~/services/tidal/tidalSettings';
     import { ARTWORK_RADIUS } from '~/utils/platform';
     import Artwork from './Artwork.svelte';
@@ -44,7 +44,16 @@
     // turned away by the content rules (explicit with the filter on, a blocked artist or track): shown dimmed, the player skips it
     const turnedAway = $derived(!!blockReason(track, { allowExplicit: $allowExplicit, blocked: $blockedContent }));
     const quality = $derived(qualityLabel(track.refs.find((ref) => ref.quality)?.quality));
-    const downloaded = $derived(downloads.isDownloaded(track));
+    // two primitives, so a row only updates when its own download changes, not at every progress tick of another one
+    const downloadStatus = $derived.by(() => {
+        void $downloadChanges;
+        return downloads.stateOf(track)?.status;
+    });
+    const downloadPercent = $derived.by(() => {
+        void $downloadChanges;
+        const state = downloads.stateOf(track);
+        return state?.status === 'running' ? Math.round(state.progress * 100) : 0;
+    });
     const rowClass = $derived(['mpTrackRow', segmentClass(segment), playing ? 'mpTrackPlaying' : '', unavailable || turnedAway ? 'mpTrackUnavailable' : ''].filter(Boolean).join(' '));
     const showMore = $derived(!handle && (onMore !== undefined || onLongPress !== undefined));
 </script>
@@ -80,8 +89,14 @@
         </stacklayout>
     </stacklayout>
     <stacklayout col={2} marginLeft={8} orientation="horizontal" verticalAlignment="middle">
-        {#if downloaded}
-            <Icon class="mpTrackMore" marginRight={6} name="ph-cloud-check" size={18} verticalAlignment="middle" />
+        {#if downloadStatus === 'done'}
+            <Icon accessibilityLabel="Downloaded" class="mpTrackMore" decorative={false} marginRight={6} name="ph-cloud-check" size={18} verticalAlignment="middle" />
+        {:else if downloadStatus === 'running' && downloadPercent > 0}
+            <label accessibilityLabel={`Downloading, ${downloadPercent}%`} class="mpTrackDuration" marginRight={6} text={`${downloadPercent}%`} verticalAlignment="middle" />
+        {:else if downloadStatus === 'running' || downloadStatus === 'queued'}
+            <Icon accessibilityLabel={downloadStatus === 'running' ? 'Downloading' : 'Waiting to download'} class="mpTrackMore" decorative={false} marginRight={6} name="ph-arrow-circle-down" size={18} verticalAlignment="middle" />
+        {:else if downloadStatus === 'failed'}
+            <Icon accessibilityLabel="Download failed" class="mpDanger" decorative={false} marginRight={6} name="ph-warning-circle" size={18} verticalAlignment="middle" />
         {/if}
         <SyncMark marginRight={6} state={syncState} verticalAlignment="middle" />
         {#if track.durationMs > 0}
