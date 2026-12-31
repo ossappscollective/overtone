@@ -21,3 +21,6 @@ export function listOffset(event: { scrollOffset: number; object?: unknown }, he
     const first = typeof view === 'object' && view && 'findFirstVisibleItemIndex' in view && typeof view.findFirstVisibleItemIndex === 'function' ? Number(view.findFirstVisibleItemIndex()) : 0;
     return first > 0 ? Math.max(offset, heroHeight) : offset;
 }
+
+/** Where the cover of an album or playlist starts. On iOS the list already starts under the status bar (UIKit adds its inset), so the cover rises under the bar like in the design (112 from the top of the screen). */
+export const heroCoverTop = derived(heroBarHeight, (bar) => pick(50, bar + 8));

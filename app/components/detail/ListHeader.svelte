@@ -4,7 +4,7 @@
     import { ARTWORK_RADIUS } from '~/utils/platform';
     import Icon from '../common/Icon.svelte';
     import SourceBadges from '../common/SourceBadges.svelte';
-    import { heroBarHeight } from '../common/heroOffset';
+    import { heroCoverTop } from '../common/heroOffset';
     import ActionRow from './ActionRow.svelte';
     import PlaylistCollage from './PlaylistCollage.svelte';
 
@@ -33,11 +33,11 @@
 
 <stacklayout>
     {#if icon}
-        <gridlayout class="mpTileGradient" borderRadius={COVER_SIZE * ARTWORK_RADIUS.cover} height={COVER_SIZE} horizontalAlignment="center" marginTop={$heroBarHeight + 8} width={COVER_SIZE}>
+        <gridlayout class="mpTileGradient" borderRadius={COVER_SIZE * ARTWORK_RADIUS.cover} height={COVER_SIZE} horizontalAlignment="center" marginTop={$heroCoverTop} width={COVER_SIZE}>
             <Icon class="mpTileGlyph" fill={true} horizontalAlignment="center" name={icon} size={88} verticalAlignment="middle" />
         </gridlayout>
     {:else}
-        <PlaylistCollage {covers} horizontalAlignment="center" marginTop={$heroBarHeight + 8} size={COVER_SIZE} />
+        <PlaylistCollage {covers} horizontalAlignment="center" marginTop={$heroCoverTop} size={COVER_SIZE} />
     {/if}
     <label class="mpDetailTitle" horizontalAlignment="center" marginTop={20} padding="0 24" text={title} textWrap={true} />
     {#if owner}

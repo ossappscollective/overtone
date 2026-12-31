@@ -20,7 +20,7 @@
     import { openEntityMenu, entityMenuItems } from './common/entityMenu';
     import { stableId } from './common/listKeys';
     import QualityPill from './common/QualityPill.svelte';
-    import { heroBarHeight, listOffset } from './common/heroOffset';
+    import { heroCoverTop, listOffset } from './common/heroOffset';
     import { drawUnderPadding, heroListBottom, pageBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import Skeleton from './common/Skeleton.svelte';
@@ -141,7 +141,7 @@
         <CollectionView iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_header()}
                 <stacklayout>
-                    <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroBarHeight + 8} ontap={() => void openImage(shown)} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />
+                    <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroCoverTop} ontap={() => void openImage(shown)} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />
                     <label class="mpDetailTitle" horizontalAlignment="center" marginTop={20} padding="0 24" text={shown.title} textWrap={true} />
                     <label class="mpDetailLink" horizontalAlignment="center" marginTop={4} ontap={openArtist} padding="0 24" text={artistName} />
                     <label class="mpDetailMeta" horizontalAlignment="center" marginTop={4} text={details} />
