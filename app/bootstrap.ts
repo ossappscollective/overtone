@@ -1,6 +1,8 @@
 import { installAbortPolyfill } from '~/core/http/abortPolyfill';
+import { installFaceFonts } from '~/helpers/faceFonts';
 
 installAbortPolyfill();
+installFaceFonts();
 // the default color theme must be stored before the shared theme module reads it
 import '~/helpers/defaultColorTheme';
 import { install as installGestures } from '@nativescript-community/gesturehandler';
