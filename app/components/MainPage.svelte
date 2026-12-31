@@ -13,7 +13,14 @@
 
     const selected = $derived($selectedTab);
     showWelcomeOnFirstLaunch();
-    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void } } }>();
+    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void } }>();
+
+    // The fill and the regular face of a Phosphor glyph share one codepoint, so a tab only changes its css class: the bar draws the icon when its source changes, never for that.
+    $effect(() => {
+        void selected;
+        const bar = __ANDROID__ ? navigationView?.nativeView : undefined;
+        bar?.tabStrip?.items?.forEach((item) => bar.updateItem?.(item));
+    });
 
     // The pill behind the selected icon takes the activity theme colour, read when the bar is created: it stays stale after a light/dark switch, so it is set from the tokens.
     // The tab items are restyled (and their views rebuilt) a little after the theme changed, a switch under an open sheet even later: it is set again then.
