@@ -172,7 +172,8 @@
             </GlassButton>
         </gridlayout>
         {#if track}
-            <uitabs marginLeft={-24} marginRight={-24} onlayoutChanged={(event) => event.object instanceof View && (stageHeight = event.object.getActualSize().height)} row={1} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
+            <gridlayout onlayoutChanged={(event) => event.object instanceof View && (stageHeight = event.object.getActualSize().height)} row={1}>
+            <uitabs height={stageHeight > 0 ? stageHeight : undefined} marginLeft={-24} marginRight={-24} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
                 <uitabcontentitem>
                     <gridlayout>
                         <Artwork artwork={track.artwork} horizontalAlignment="center" onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.nowPlaying} size={artworkSize} verticalAlignment="middle" />
@@ -186,6 +187,7 @@
                     </gridlayout>
                 </uitabcontentitem>
             </uitabs>
+            </gridlayout>
             <stacklayout class="mpPagerDots" horizontalAlignment="center" marginTop={8} orientation="horizontal" row={2}>
                 <gridlayout class={page === 0 ? 'mpPagerDot mpPagerDotOn' : 'mpPagerDot'} />
                 <gridlayout class={page === 1 ? 'mpPagerDot mpPagerDotOn' : 'mpPagerDot'} />

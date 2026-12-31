@@ -2,7 +2,7 @@
     import type { Snippet } from 'svelte';
     import { AccessibilityRole } from '@nativescript/core';
     import { tokenColors } from '~/helpers/tokens';
-    import { isAndroid, pick } from '~/utils/platform';
+    import { isAndroid, isIOS, pick } from '~/utils/platform';
     import GlassButton from '../common/GlassButton.svelte';
     import Icon from '../common/Icon.svelte';
 
@@ -31,7 +31,8 @@
     const play = pick(60, 68);
 </script>
 
-<gridlayout columns="auto,*,auto,auto" margin="16 20 0" opacity={disabled ? 0.38 : 1} {...rest}>
+<!-- the room under the buttons is for their shadow, a list cell clips it -->
+<gridlayout columns="auto,*,auto,auto" margin="16 20 0" opacity={disabled ? 0.38 : 1} paddingBottom={isIOS ? 28 : 0} {...rest}>
     <stacklayout orientation="horizontal" verticalAlignment="middle">
         {@render lead?.()}
         {#each actions as action (action.label)}

@@ -19,7 +19,7 @@
     color: var(--mpInk);
 }
 
-// The round buttons (header, hero bar, action rows, button group) are `GlassButton`s: a Liquid Glass surface draws the fill, the shadow and the touch reaction.
+// The round buttons (header, hero bar, action rows, button group) are `GlassButton`s: a Liquid Glass surface draws the fill, `raise()` (helpers) the shadow.
 // The fields, the scope bar and the other flat chrome are a surface with an elevation shadow (docs/design: 0 10 30 at .28).
 .mpHeaderButton,
 .mpGroupButtonRound,
@@ -27,6 +27,12 @@
 .mpHeroButton {
     background-color: transparent;
     box-shadow: none;
+}
+// the buttons of the app (Button.svelte) are glass surfaces tinted or clear: no fill of their own
+.mpBtnFilled,
+.mpBtnTonal,
+.mpBtnDanger {
+    background-color: transparent;
 }
 .mpHeaderButton .mpIcon {
     color: var(--mpInk);
@@ -55,19 +61,7 @@
     border-width: 1;
 }
 
-// Lyrics: the blur of a line away from the current one is a shadow of its own colour under transparent text (1.5 per line of distance, max 4)
-.mpLyricBlur1 {
-    color: transparent;
-    text-shadow: 0 0 2 var(--mpInk);
-}
-.mpLyricBlur2 {
-    color: transparent;
-    text-shadow: 0 0 4 var(--mpInk);
-}
-.mpLyricBlur3 {
-    color: transparent;
-    text-shadow: 0 0 5 var(--mpInk);
-}
+// Lyrics: a line away from the current one only fades (opacity); the text-shadow blur drew every line blurred on iOS
 
 
 .mpHeroButton .mpIcon {
@@ -124,4 +118,9 @@
     margin-left: 10;
     padding: 0;
     placeholder-color: var(--mpInk3);
+}
+
+// the scope control is the system segmented control: raised like the other chrome, 40 high like the design capsule
+.mpScope {
+    height: 44;
 }
