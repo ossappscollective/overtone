@@ -21,7 +21,7 @@ export const DESIGN: Elevation = { offset: 10, radius: 15, opacity: 0.28 };
 export const MEDIUM: Elevation = { offset: 6, radius: 9, opacity: 0.24 };
 export const SHORT: Elevation = { offset: 5, radius: 8, opacity: 0.3 };
 
-/** The system segmented control draws a grey glass: `fill` (the white of the design chrome) covers its background and `thumb` (the pill of the design) sits under the lens of the selected segment. */
+/** The system segmented control draws a grey glass: `fill` (the light grey of the design bar) covers its background and `thumb` (the raised white pill of the design) sits under the lens of the selected segment. */
 export interface Fills {
     fill?: string;
     thumb?: string;
@@ -87,6 +87,11 @@ function paintSegmented(native: UISegmentedControl, { fill, thumb }: Fills) {
         const segmentWidth = width / native.numberOfSegments;
         const frame = CGRectMake(native.selectedSegmentIndex * segmentWidth + 2, 2, segmentWidth - 4, height - 4);
         lens.layer.cornerRadius = (height - 4) / 2;
+        // the selected pill is raised a little (docs/design: 0 1 6 at .18)
+        lens.layer.shadowColor = UIColor.blackColor.CGColor;
+        lens.layer.shadowOpacity = 0.18;
+        lens.layer.shadowOffset = CGSizeMake(0, 1);
+        lens.layer.shadowRadius = 3;
         if (lens.frame.size.width > 0) {
             UIView.animateWithDurationAnimations(0.25, () => (lens.frame = frame));
         } else {
