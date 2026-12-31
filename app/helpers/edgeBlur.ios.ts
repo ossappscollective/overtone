@@ -16,7 +16,7 @@ export function edgeBlur(container: View, edge: 'top' | 'bottom') {
     }
     let blur = host.viewWithTag(BLUR_TAG);
     if (!blur) {
-        blur = UIVisualEffectView.alloc().initWithEffect(UIBlurEffect.effectWithStyle(UIBlurEffectStyle.SystemUltraThinMaterial));
+        blur = UIVisualEffectView.alloc().initWithEffect(UIBlurEffect.effectWithStyle(UIBlurEffectStyle.SystemThinMaterial));
         blur.tag = BLUR_TAG;
         blur.userInteractionEnabled = false;
         host.addSubview(blur);

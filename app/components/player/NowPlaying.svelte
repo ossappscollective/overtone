@@ -10,6 +10,7 @@
     import { backupSource, fallbackCaption, trackDownloadState } from '~/core/ui/nowPlayingInfo';
     import { qualityLabel } from '~/core/ui/quality';
     import { edgeBlur } from '~/helpers/edgeBlur';
+    import { DESIGN, raise, unraise } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { currentLike, downloads, player, playerState } from '~/services/app';
     import { likeStateOf, likeSyncVersion } from '~/services/library/tidalSync';
@@ -108,7 +109,7 @@
     const backgroundImage = $derived(coverColor && !blurSource ? tintGradient($tokenColors.background, coverColor, $tintAlpha) : undefined);
     const duration = $derived(Math.max(current.durationMs, 1));
     // the room the pages get (dp): the sheet is shorter than the screen on iOS, the cover must fit it
-    const EDGE_BLUR = 40;
+    const EDGE_BLUR = 72;
     /** The footer of the lyrics page (the source line and the two buttons). */
     const LYRICS_FOOTER = 68;
     let stageHeight = $state(0);
@@ -155,6 +156,29 @@
         }
     }
 </script>
+
+{#snippet nowBarItems()}
+    <gridlayout class={page === 1 ? 'mpNowBarItem mpNowBarFirst mpNowBarOn' : 'mpNowBarItem mpNowBarFirst'} accessibilityLabel={page === 1 ? 'Hide lyrics' : 'Show lyrics'} accessibilityRole={AccessibilityRole.Button} accessible={true} ontap={() => (page = page === 1 ? 0 : 1)}>
+        <Icon horizontalAlignment="center" name="ph-quotes" size={22} verticalAlignment="middle" />
+    </gridlayout>
+    <gridlayout class="mpNowBarItem" accessibilityLabel="Output" accessibilityRole={AccessibilityRole.Button} accessible={true} col={1} ontap={() => showOutputPicker()}>
+        <Icon horizontalAlignment="center" name="ph-speaker-high" size={22} verticalAlignment="middle" />
+    </gridlayout>
+    <gridlayout class={download.state === 'done' || download.state === 'failed' ? 'mpNowBarItem mpNowBarOn' : 'mpNowBarItem'} accessibilityLabel={download.state === 'done' ? 'Downloaded' : download.state === 'none' ? 'Download' : download.state === 'failed' ? 'Retry download' : 'Downloading'} accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} ontap={onDownloadTap}>
+        {#if download.state === 'done'}
+            <Icon fill={true} horizontalAlignment="center" name="ph-fill-check-circle" size={22} verticalAlignment="middle" />
+        {:else if download.state === 'queued' || download.state === 'running'}
+            <Icon horizontalAlignment="center" name="ph-circle-notch" size={22} verticalAlignment="middle" />
+        {:else if download.state === 'failed'}
+            <Icon horizontalAlignment="center" name="ph-warning-circle" size={22} verticalAlignment="middle" />
+        {:else}
+            <Icon horizontalAlignment="center" name="ph-download-simple" size={22} verticalAlignment="middle" />
+        {/if}
+    </gridlayout>
+    <gridlayout class="mpNowBarItem mpNowBarLast" accessibilityLabel="Queue" accessibilityRole={AccessibilityRole.Button} accessible={true} col={3} ontap={openQueue}>
+        <Icon horizontalAlignment="center" name="ph-queue" size={22} verticalAlignment="middle" />
+    </gridlayout>
+{/snippet}
 
 <!-- a bottom sheet is not inside a page: taps need a gesture root -->
 <gesturerootview onloaded={(event) => event.object instanceof View && (root = event.object)}>
@@ -262,28 +286,18 @@
                 <IconButton col={3} color={$tokenColors.ink} disabled={!current.canNext} fill={true} horizontalAlignment="center" icon="ph-fill-skip-forward" label="Next" onTap={() => player.next()} size={36} />
                 <IconButton col={4} color={current.repeat === 'off' ? $tokenColors.ink2 : $tokenColors.primary} horizontalAlignment="center" icon={current.repeat === 'one' ? 'ph-repeat-once' : 'ph-repeat'} label="Repeat" onTap={() => player.setRepeat(current.repeat === 'off' ? 'all' : current.repeat === 'all' ? 'one' : 'off')} />
             </gridlayout>
-            <gridlayout class="mpNowBar" columns="*,*,*,*" height={pick(56, 52)} marginTop={16} row={7}>
-                <gridlayout class={page === 1 ? 'mpNowBarItem mpNowBarFirst mpNowBarOn' : 'mpNowBarItem mpNowBarFirst'} accessibilityLabel={page === 1 ? 'Hide lyrics' : 'Show lyrics'} accessibilityRole={AccessibilityRole.Button} accessible={true} ontap={() => (page = page === 1 ? 0 : 1)}>
-                    <Icon horizontalAlignment="center" name="ph-quotes" size={22} verticalAlignment="middle" />
+            {#if isIOS}
+                <!-- a glass capsule: the system draws the fill, `raise` the shadow -->
+                <uisurface class="mpNowBar" height={56} interactive={false} marginTop={16} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, DESIGN)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} row={7} tint={`${$tokenColors.chrome}99`}>
+                    <gridlayout columns="*,*,*,*">
+                        {@render nowBarItems()}
+                    </gridlayout>
+                </uisurface>
+            {:else}
+                <gridlayout class="mpNowBar" columns="*,*,*,*" height={52} marginTop={16} row={7}>
+                    {@render nowBarItems()}
                 </gridlayout>
-                <gridlayout class="mpNowBarItem" accessibilityLabel="Output" accessibilityRole={AccessibilityRole.Button} accessible={true} col={1} ontap={() => showOutputPicker()}>
-                    <Icon horizontalAlignment="center" name="ph-speaker-high" size={22} verticalAlignment="middle" />
-                </gridlayout>
-                <gridlayout class={download.state === 'done' || download.state === 'failed' ? 'mpNowBarItem mpNowBarOn' : 'mpNowBarItem'} accessibilityLabel={download.state === 'done' ? 'Downloaded' : download.state === 'none' ? 'Download' : download.state === 'failed' ? 'Retry download' : 'Downloading'} accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} ontap={onDownloadTap}>
-                    {#if download.state === 'done'}
-                        <Icon fill={true} horizontalAlignment="center" name="ph-fill-check-circle" size={22} verticalAlignment="middle" />
-                    {:else if download.state === 'queued' || download.state === 'running'}
-                        <Icon horizontalAlignment="center" name="ph-circle-notch" size={22} verticalAlignment="middle" />
-                    {:else if download.state === 'failed'}
-                        <Icon horizontalAlignment="center" name="ph-warning-circle" size={22} verticalAlignment="middle" />
-                    {:else}
-                        <Icon horizontalAlignment="center" name="ph-download-simple" size={22} verticalAlignment="middle" />
-                    {/if}
-                </gridlayout>
-                <gridlayout class="mpNowBarItem mpNowBarLast" accessibilityLabel="Queue" accessibilityRole={AccessibilityRole.Button} accessible={true} col={3} ontap={openQueue}>
-                    <Icon horizontalAlignment="center" name="ph-queue" size={22} verticalAlignment="middle" />
-                </gridlayout>
-            </gridlayout>
+            {/if}
         {/if}
         </gridlayout>
     </gridlayout>

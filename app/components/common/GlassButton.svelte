@@ -21,7 +21,7 @@
 
 {#if isIOS}
     <gridlayout accessibilityLabel={label} accessibilityRole={AccessibilityRole.Button} accessible={true} {...rest}>
-        <uisurface class={className} tint={solid ? $tokenColors.chrome : undefined} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, SHORT)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} interactive={false}>
+        <uisurface class={className} tint={solid ? `${$tokenColors.chrome}99` : undefined} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, SHORT)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} interactive={false}>
             {@render children()}
         </uisurface>
     </gridlayout>
