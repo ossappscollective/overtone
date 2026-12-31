@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="shortcut_background">#F5F5F5</color>
-    <color name="ic_launcher_background">#d7edfe</color>
 
     
     <color name="md_theme_lunii_primary">#725C00</color>

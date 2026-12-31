@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- docs/design/brand: the mark on a circle. 288 dp is the Android 12 splash icon area, the circle is its central 2/3 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#E3DEFF" android:pathData="M54,54m-36,0a36,36 0 1 1 72,0a36,36 0 1 1 -72,0"/>
+    <path android:fillColor="#5B45D6" android:pathData="M35,28.0 h0 a6,6 0 0 1 6,6 v40 a6,6 0 0 1 -6,6 h-0 a6,6 0 0 1 -6,-6 v-40 a6,6 0 0 1 6,-6 z"/>
+    <path android:fillColor="#8470F0" android:pathData="M54,37.0 h0 a6,6 0 0 1 6,6 v22 a6,6 0 0 1 -6,6 h-0 a6,6 0 0 1 -6,-6 v-22 a6,6 0 0 1 6,-6 z"/>
+    <path android:fillColor="#A99BF7" android:pathData="M73,44.0 h0 a6,6 0 0 1 6,6 v8 a6,6 0 0 1 -6,6 h-0 a6,6 0 0 1 -6,-6 v-8 a6,6 0 0 1 6,-6 z"/>
+</vector>

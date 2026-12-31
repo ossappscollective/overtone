@@ -1,6 +1,6 @@
 # Brand: name, icon, splash
 
-Status: **designed, not applied**. `App_Resources/` still holds the NativeScript template icons and the name `Music Player`. Preview images: `../previews/16-brand-name-and-mark.png`, `17-brand-app-icon.png`, `18-brand-splash.png`. Boards: `../boards/{Brand,AppIcon,SplashiOS,SplashiOSLight,SplashAndroid,SplashAndroidLight}.dc.html`.
+Status: **applied** to `App_Resources/` (name, icon, notification icon, splash) on Android (checked on the emulator, day and night) and iOS (resources written and prepared, **not run on a simulator or device**). Preview images: `../previews/16-brand-name-and-mark.png`, `17-brand-app-icon.png`, `18-brand-splash.png`. Boards: `../boards/{Brand,AppIcon,SplashiOS,SplashiOSLight,SplashAndroid,SplashAndroidLight}.dc.html`.
 
 ## Name
 
@@ -9,7 +9,7 @@ Tagline: *Every source, one sound.*
 
 Availability is **not verified**. A quick web search found no music player or streaming app called Overtone (only a practice app, tuner apps and a meditation app), but store listings, trademarks, domains and the GitHub org were not checked. Alternates if it is taken: **Timbre**, **Tutti** (Tutti has sheet-music apps).
 
-The name only changes the display name: `CFBundleDisplayName` in `App_Resources/iOS/Info.plist` and `app_name` in `App_Resources/Android/src/main/res/values/strings.xml` (today `"Music Player"`, with literal quotes: remove them). Bundle id, package name and repo name stay.
+The name only changes the display name: `CFBundleDisplayName` in `App_Resources/iOS/Info.plist` and `app_name` in `App_Resources/Android/src/main/res/values/strings.xml` (was `"Music Player"`). Bundle id, package name and repo name stay.
 
 ## The mark
 
@@ -56,3 +56,8 @@ The bars grow from their centre line, ease-out, 320 ms each, started 90 ms apart
 - Never recolour the bars by source: the source colours (`tidal`, `yt`, `local`) stay in dots and badges only.
 - Keep three distinct lightness steps in the mono and tinted variants.
 - Do not add text to the icon.
+
+## As applied
+
+- Android: `drawable/ic_launcher_*.xml` and `mipmap-anydpi-v26/ic_launcher(_round).xml` are the files above; API 24 and 25 use `mipmap-*/ic_launcher(_round).png` cut from the Play Store icon. `drawable/ic_notification.xml` replaces the PNG notification icons. The splash is `drawable/splash_icon.xml` (day) and `drawable-night/splash_icon.xml` on `splash_background`, set with the `android:windowSplashScreen*` attributes in `values-v31/themes.xml` (the unprefixed names are the AndroidX ones and the platform ignores them), plus `drawable/splash_screen.xml` as the window background before Android 12.
+- iOS: `AppIcon.appiconset` is the single-size set with the dark and tinted appearances (no Icon Composer `.icon` yet). `LaunchScreen.storyboard` shows `LaunchLogo` (mark and wordmark, rendered from Figtree Bold, light and dark) on the named colour `LaunchBackground` (`#F7F6FB` / `#0E0E14`). Not done: the launch animation.
