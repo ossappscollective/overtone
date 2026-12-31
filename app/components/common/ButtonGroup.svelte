@@ -1,6 +1,7 @@
 <script lang="ts">
     import { AccessibilityRole } from '@nativescript/core';
     import { isIOS, pick } from '~/utils/platform';
+    import GlassButton from './GlassButton.svelte';
     import Icon from './Icon.svelte';
 
     export interface GroupButton {
@@ -32,6 +33,11 @@
 
 <gridlayout columns={buttons.map((_, index) => (index === 0 ? '*' : 'auto')).join(',')} margin="0 20" rows="auto" {...rest}>
     {#each buttons as button, index (button.label)}
+        {#if isIOS && index > 0}
+            <GlassButton class="mpGroupButton mpGroupButtonRound" label={button.label} col={index} marginLeft={10} ontap={button.onTap} width={height} {...corners(index)}>
+                <Icon fill={button.fill ?? false} horizontalAlignment="center" name={button.icon} size={22} verticalAlignment="middle" />
+            </GlassButton>
+        {:else}
         <gridlayout
             class={`${index === 0 ? 'mpGroupButton mpGroupButtonPrimary' : isIOS ? 'mpGroupButton mpGroupButtonRound' : 'mpGroupButton'}`}
             accessibilityLabel={button.label}
@@ -49,5 +55,6 @@
                 {/if}
             </stacklayout>
         </gridlayout>
+        {/if}
     {/each}
 </gridlayout>

@@ -1,7 +1,6 @@
 <script lang="ts">
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
-    import { View } from '@nativescript/core';
     import { onMount, untrack } from 'svelte';
     import { type LibraryCategory, OFFLINE_DISABLED_SOURCES, countText, effectiveFilter, effectiveSort, mixItems, playlistItems, remotePlaylistItems, sortLabel, withFollows } from '~/core/library/libraryView';
     import type { FollowEntry } from '~/core/library/CollectionFollows';
@@ -35,7 +34,7 @@
     import LibraryTabs from './library/LibraryTabs.svelte';
     import { openPlaylistEdit } from './library/openPlaylistEdit';
     import { libraryFilter } from './library/state';
-    import { releaseSearchFocus } from './search/focus';
+    import FindField from './detail/FindField.svelte';
 
     type Shortcut = 'liked' | 'downloads' | 'recent' | 'videos';
     type Row =
@@ -224,13 +223,6 @@
     } as const;
     const shortcutSubtitle = (id: Shortcut) => (id === 'videos' ? 'Favourites on Tidal' : id === 'liked' ? `Playlist · ${countText(likedCount, 'song')}` : id === 'downloads' ? `${formatBytes(downloadedBytes)} · ${countText(downloadedCount, 'song')}` : 'Last 30 days');
     const openShortcut = (id: Shortcut) => (id === 'videos' ? openFavouriteVideos() : id === 'liked' ? openLikedSongs() : id === 'downloads' ? openDownloads() : openRecentlyPlayed());
-    // the Android search view takes the focus (and the keyboard) when it is created, and a recycled row creates it again: give it back, a tap brings the keyboard
-    function keepOffFind(bar: unknown) {
-        if (bar instanceof View) {
-            releaseSearchFocus(bar);
-            [50, 300].forEach((delay) => setTimeout(() => releaseSearchFocus(bar), delay));
-        }
-    }
     // a song and the other entries have a template each: one cell that swaps between the two layouts keeps drawing the previous one
     const selectTemplate = (row: Row) => (row.type === 'entry' && row.entity.kind === 'track' ? 'track' : row.type);
     const EMPTY = {
@@ -271,7 +263,7 @@
         {/snippet}
         {#snippet template_find({ item })}
             {#if item.type === 'find'}
-                <uisearchbar class="mpSearchField" hint={FIND_HINT[category]} margin="4 16 0" onloaded={(event) => keepOffFind(event.object)} onclear={() => (findText = '')} ontextChange={(event) => (findText = event.value ?? '')} text={findText} />
+                <FindField hint={FIND_HINT[category]} onChange={(text) => (findText = text)} text={findText} />
             {/if}
         {/snippet}
         {#snippet template_filters({ item })}

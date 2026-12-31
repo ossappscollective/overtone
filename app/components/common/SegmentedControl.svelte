@@ -1,34 +1,56 @@
 <script lang="ts">
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { SegmentedBar, SegmentedBarItem } from '@nativescript-community/ui-segmentedbar';
-    import { Color } from '@nativescript/core';
+    import { Color, FormattedString, Span } from '@nativescript/core';
     import { tokenColors } from '~/helpers/tokens';
 
     interface Option {
         value: string;
         label: string;
+        /** iOS: the colours of the dots drawn before the label (the source dots of the scope control). */
+        dots?: string[];
     }
     interface Props {
         /** Two to five short choices. */
         options: readonly Option[];
         value: string;
         onSelect: (value: string) => void;
+        /** iOS: keep the Liquid Glass of the system control, no fill and no selection tint of our own. */
+        glass?: boolean;
         [key: string]: any;
     }
-    const { onSelect, options, value, ...rest }: Props = $props();
+    const { glass = false, onSelect, options, value, ...rest }: Props = $props();
 
     // The bar takes its items as a property (its children are added one at a time, which its item list does not support). They depend on the
     // labels only, never on `value`: buttons made again on each tap came out in the wrong container colour on Android.
-    const labels = $derived(options.map((option) => option.label).join('\u0000'));
-    const items = $derived.by(() =>
-        labels.split('\u0000').map((label) => {
+    const labels = $derived(options.map((option) => `${option.label}\u0001${option.dots?.join(',') ?? ''}`).join('\u0000'));
+    const items = $derived.by(() => {
+        const ink = $tokenColors.ink;
+        return labels.split('\u0000').map((entry) => {
+            const [label, dots] = entry.split('\u0001');
             const item = new SegmentedBarItem();
-            // the plugin's typings leave out the `title` of the core item it extends
-            // @ts-expect-error
-            item.title = label;
+            if (__IOS__ && dots) {
+                // UISegmentedControl only shows a title or an image: the plugin draws the spans of a formatted title into the image of the segment
+                const text = new FormattedString();
+                dots.split(',').forEach((color) => {
+                    const dot = new Span();
+                    dot.text = '\u25CF';
+                    dot.color = new Color(color);
+                    dot.fontSize = dots.includes(',') ? 9 : 11;
+                    text.spans.push(dot);
+                });
+                const title = new Span();
+                title.text = ` ${label}`;
+                title.color = new Color(ink);
+                title.fontSize = 14;
+                text.spans.push(title);
+                item.formattedText = text;
+            } else {
+                item.title = label;
+            }
             return item;
-        })
-    );
+        });
+    });
     const itemsProps: Record<string, unknown> = $derived({ items });
     const selectedIndex = $derived(Math.max(0, options.findIndex((option) => option.value === value)));
 
@@ -93,6 +115,9 @@
         }
         const theme = $tokenColors;
         void items;
+        if (glass) {
+            return;
+        }
         native.selectedSegmentTintColor = new Color(theme.tint).ios;
         native.backgroundColor = new Color(theme.controlFill).ios;
         const selectedAttributes = NSDictionary.dictionaryWithObjectForKey(new Color(theme.onTint).ios, NSForegroundColorAttributeName);

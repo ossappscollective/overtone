@@ -11,11 +11,13 @@
     import { selectedTab, TAB } from '~/services/tabs';
     import { loginWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
     import { openPastedLink } from '~/services/tidal/tidalLinks';
+    import { isIOS } from '~/utils/platform';
     import { windowInset } from '~/variables';
     import Callout from './common/Callout.svelte';
     import EmptyState from './common/EmptyState.svelte';
     import ScopeControl from './common/ScopeControl.svelte';
     import Skeleton from './common/Skeleton.svelte';
+    import FindField from './detail/FindField.svelte';
     import { openEntity, openTrackList } from './home/openEntity';
     import { keepFocusOffField, releaseSearchFocus } from './search/focus';
     import SearchResults from './search/SearchResults.svelte';
@@ -183,7 +185,11 @@
 
 <scrollview onloaded={keepFocusOffField}>
     <stacklayout paddingBottom={24} paddingTop={$windowInset.top + 8}>
+        {#if isIOS}
+            <FindField hint="Songs, albums, artists" margin="8 16 0" onChange={(text) => onTextChange({ text })} onSubmit={submit} text={query} />
+        {:else}
         <uisearchbar class="mpSearchField" onloaded={(event) => event.object instanceof View && (searchBar = event.object)} hint="Songs, albums, artists" onclear={() => onTextChange({ text: '' })} onsubmit={() => submit()} ontextChange={onTextChange} text={query} />
+        {/if}
         <ScopeControl />
         {#if notice}
             <Callout

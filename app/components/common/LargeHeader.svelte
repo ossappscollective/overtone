@@ -1,6 +1,7 @@
 <script lang="ts">
     import { AccessibilityRole } from '@nativescript/core';
     import { windowInset } from '~/variables';
+    import GlassButton from './GlassButton.svelte';
     import Icon from './Icon.svelte';
 
     export interface HeaderAction {
@@ -24,9 +25,9 @@
     <label class="mpLargeTitle" accessibilityRole={AccessibilityRole.Header} lineBreak="end" maxLines={1} text={title} verticalAlignment="middle" />
     <stacklayout col={1} orientation="horizontal" verticalAlignment="middle">
         {#each actions as action (action.label)}
-            <gridlayout class="mpHeaderButton" accessibilityLabel={action.label} accessibilityRole={AccessibilityRole.Button} accessible={true} ontap={action.onTap}>
+            <GlassButton class="mpHeaderButton" label={action.label} ontap={action.onTap}>
                 <Icon horizontalAlignment="center" name={action.icon} size={22} verticalAlignment="middle" />
-            </gridlayout>
+            </GlassButton>
         {/each}
     </stacklayout>
 </gridlayout>

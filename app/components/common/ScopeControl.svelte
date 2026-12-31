@@ -3,6 +3,7 @@
     import type { BrowseMode, SourceId } from '~/core/model/types';
     import { browseMode } from '~/services/settings';
     import { isIOS } from '~/utils/platform';
+    import { tokenColors } from '~/helpers/tokens';
     import Icon from './Icon.svelte';
     import SegmentedControl from './SegmentedControl.svelte';
 
@@ -22,6 +23,13 @@
         { value: 'youtube', label: 'YouTube', dot: 'mpSourceYouTube' },
         { value: 'local', label: 'Local', dot: 'mpSourceLocal' }
     ];
+    const iosOptions = $derived(
+        OPTIONS.map((option) => ({
+            value: option.value,
+            label: option.label,
+            dots: option.value === 'unified' ? [$tokenColors.sourceTidal, $tokenColors.sourceYouTube, $tokenColors.sourceLocal] : [option.value === 'tidal' ? $tokenColors.sourceTidal : option.value === 'youtube' ? $tokenColors.sourceYouTube : $tokenColors.sourceLocal]
+        }))
+    );
     const current = $derived(value ?? $browseMode);
     const isDisabled = (option: BrowseMode) => option !== 'unified' && disabled.includes(option);
     const select = (option: BrowseMode) => {
@@ -37,8 +45,8 @@
 </script>
 
 {#if isIOS}
-    <!-- iOS 26: the native segmented bar is the glass capsule. It cannot draw the source dots. -->
-    <SegmentedControl class="mpScope" onSelect={(option) => select(option as BrowseMode)} options={OPTIONS} value={current} {...rest} />
+    <!-- iOS: the system segmented control (Liquid Glass, animated thumb); its segments carry the source dots as drawn images -->
+    <SegmentedControl class="mpScope" glass={true} onSelect={(option) => select(option as BrowseMode)} options={iosOptions} value={current} {...rest} />
 {:else}
     <scrollview class="mpScope" orientation="horizontal" scrollBarIndicatorVisible={false} {...rest}>
         <stacklayout orientation="horizontal">

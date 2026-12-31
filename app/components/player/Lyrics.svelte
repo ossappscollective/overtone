@@ -11,6 +11,7 @@
     import { player, playerState } from '~/services/app';
     import { getLyrics, lyricsWordSync } from '~/services/library/lyrics';
     import { shareText } from '~/services/shareText';
+    import GlassButton from '../common/GlassButton.svelte';
     import Icon from '../common/Icon.svelte';
     import { setLineSpans } from './lineText';
     import { stableId } from '../common/listKeys';
@@ -128,11 +129,11 @@
     <gridlayout columns="auto,*,auto,auto" margin="4 24 0" row={1}>
         <Icon marginRight={8} name="ph-quotes" size={16} verticalAlignment="middle" />
         <label class="mpLyricFooter" col={1} lineBreak="end" maxLines={1} text={footer ?? ''} verticalAlignment="middle" />
-        <gridlayout class="mpHeaderButton" accessibilityLabel="Share lyrics" accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} isEnabled={lyrics.lines.length > 0} ontap={share}>
+        <GlassButton class="mpHeaderButton" label="Share lyrics" col={2} isEnabled={lyrics.lines.length > 0} ontap={share}>
             <Icon horizontalAlignment="center" name="ph-export" size={20} verticalAlignment="middle" />
-        </gridlayout>
-        <gridlayout class="mpHeaderButton" accessibilityLabel="Text size" accessibilityRole={AccessibilityRole.Button} accessible={true} col={3} ontap={cycleSize}>
+        </GlassButton>
+        <GlassButton class="mpHeaderButton" label="Text size" col={3} ontap={cycleSize}>
             <Icon horizontalAlignment="center" name="ph-text-aa" size={20} verticalAlignment="middle" />
-        </gridlayout>
+        </GlassButton>
     </gridlayout>
 </gridlayout>

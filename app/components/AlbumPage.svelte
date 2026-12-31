@@ -195,11 +195,11 @@
         </CollectionView>
     </uirefreshlayout>
     {#if error}
-        <EmptyState action="Retry" icon="ph-warning-circle" onAction={load} text={error} title="Could not load this album" />
+        <EmptyState action="Retry" icon="ph-warning-circle" marginTop={560} onAction={load} text={error} title="Could not load this album" verticalAlignment="top" />
     {:else if !page}
         <Skeleton rows={4} verticalAlignment="bottom" />
     {:else if !tracks.length}
-        <EmptyState icon="ph-music-notes-simple" title="No tracks" />
+        <EmptyState icon="ph-music-notes-simple" marginTop={560} title="No tracks" verticalAlignment="top" />
     {/if}
     <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
 </AppScreen>

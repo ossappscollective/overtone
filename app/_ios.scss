@@ -19,12 +19,14 @@
     color: var(--mpInk);
 }
 
-// round glass buttons (large header, button group)
+// The round buttons (header, hero bar, action rows, button group) are `GlassButton`s: a Liquid Glass surface draws the fill, the shadow and the touch reaction.
+// The fields, the scope bar and the other flat chrome are a surface with an elevation shadow (docs/design: 0 10 30 at .28).
 .mpHeaderButton,
-.mpGroupButtonRound {
-    background-color: var(--mpGlassFill);
-    border-color: var(--mpGlassBorder);
-    border-width: 1;
+.mpGroupButtonRound,
+.mpActionRound,
+.mpHeroButton {
+    background-color: transparent;
+    box-shadow: none;
 }
 .mpHeaderButton .mpIcon {
     color: var(--mpInk);
@@ -32,9 +34,8 @@
 
 // Search: the field is a glass capsule
 .mpSearchField {
-    background-color: var(--mpGlassFill);
-    border-color: var(--mpGlassBorder);
-    border-width: 1;
+    background-color: var(--mpChrome);
+    box-shadow: 0 10 30 #00000047;
 }
 
 // Now playing: the transport circle and the glass capsule of the bottom row
@@ -42,10 +43,9 @@
     border-radius: 36;
 }
 .mpNowBar {
-    background-color: var(--mpGlassFill);
-    border-color: var(--mpGlassBorder);
+    background-color: var(--mpChrome);
     border-radius: 28;
-    border-width: 1;
+    box-shadow: 0 10 30 #00000047;
 }
 .mpNowBarItem {
     background-color: transparent;
@@ -69,23 +69,59 @@
     text-shadow: 0 0 5 var(--mpInk);
 }
 
-// round glass buttons of the Album / Playlist action row
-.mpActionRound {
-    background-color: var(--mpGlassFill);
-    border-color: var(--mpGlassBorder);
-    border-width: 1;
-}
 
-// round glass buttons of the hero bar
-.mpHeroButton {
-    background-color: var(--mpGlassFill);
-    border-color: var(--mpGlassBorder);
-    border-width: 1;
-}
 .mpHeroButton .mpIcon {
     color: var(--mpInk);
 }
 .mpHeroButtonFlat {
     background-color: transparent;
+    box-shadow: none;
     border-width: 0;
+}
+
+// Settings: a group is one rounded card of rows with a hairline between them (docs/design IosSettings)
+.mpRow.mpSegment {
+    background-color: var(--mpSurface);
+    margin: 0 20;
+    padding: 11 16;
+}
+.mpRow.mpSegmentFirst,
+.mpRow.mpSegmentOnly {
+    border-top-left-radius: 24;
+    border-top-right-radius: 24;
+}
+.mpRow.mpSegmentLast,
+.mpRow.mpSegmentOnly {
+    border-bottom-left-radius: 24;
+    border-bottom-right-radius: 24;
+}
+.mpRow.mpSegmentFirst,
+.mpRow.mpSegmentMiddle {
+    border-bottom-color: var(--mpHairlineSoft);
+    border-bottom-width: 1;
+}
+
+// the play button of Album / Playlist is raised like the round buttons beside it (design: 46 / 52 / 60)
+.mpActionPlay {
+    box-shadow: 0 10 30 #00000047;
+}
+.mpGroupButtonPrimary {
+    box-shadow: 0 10 30 #00000047;
+}
+
+// the search field (FindField): a surface capsule with a glyph, the system field inside draws nothing
+.mpSearchField {
+    padding: 0 16;
+}
+.mpSearchGlyph {
+    color: var(--mpInk3);
+}
+.mpSearchInput {
+    background-color: transparent;
+    border-width: 0;
+    color: var(--mpInk);
+    font-size: 17;
+    margin-left: 10;
+    padding: 0;
+    placeholder-color: var(--mpInk3);
 }

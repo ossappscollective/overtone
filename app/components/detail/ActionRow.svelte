@@ -3,6 +3,7 @@
     import { AccessibilityRole } from '@nativescript/core';
     import { tokenColors } from '~/helpers/tokens';
     import { isAndroid, pick } from '~/utils/platform';
+    import GlassButton from '../common/GlassButton.svelte';
     import Icon from '../common/Icon.svelte';
 
     export interface RoundAction {
@@ -34,14 +35,14 @@
     <stacklayout orientation="horizontal" verticalAlignment="middle">
         {@render lead?.()}
         {#each actions as action (action.label)}
-            <gridlayout class="mpActionRound" accessibilityLabel={action.label} accessibilityRole={AccessibilityRole.Button} accessible={true} height={round} marginRight={10} ontap={action.onTap} width={round}>
+            <GlassButton class="mpActionRound" label={action.label} height={round} marginRight={10} ontap={action.onTap} width={round}>
                 <Icon color={action.active ? $tokenColors.primary : undefined} fill={action.active} horizontalAlignment="center" name={action.active && action.activeIcon ? action.activeIcon : action.icon} size={22} verticalAlignment="middle" />
-            </gridlayout>
+            </GlassButton>
         {/each}
     </stacklayout>
-    <gridlayout class="mpActionRound" accessibilityLabel="Shuffle" accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} height={52} ontap={() => !disabled && onShuffle()} verticalAlignment="middle" width={52}>
+    <GlassButton class="mpActionRound" label="Shuffle" col={2} height={52} ontap={() => !disabled && onShuffle()} verticalAlignment="middle" width={52}>
         <Icon horizontalAlignment="center" name="ph-shuffle" size={22} verticalAlignment="middle" />
-    </gridlayout>
+    </GlassButton>
     <gridlayout class={isAndroid ? 'mpActionPlay mpCookie8' : 'mpActionPlay'} accessibilityLabel="Play" accessibilityRole={AccessibilityRole.Button} accessible={true} col={3} height={play} marginLeft={10} ontap={() => !disabled && onPlay()} verticalAlignment="middle" width={play}>
         <Icon fill={true} horizontalAlignment="center" name="ph-fill-play" size={isAndroid ? 30 : 28} verticalAlignment="middle" />
     </gridlayout>
