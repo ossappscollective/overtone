@@ -41,7 +41,7 @@
 // Search: the field is a glass capsule
 .mpSearchField {
     background-color: var(--mpChrome);
-    box-shadow: 0 10 30 #00000047;
+    box-shadow: 0 6 14 #0000003D;
 }
 
 // Now playing: the transport circle and the glass capsule of the bottom row
@@ -121,6 +121,8 @@
 }
 
 // the scope control is the system segmented control: raised like the other chrome, 40 high like the design capsule
-.mpScope {
+.mpScope,
+.mpSegmented {
     height: 44;
+    margin: 14 20 14 20;
 }

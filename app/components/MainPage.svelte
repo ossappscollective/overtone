@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Color } from '@nativescript/core';
+    import { raiseBars } from '~/helpers/raise';
     import type { Component } from 'svelte';
     import { tokenColors } from '~/helpers/tokens';
     import { playerState } from '~/services/app';
@@ -14,7 +15,7 @@
 
     const selected = $derived($selectedTab);
     showWelcomeOnFirstLaunch();
-    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView } } }>();
+    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView; tabBar?: UITabBar }; accessory?: { nativeViewProtected?: UIView } } }>();
 
     // The fill and the regular face of a Phosphor glyph share one codepoint, so a tab only changes its css class: the bar draws the icon when its source changes, never for that.
     $effect(() => {
@@ -48,6 +49,23 @@
             }
         };
         const timers = [0, 300, 1000, 3000].map((delay) => setTimeout(apply, delay));
+        return () => timers.forEach(clearTimeout);
+    });
+
+    // the capsules of the system bars get the shadow of the design (a layer under them, see helpers/raise.ios.ts); they are laid out a little after a tab or a track changes
+    $effect(() => {
+        void selected;
+        void $playerState.track;
+        if (!__IOS__) {
+            return;
+        }
+        const apply = () => {
+            const tabBar = navigationView?.nativeView?.viewController?.tabBar;
+            if (tabBar) {
+                raiseBars(tabBar, navigationView?.nativeView?.accessory?.nativeViewProtected);
+            }
+        };
+        const timers = [100, 500, 1500].map((delay) => setTimeout(apply, delay));
         return () => timers.forEach(clearTimeout);
     });
 

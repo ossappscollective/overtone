@@ -2,7 +2,8 @@
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { SegmentedBar, SegmentedBarItem } from '@nativescript-community/ui-segmentedbar';
     import { Color, FormattedString, Span } from '@nativescript/core';
-    import { raise, unraise } from '~/helpers/raise';
+    import { MEDIUM, raise, unraise } from '~/helpers/raise';
+    import { isIOS } from '~/utils/platform';
     import { tokenColors } from '~/helpers/tokens';
 
     interface Option {
@@ -16,11 +17,11 @@
         options: readonly Option[];
         value: string;
         onSelect: (value: string) => void;
-        /** iOS: keep the Liquid Glass of the system control, no fill and no selection tint of our own. */
+        /** iOS (the default there): keep the Liquid Glass of the system control, no fill and no selection tint of our own, and the elevation of the design. */
         glass?: boolean;
         [key: string]: any;
     }
-    const { glass = false, onSelect, options, value, ...rest }: Props = $props();
+    const { glass = isIOS, onSelect, options, value, ...rest }: Props = $props();
 
     // The bar takes its items as a property (its children are added one at a time, which its item list does not support). They depend on the
     // labels only, never on `value`: buttons made again on each tap came out in the wrong container colour on Android.
@@ -94,7 +95,7 @@
     // a bar in a tab that was never shown is created late: the colours are put again once it is loaded
     function onLoaded() {
         if (glass && bar?.nativeView) {
-            raise(bar.nativeView);
+            raise(bar.nativeView, MEDIUM);
         }
         const [count, theme] = [options.length, $tokenColors];
         [0, 100, 400].forEach((delay) => setTimeout(() => applyTint(count, theme), delay));
@@ -131,4 +132,4 @@
     });
 </script>
 
-<uisegmentedbar bind:this={bar} class="mpSegmented" onlayoutChanged={() => glass && bar?.nativeView && raise(bar.nativeView)} onunloaded={() => glass && bar?.nativeView && unraise(bar.nativeView)} apportionsSegmentWidthsByContent={false} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />
+<uisegmentedbar bind:this={bar} class="mpSegmented" onlayoutChanged={() => glass && bar?.nativeView && raise(bar.nativeView, MEDIUM)} onunloaded={() => glass && bar?.nativeView && unraise(bar.nativeView)} apportionsSegmentWidthsByContent={false} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />
