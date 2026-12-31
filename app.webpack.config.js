@@ -437,6 +437,8 @@ module.exports = (env, params = {}) => {
                   }
                 : undefined
         },
+        // the iOS build leaves the colour themes out of the bundle (see the externals above), so they are shipped as files
+        ...(isIOS ? [{ context, from: 'themes/**/*.json', globOptions }] : []),
         { from: join(phosphorRoot, 'regular/Phosphor.ttf'), to: 'fonts', globOptions, noErrorOnMissing: true },
         { from: join(phosphorRoot, 'fill/Phosphor-Fill.ttf'), to: 'fonts', globOptions, noErrorOnMissing: true },
         ...(params.copyPatterns || [])
