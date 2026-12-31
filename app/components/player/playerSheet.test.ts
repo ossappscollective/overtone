@@ -16,6 +16,7 @@ const sheet = vi.hoisted(() => {
     };
 });
 vi.mock('@nativescript-community/ui-bottomsheet/svelte5', () => ({ showBottomSheet: sheet.showBottomSheet, closeBottomSheet: sheet.closeBottomSheet }));
+vi.mock('@nativescript-community/svelte-native', () => ({ showModal: vi.fn(), closeModal: vi.fn() }));
 vi.mock('./NowPlaying.svelte', () => ({ default: {} }));
 
 import { closePlayer, isPlayerOpen, openPlayer } from './playerSheet';
