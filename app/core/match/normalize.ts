@@ -1,6 +1,13 @@
 import type { Album, ArtistLite, Track } from '../model/types';
 
 const COMBINING_MARKS = /[̀-ͯ]/g;
+// Where `normalize()` does nothing (the iOS engine has no ICU) the accents of Latin-1 and Latin Extended-A are folded from this table instead.
+const FOLD_FROM = 'àáâãäåçèéêëìíîïñòóôõöøùúûüýÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĵķĺļľŀłńņňōŏőŕŗřśŝşšţťŧũūŭůűųŵŷźżž';
+const FOLD_TO = 'aaaaaaceeeeiiiinoooooouuuuyyaaaccccddeeeeegggghhiiiiijklllllnnnooorrrsssstttuuuuuuwyzzz';
+const FOLD_MULTI: Record<string, string> = { ß: 'ss', æ: 'ae', œ: 'oe' };
+const FOLDABLE = new RegExp(`[${FOLD_FROM}ßæœ]`, 'g');
+// Everything that is not a letter or a digit, as ranges: unicode property escapes are a syntax error on iOS. Emoji are surrogate pairs.
+const SEPARATORS = /[\ud83c-\ud83e][\udc00-\udfff]|[\u0000-\u001f\u0021-\u002f\u003a-\u0040\u005b-\u0060\u007b-\u00a9\u00ab-\u00b1\u00b4\u00b6-\u00b8\u00bb-\u00bf\u00d7\u00f7\u2010-\u2027\u2030-\u205e\u20a0-\u20cf\u2190-\u2bff\u2e00-\u2e7f\u3000-\u3004\u3008-\u3020\u3030\u303d-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/g;
 
 /** Lower case, accents folded, `&` read as `and`, punctuation turned into single spaces. Keeps every Unicode letter and digit, so non-Latin titles still compare. */
 export function foldText(text: string): string {
@@ -9,8 +16,9 @@ export function foldText(text: string): string {
         .replace(COMBINING_MARKS, '')
         .normalize('NFC')
         .toLowerCase()
+        .replace(FOLDABLE, (char) => FOLD_MULTI[char] ?? FOLD_TO[FOLD_FROM.indexOf(char)])
         .replace(/&/g, ' and ')
-        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .replace(SEPARATORS, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 }

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
 import { artistKey, coreTitle, foldText, normalizeIsrc, normalizeUpc, splitVersion } from './normalize';
 import { looselyMatches, textSimilarity } from './similarity';
 
@@ -9,6 +10,30 @@ describe('foldText', () => {
 
     it('keeps non-latin letters', () => {
         expect(foldText('東京 ブギウギ')).toBe('東京 ブギウギ');
+        expect(foldText('Привет, мир!')).toBe('привет мир');
+        expect(foldText('مرحبا — العالم')).toBe('مرحبا العالم');
+    });
+
+    it('turns symbols, quotes, dashes and emoji into spaces and keeps digits', () => {
+        expect(foldText('“Don’t” — stop… ¡ya! «oui» 🎵 (7 Rings) 100%')).toBe('don t stop ya oui 7 rings 100');
+        expect(foldText('東京、ブギ。ウギ')).toBe('東京 ブギ ウギ');
+    });
+
+    // the iOS JavaScript engine has no ICU: `normalize()` returns its input and `\p{L}` is a syntax error
+    it('folds accents without String.normalize', () => {
+        const spy = vi.spyOn(String.prototype, 'normalize').mockImplementation(function (this: string) {
+            return String(this);
+        });
+        try {
+            expect(foldText('Beyoncé & Jay-Z!')).toBe('beyonce and jay z');
+            expect(foldText('Mötley Crüe — Ångström Łódź')).toBe('motley crue angstrom lodz');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('does not use unicode property escapes, which the iOS engine rejects at load', () => {
+        expect(readFileSync(new URL('./normalize.ts', import.meta.url), 'utf8')).not.toMatch(/\\p\{/);
     });
 });
 
