@@ -8,6 +8,11 @@ export interface Elevation {
 export const DESIGN: Elevation;
 export const MEDIUM: Elevation;
 export const SHORT: Elevation;
-export function raise(view: View, elevation?: Elevation): void;
+export interface Fills {
+    fill?: string;
+    thumb?: string;
+}
+export function raise(view: View, elevation?: Elevation, fills?: Fills): void;
 export function unraise(view: View): void;
-export function raiseBars(tabBar: UITabBar, accessory: UIView | undefined): void;
+export function unclip(view: View): void;
+export function raiseBars(tabBar: UITabBar, fill: string): void;

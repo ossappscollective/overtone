@@ -9,13 +9,14 @@
     import HomePage from './HomePage.svelte';
     import LibraryPage from './LibraryPage.svelte';
     import MiniPlayer from './player/MiniPlayer.svelte';
+    import { tabsShown } from './player/miniPlayerState';
     import SearchPage from './SearchPage.svelte';
     import SettingsPage from './SettingsPage.svelte';
     import { showWelcomeOnFirstLaunch } from './settings/welcome';
 
     const selected = $derived($selectedTab);
     showWelcomeOnFirstLaunch();
-    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView; tabBar?: UITabBar }; accessory?: { nativeViewProtected?: UIView } } }>();
+    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView; tabBar?: UITabBar } } }>();
 
     // The fill and the regular face of a Phosphor glyph share one codepoint, so a tab only changes its css class: the bar draws the icon when its source changes, never for that.
     $effect(() => {
@@ -62,7 +63,7 @@
         const apply = () => {
             const tabBar = navigationView?.nativeView?.viewController?.tabBar;
             if (tabBar) {
-                raiseBars(tabBar, navigationView?.nativeView?.accessory?.nativeViewProtected);
+                raiseBars(tabBar, $tokenColors.chrome);
             }
         };
         const timers = [100, 500, 1500].map((delay) => setTimeout(apply, delay));
@@ -100,26 +101,20 @@
 {#snippet navigation()}
     <uibottomnavigation bind:this={navigationView} minimizeBehavior="never" onselectedIndexChanged={(event) => selectedTab.set(event.newIndex ?? 0)} selectedIndex={selected}>
         <uitabstrip class="mpTabStrip">
-            <uitabstripitem iconClass={selected === 0 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://house' : selected === 0 ? 'font://ph-fill-house' : 'font://ph-house'} title="Home" />
-            <uitabstripitem iconClass={selected === 1 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://magnifyingglass' : selected === 1 ? 'font://ph-fill-magnifying-glass' : 'font://ph-magnifying-glass'} title="Search" />
-            <uitabstripitem iconClass={selected === 2 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://music.note.list' : selected === 2 ? 'font://ph-fill-books' : 'font://ph-books'} title="Library" />
-            <uitabstripitem iconClass={selected === 3 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://gearshape' : selected === 3 ? 'font://ph-fill-gear-six' : 'font://ph-gear-six'} title="Settings" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 0 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://house' : selected === 0 ? 'font://ph-fill-house' : 'font://ph-house'} title="Home" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 1 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://magnifyingglass' : selected === 1 ? 'font://ph-fill-magnifying-glass' : 'font://ph-magnifying-glass'} title="Search" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 2 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://music.note.list' : selected === 2 ? 'font://ph-fill-books' : 'font://ph-books'} title="Library" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 3 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://gearshape' : selected === 3 ? 'font://ph-fill-gear-six' : 'font://ph-gear-six'} title="Settings" />
         </uitabstrip>
         <!-- Android has no bottom accessory: the mini player is the last row of each tab, right above the navigation bar -->
         <uitabcontentitem>{@render tabBody(HomePage)}</uitabcontentitem>
         <uitabcontentitem>{@render tabBody(SearchPage)}</uitabcontentitem>
         <uitabcontentitem>{@render tabBody(LibraryPage)}</uitabcontentitem>
         <uitabcontentitem>{@render tabBody(SettingsPage)}</uitabcontentitem>
-        <!-- the system draws the accessory as a glass capsule even when it is empty: it exists only while a track is loaded -->
-        {#if __IOS__ && $playerState.track}
-            <uibottomaccessory>
-                <MiniPlayer />
-            </uibottomaccessory>
-        {/if}
     </uibottomnavigation>
 {/snippet}
 
-<page actionBarHidden={true}>
+<page actionBarHidden={true} onnavigatingFrom={() => tabsShown.set(false)} onnavigatingTo={() => tabsShown.set(true)}>
     {#if __ANDROID__}
         <gridlayout rows="*,auto">
             {@render navigation()}

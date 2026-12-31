@@ -126,3 +126,14 @@
     height: 44;
     margin: 14 20 14 20;
 }
+
+// the label of a tab: 10.5 / 600 (docs/design, Tab bar)
+.mpTabItem {
+    font-size: 10.5;
+    font-weight: 600;
+}
+
+// the bar of a page with a hero: a rectangle of glass (the surface is a capsule unless it has a radius)
+.mpHeroGlass {
+    border-radius: 0.5;
+}

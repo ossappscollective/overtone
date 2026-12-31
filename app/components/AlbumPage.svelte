@@ -21,7 +21,7 @@
     import { stableId } from './common/listKeys';
     import QualityPill from './common/QualityPill.svelte';
     import { heroBarHeight, listOffset } from './common/heroOffset';
-    import { drawUnderPadding, pageBottom } from './common/pageInsets';
+    import { drawUnderPadding, heroListBottom, pageBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import Skeleton from './common/Skeleton.svelte';
     import SourceBadge from './common/SourceBadge.svelte';
@@ -137,8 +137,8 @@
 
 <AppScreen bottom={false} hero={true} heroHeight={300} menu={() => entityMenuItems(shown)} onBack={() => goBack()} rows="*,auto" {scrollOffset} title={shown.title}>
     <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
-    <uirefreshlayout {refreshing} onrefresh={refresh}>
-        <CollectionView onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
+    <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
+        <CollectionView iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_header()}
                 <stacklayout>
                     <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroBarHeight + 8} ontap={() => void openImage(shown)} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />

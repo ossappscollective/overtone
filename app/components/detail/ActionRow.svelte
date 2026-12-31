@@ -32,7 +32,7 @@
 </script>
 
 <!-- the room under the buttons is for their shadow, a list cell clips it -->
-<gridlayout columns="auto,*,auto,auto" margin="16 20 0" opacity={disabled ? 0.38 : 1} paddingBottom={isIOS ? 28 : 0} {...rest}>
+<gridlayout columns="auto,*,auto,auto" margin="16 20 0" opacity={disabled ? 0.38 : 1} paddingBottom={isIOS ? 8 : 0} {...rest}>
     <stacklayout orientation="horizontal" verticalAlignment="middle">
         {@render lead?.()}
         {#each actions as action (action.label)}

@@ -1,6 +1,8 @@
-import type { View } from '@nativescript/core';
+import { Color, type View } from '@nativescript/core';
 
 const SHADOW_LAYER = 'overtone.shadow';
+const FILL_TAG = 7301;
+const THUMB_TAG = 7302;
 
 /**
  * The elevation of the design (`0 10 30` at .28) for a view that draws its own translucent shape natively (a glass surface, the system segmented control). A css shadow does not know that shape and draws a rectangle;
@@ -19,33 +21,109 @@ export const DESIGN: Elevation = { offset: 10, radius: 15, opacity: 0.28 };
 export const MEDIUM: Elevation = { offset: 6, radius: 9, opacity: 0.24 };
 export const SHORT: Elevation = { offset: 5, radius: 8, opacity: 0.3 };
 
-export function raise(view: View, elevation: Elevation = DESIGN) {
+/** The system segmented control draws a grey glass: `fill` (the white of the design chrome) covers its background and `thumb` (the pill of the design) sits under the lens of the selected segment. */
+export interface Fills {
+    fill?: string;
+    thumb?: string;
+}
+
+export function raise(view: View, elevation: Elevation = DESIGN, fills: Fills = {}) {
     const native = view.nativeViewProtected;
     const host = native?.superview?.layer;
     if (!host) {
         return;
     }
-    drawShadow(host, native.layer, `${native.hash}`, native.frame, elevation);
+    const key = `${native.hash}`;
+    drawShadow(host, native.layer, key, native.frame, elevation);
+    if (native instanceof UISegmentedControl) {
+        paintSegmented(native, fills);
+    }
+    unclip(view);
 }
 
-/** The system tab bar is a capsule inside a bar as wide as the screen (21 in from the sides, 62 high, measured on iOS 26), the bottom accessory a capsule of its own: both get the shadow of the design. */
-export function raiseBars(tabBar: UITabBar, accessory: UIView | undefined) {
+/** A list cell clips what falls outside it: the (css) shadow of a control in a cell would be cut at the edge of the cell. */
+export function unclip(view: View) {
+    const native = view.nativeViewProtected;
+    if (!native) {
+        return;
+    }
+    const chain: UIView[] = [];
+    let current = native.superview;
+    while (current && chain.length < 8) {
+        chain.push(current);
+        if (current instanceof UICollectionViewCell) {
+            chain.forEach((view) => (view.clipsToBounds = false));
+            return;
+        }
+        current = current.superview;
+    }
+}
+
+function paintSegmented(native: UISegmentedControl, { fill, thumb }: Fills) {
+    const { width, height } = native.bounds.size;
+    const pill = (tag: number, color: string | undefined, index: number) => {
+        let layer = native.viewWithTag(tag);
+        if (!color) {
+            layer?.removeFromSuperview();
+            return;
+        }
+        if (!layer) {
+            layer = UIView.new();
+            layer.tag = tag;
+            layer.userInteractionEnabled = false;
+            native.insertSubviewAtIndex(layer, index);
+        }
+        layer.backgroundColor = new Color(color).ios;
+        return layer;
+    };
+    const base = pill(FILL_TAG, fill, 1);
+    if (base) {
+        base.frame = native.bounds;
+        base.layer.cornerRadius = height / 2;
+        base.alpha = 0.85;
+    }
+    const lens = pill(THUMB_TAG, thumb, 2);
+    if (lens && native.numberOfSegments > 0 && native.selectedSegmentIndex >= 0) {
+        const segmentWidth = width / native.numberOfSegments;
+        const frame = CGRectMake(native.selectedSegmentIndex * segmentWidth + 2, 2, segmentWidth - 4, height - 4);
+        lens.layer.cornerRadius = (height - 4) / 2;
+        if (lens.frame.size.width > 0) {
+            UIView.animateWithDurationAnimations(0.25, () => (lens.frame = frame));
+        } else {
+            lens.frame = frame;
+        }
+    }
+}
+
+/** The system tab bar is a capsule inside a bar as wide as the screen (21 in from the sides, 62 high, measured on iOS 26): it gets the shadow of the design and a white base. */
+export function raiseBars(tabBar: UITabBar, fill: string) {
     const host = tabBar.superview?.layer;
     if (!host) {
         return;
     }
     const { origin, size } = tabBar.frame;
-    drawShadow(host, tabBar.layer, 'tabbar', CGRectMake(origin.x + 21, origin.y, size.width - 42, 62), DESIGN);
-    if (accessory?.window) {
-        drawShadow(host, tabBar.layer, 'accessory', accessory.convertRectToView(accessory.bounds, tabBar.superview), DESIGN);
-    } else {
-        findShadow(host, 'accessory')?.removeFromSuperlayer();
+    const capsule = CGRectMake(origin.x + 21, origin.y, size.width - 42, 62);
+    drawShadow(host, tabBar.layer, 'tabbar', capsule, DESIGN);
+    drawBase(host, tabBar.layer, capsule, fill);
+}
+
+// a white capsule right under the glass of the system bar: the glass shows what is behind it, which would otherwise be the page and its pictures
+function drawBase(host: CALayer, below: CALayer, frame: CGRect, fill: string) {
+    let layer = findLayer(host, `${SHADOW_LAYER}.base`);
+    if (!layer) {
+        layer = CALayer.layer();
+        layer.name = `${SHADOW_LAYER}.base`;
+        host.insertSublayerBelow(layer, below);
     }
+    layer.frame = frame;
+    layer.cornerRadius = frame.size.height / 2;
+    layer.backgroundColor = new Color(fill).ios.CGColor;
+    layer.opacity = 0.8;
 }
 
 function drawShadow(host: CALayer, below: CALayer, key: string, frame: CGRect, elevation: Elevation) {
     const { width, height } = frame.size;
-    let shadow = findShadow(host, key);
+    let shadow = findLayer(host, `${SHADOW_LAYER}.${key}`);
     if (!shadow) {
         shadow = CALayer.layer();
         shadow.name = `${SHADOW_LAYER}.${key}`;
@@ -72,12 +150,12 @@ function drawShadow(host: CALayer, below: CALayer, key: string, frame: CGRect, e
 export function unraise(view: View) {
     const native = view.nativeViewProtected;
     const host = native?.superview?.layer;
-    const shadow = host && findShadow(host, `${native.hash}`);
-    shadow?.removeFromSuperlayer();
+    if (host) {
+        findLayer(host, `${SHADOW_LAYER}.${native.hash}`)?.removeFromSuperlayer();
+    }
 }
 
-function findShadow(host: CALayer, key: string): CALayer | undefined {
-    const name = `${SHADOW_LAYER}.${key}`;
+function findLayer(host: CALayer, name: string): CALayer | undefined {
     const layers = host.sublayers;
     for (let index = 0; index < (layers?.count ?? 0); index++) {
         const layer = layers.objectAtIndex(index);

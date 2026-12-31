@@ -2,6 +2,7 @@
     import type { MenuItem } from '@nativescript-community/ui-menu';
     import type { Snippet } from 'svelte';
     import { playerState } from '~/services/app';
+    import { isIOS } from '~/utils/platform';
     import { windowInset } from '~/variables';
     import MiniPlayer from '../player/MiniPlayer.svelte';
     import HeroBar from './HeroBar.svelte';
@@ -34,13 +35,13 @@
     }
     const { actions, backgroundColor, bottom = true, children, hero = false, heroHeight = 200, large = false, menu = undefined, miniPlayer = false, modal = false, onBack, rows = '*', scrollOffset = 0, subtitle, title, ...page }: Props = $props();
     // the mini player pill (64) and its bottom margin (8)
-    const contentBottom = $derived((bottom ? $windowInset.bottom : 0) + (miniPlayer && $playerState.track ? 72 : 0));
+    const contentBottom = $derived((bottom ? $windowInset.bottom : 0) + (miniPlayer && !isIOS && $playerState.track ? 72 : 0));
 </script>
 
 <appPage actionBarHidden={hero ? true : undefined} class="mpScreen" {backgroundColor} iosOverflowSafeArea={hero ? true : undefined} {...page}>
     {#if hero}
         <gridlayout iosOverflowSafeArea={true}>
-            <gridlayout paddingBottom={bottom ? $windowInset.bottom : 0} paddingLeft={$windowInset.left} paddingRight={$windowInset.right} {rows}>
+            <gridlayout iosOverflowSafeArea={true} paddingBottom={bottom ? $windowInset.bottom : 0} paddingLeft={$windowInset.left} paddingRight={$windowInset.right} {rows}>
                 {@render children()}
             </gridlayout>
             <HeroBar {heroHeight} {menu} {onBack} {scrollOffset} {title} />
@@ -50,7 +51,7 @@
         <gridlayout paddingBottom={contentBottom} paddingLeft={$windowInset.left} paddingRight={$windowInset.right} {rows}>
             {@render children()}
         </gridlayout>
-        {#if miniPlayer}
+        {#if miniPlayer && !isIOS}
             <appPageOverlay>
                 <gridlayout paddingBottom={$windowInset.bottom} verticalAlignment="bottom"><MiniPlayer /></gridlayout>
             </appPageOverlay>

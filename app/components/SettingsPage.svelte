@@ -251,6 +251,7 @@
 
 <CollectionView
     bind:element={listView}
+    iosOverflowSafeArea={true}
     items={rows}
     itemIdGenerator={(item) => stableId(item.key)}
     itemTemplateSelector={selectTemplate}

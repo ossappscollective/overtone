@@ -6,7 +6,7 @@ installFaceFonts();
 // the default color theme must be stored before the shared theme module reads it
 import '~/helpers/defaultColorTheme';
 import { install as installGestures } from '@nativescript-community/gesturehandler';
-import { svelteNative } from '@nativescript-community/svelte-native';
+import { svelteNative, svelteNativeNoFrame } from '@nativescript-community/svelte-native';
 import { FrameElement, PageElement, registerElement, registerNativeViewElement } from '@nativescript-community/svelte-native/dom';
 import { installMixins as installUIMixins } from '@nativescript-community/systemui';
 import { overrideSpanAndFormattedString } from '@nativescript-community/text';
@@ -42,6 +42,7 @@ import { startQueuePersistence } from '~/services/player/queuePersistence';
 import { startTidalLinks } from '~/services/tidal/tidalLinks';
 import { init as sharedInit } from '@shared/index';
 import { start as startThemeHelper } from '~/helpers/theme';
+import IosRoot from '~/components/IosRoot.svelte';
 import MainPage from '~/components/MainPage.svelte';
 
 try {
@@ -101,7 +102,11 @@ try {
     startOfflinePlaylists();
     startTidalLinks();
     startQueuePersistence().catch((error) => console.error('queue persistence failed', error));
-    svelteNative(MainPage, {});
+    if (__IOS__) {
+        svelteNativeNoFrame(IosRoot, {});
+    } else {
+        svelteNative(MainPage, {});
+    }
 } catch (error) {
     console.error(error, error.stack);
 }

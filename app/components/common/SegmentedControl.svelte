@@ -57,6 +57,7 @@
     const selectedIndex = $derived(Math.max(0, options.findIndex((option) => option.value === value)));
 
     function onIndexChange(event: { value?: number; newIndex?: number }) {
+        glass && bar?.nativeView && raise(bar.nativeView, MEDIUM, { fill: $tokenColors.chrome, thumb: $tokenColors.segThumb });
         const option = options[event.newIndex ?? event.value ?? -1];
         if (option && option.value !== value) {
             onSelect(option.value);
@@ -95,7 +96,7 @@
     // a bar in a tab that was never shown is created late: the colours are put again once it is loaded
     function onLoaded() {
         if (glass && bar?.nativeView) {
-            raise(bar.nativeView, MEDIUM);
+            raise(bar.nativeView, MEDIUM, { fill: $tokenColors.chrome, thumb: $tokenColors.segThumb });
         }
         const [count, theme] = [options.length, $tokenColors];
         [0, 100, 400].forEach((delay) => setTimeout(() => applyTint(count, theme), delay));
@@ -132,4 +133,4 @@
     });
 </script>
 
-<uisegmentedbar bind:this={bar} class="mpSegmented" onlayoutChanged={() => glass && bar?.nativeView && raise(bar.nativeView, MEDIUM)} onunloaded={() => glass && bar?.nativeView && unraise(bar.nativeView)} apportionsSegmentWidthsByContent={false} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />
+<uisegmentedbar bind:this={bar} class="mpSegmented" onlayoutChanged={() => glass && bar?.nativeView && raise(bar.nativeView, MEDIUM, { fill: $tokenColors.chrome, thumb: $tokenColors.segThumb })} onunloaded={() => glass && bar?.nativeView && unraise(bar.nativeView)} apportionsSegmentWidthsByContent={false} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />

@@ -17,7 +17,7 @@
     import Icon from './common/Icon.svelte';
     import { stableId } from './common/listKeys';
     import { listOffset } from './common/heroOffset';
-    import { drawUnderPadding, pageBottom } from './common/pageInsets';
+    import { drawUnderPadding, heroListBottom, pageBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import SectionHeader from './common/SectionHeader.svelte';
     import Skeleton from './common/Skeleton.svelte';
@@ -164,8 +164,8 @@
 </script>
 
 <AppScreen bottom={false} hero={true} heroHeight={HERO} menu={() => entityMenuItems(shown)} onBack={() => goBack()} rows="*,auto" {scrollOffset} title={shown.name}>
-    <uirefreshlayout {refreshing} onrefresh={refresh}>
-        <CollectionView onscroll={(event) => (scrollOffset = listOffset(event, HERO))} paddingBottom={$pageBottom?.list ?? 0} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
+    <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
+        <CollectionView iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, HERO))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_hero()}
                 <stacklayout>
                     <gridlayout height={HERO} ontap={() => void openImage(shown)}>

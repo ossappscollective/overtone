@@ -1,5 +1,6 @@
 <script lang="ts">
     import { AccessibilityRole, View } from '@nativescript/core';
+    import { unclip } from '~/helpers/raise';
     import { isIOS } from '~/utils/platform';
     import Icon from '../common/Icon.svelte';
     import { releaseSearchFocus } from '../search/focus';
@@ -25,7 +26,7 @@
 
 {#if isIOS}
     <!-- iOS: the native search bar is a glass capsule that cannot take the elevation of the other chrome -->
-    <gridlayout class="mpSearchField" columns="auto,*,auto" margin="4 16 26" rows="*" {...rest}>
+    <gridlayout class="mpSearchField" columns="auto,*,auto" margin="4 16 12" onlayoutChanged={(event) => event.object instanceof View && unclip(event.object)} rows="*" {...rest}>
         <Icon class="mpSearchGlyph" col={0} name="ph-magnifying-glass" size={20} verticalAlignment="middle" />
         <uitextfield class="mpSearchInput" accessibilityLabel={hint} autocapitalizationType="none" autocorrect={false} col={1} floating={false} {hint} onreturnPress={() => onSubmit?.()} ontextChange={(event) => (event.value ?? '') !== text && onChange(event.value ?? '')} returnKeyType="search" {text} variant="none" verticalAlignment="middle" />
         {#if text}

@@ -27,6 +27,7 @@
     import ScopeControl from './common/ScopeControl.svelte';
     import ShapedIcon from './common/ShapedIcon.svelte';
     import { showToast } from './common/toast';
+    import { isIOS } from '~/utils/platform';
     import { openRecentlyPlayed } from './home/homeActions';
     import { openFavouriteVideos } from './video/openVideo';
     import { openDownloads, openLibraryEntity, openLikedSongs, openPlaylist, openSourcePlaylist } from './library/navigation';
@@ -239,8 +240,8 @@
     <LibraryRow badges={showBadges} entity={item.entity} onTap={() => openEntry(item)} linked={item.entity.kind === 'playlist' && linkedIds.has(item.entity.key ?? '')} playlist={item.playlist} segment={item.segment} />
 {/snippet}
 
-<uirefreshlayout {refreshing} onrefresh={refresh}>
-    <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
+<uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
+    <CollectionView iosOverflowSafeArea={true} items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
         {#snippet template_header({ item })}
             {#if item.type === 'header'}
                 <LargeHeader
@@ -253,7 +254,7 @@
         {/snippet}
         {#snippet template_tabs({ item })}
             {#if item.type === 'tabs'}
-                <LibraryTabs margin="12 20 0" onSelect={(next) => (category = next)} value={category} />
+                <LibraryTabs margin={isIOS ? undefined : '12 20 0'} onSelect={(next) => (category = next)} value={category} />
             {/if}
         {/snippet}
         {#snippet template_scope({ item })}
@@ -280,7 +281,7 @@
         {#snippet template_shortcut({ item })}
             {#if item.type === 'shortcut'}
                 {@const shortcut = SHORTCUT[item.id]}
-                <ListRow onTap={() => openShortcut(item.id)} segment={item.segment} subtitle={shortcutSubtitle(item.id)} title={shortcut.title}>
+                <ListRow onTap={() => openShortcut(item.id)} segment={isIOS ? undefined : item.segment} subtitle={shortcutSubtitle(item.id)} title={shortcut.title}>
                     {#snippet leading()}
                         <ShapedIcon fill={shortcut.strong} icon={shortcut.icon} size={48} tone={shortcut.strong ? 'strong' : 'soft'} />
                     {/snippet}

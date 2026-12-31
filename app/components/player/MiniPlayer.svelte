@@ -2,11 +2,17 @@
     import { SwipeDirection, type SwipeGestureEventData } from '@nativescript/core';
     import { player, playerState } from '~/services/app';
     import { fillFraction } from '../common/seekMath';
-    import { isAndroid, pick } from '~/utils/platform';
+    import { isAndroid, isIOS, pick } from '~/utils/platform';
     import Artwork from '../common/Artwork.svelte';
     import Icon from '../common/Icon.svelte';
     import { miniPlayerHidden } from './miniPlayerState';
     import { openPlayer } from './playerSheet';
+
+    interface Props {
+        /** iOS: the capsule itself, shown once over the navigation (MiniPlayerOverlay); on a page it draws nothing (its lists scroll under the capsule, see pageInsets). */
+        overlay?: boolean;
+    }
+    const { overlay = false }: Props = $props();
 
     const current = $derived($playerState);
     const subtitle = $derived(current.track?.artists.map((artist) => artist.name).join(', ') ?? '');
@@ -46,7 +52,7 @@
 
 </script>
 
-{#if current.track && !$miniPlayerHidden}
+{#if current.track && !$miniPlayerHidden && (overlay || !isIOS)}
     <!-- iOS: the content of the glass bottom accessory (a capsule 58 high). Android: a tonal pill 64 high above the navigation bar, with a progress line near its bottom edge -->
     <gridlayout class="mpMiniPlayer" accessibilityLabel={`Now playing: ${current.track.title}`} height={pick(58, 64)} onswipe={onSwipe} ontap={openPlayer}>
         <gridlayout class="mpMiniContent" columns="auto,*,auto,auto">
