@@ -10,7 +10,6 @@
     import { backupSource, fallbackCaption, trackDownloadState } from '~/core/ui/nowPlayingInfo';
     import { qualityLabel } from '~/core/ui/quality';
     import { edgeBlur } from '~/helpers/edgeBlur';
-    import { DESIGN, raise, unraise } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { currentLike, downloads, player, playerState } from '~/services/app';
     import { likeStateOf, likeSyncVersion } from '~/services/library/tidalSync';
@@ -302,7 +301,7 @@
             </gridlayout>
             {#if isIOS}
                 <!-- a glass capsule: the system draws the fill, `raise` the shadow -->
-                <uisurface class="mpNowBar" height={56} interactive={true} marginTop={16} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, DESIGN)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} row={7} tint={`${$tokenColors.chrome}99`}>
+                <uisurface class="mpNowBar" elevation={10} height={56} interactive={true} marginTop={16} row={7} tint={`${$tokenColors.chrome}99`}>
                     <gridlayout columns="*,*,*,*">
                         {@render nowBarItems()}
                     </gridlayout>

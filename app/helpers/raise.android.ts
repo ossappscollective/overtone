@@ -16,6 +16,6 @@ export interface Fills {
 export function raise(_view: View, _elevation?: Elevation, _fills?: Fills) {}
 export function unraise(_view: View) {}
 export function raiseMini(_view: View, _onTabs: boolean) {}
-export function unraiseMini(_view: View) {}
+export function unraiseMini() {}
 export function unclip(_view: View) {}
 export function raiseBars(_tabBar: unknown, _fill: string, _indicator: string, _selected: number, _count: number) {}

@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { AccessibilityRole, View } from '@nativescript/core';
+    import { AccessibilityRole } from '@nativescript/core';
     import type { Snippet } from 'svelte';
-    import { type Elevation, SHORT, raise, unraise } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { isIOS } from '~/utils/platform';
 
@@ -15,16 +14,17 @@
         solid?: boolean;
         /** iOS: the colour of the glass (the play button is the primary colour); the chrome colour when `solid`. */
         tint?: string;
-        elevation?: Elevation;
+        /** iOS: the height of the shadow of the glass (dp), see `elevation` of the surface plugin. */
+        elevation?: number;
         children: Snippet;
         [key: string]: any;
     }
-    const { children, class: className = '', elevation = SHORT, label, solid = true, tint = undefined, ...rest }: Props = $props();
+    const { children, class: className = '', elevation = 5, label, solid = true, tint = undefined, ...rest }: Props = $props();
 </script>
 
 {#if isIOS}
     <gridlayout accessibilityLabel={label} accessibilityRole={AccessibilityRole.Button} accessible={true} {...rest}>
-        <uisurface class={className} tint={tint ?? (solid ? `${$tokenColors.chrome}99` : undefined)} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, elevation)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} interactive={true}>
+        <uisurface class={className} tint={tint ?? (solid ? `${$tokenColors.chrome}99` : undefined)} {elevation} interactive={true}>
             {@render children()}
         </uisurface>
     </gridlayout>

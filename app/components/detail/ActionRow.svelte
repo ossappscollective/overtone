@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { AccessibilityRole } from '@nativescript/core';
-    import { MEDIUM } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { isAndroid, isIOS, pick } from '~/utils/platform';
     import GlassButton from '../common/GlassButton.svelte';
@@ -46,7 +45,7 @@
         <Icon horizontalAlignment="center" name="ph-shuffle" size={22} verticalAlignment="middle" />
     </GlassButton>
     {#if isIOS}
-        <GlassButton class="mpActionPlay" elevation={MEDIUM} label="Play" col={3} height={play} marginLeft={10} ontap={() => !disabled && onPlay()} tint={$tokenColors.primary} verticalAlignment="middle" width={play}>
+        <GlassButton class="mpActionPlay" elevation={6} label="Play" col={3} height={play} marginLeft={10} ontap={() => !disabled && onPlay()} tint={$tokenColors.primary} verticalAlignment="middle" width={play}>
             <Icon fill={true} horizontalAlignment="center" name="ph-fill-play" size={28} verticalAlignment="middle" />
         </GlassButton>
     {:else}

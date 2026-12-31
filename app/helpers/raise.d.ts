@@ -16,6 +16,6 @@ export interface Fills {
 export function raise(view: View, elevation?: Elevation, fills?: Fills): void;
 export function unraise(view: View): void;
 export function raiseMini(view: View, onTabs: boolean): void;
-export function unraiseMini(view: View): void;
+export function unraiseMini(): void;
 export function unclip(view: View): void;
 export function raiseBars(tabBar: UITabBar, fill: string, indicator: string, selected: number, count: number): void;

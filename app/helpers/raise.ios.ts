@@ -117,30 +117,25 @@ function fromCssHex(hex: string) {
 let tabBarInUse: UITabBar | undefined;
 
 /**
- * The mini player floats right over the tab bar: on the tabs its shadow is a layer of the tab bar's own stack, under the bar (so both drop their shadow under, none falls on the other); on a pushed page
- * (no tab bar) it is a layer under the capsule, as for the other controls.
+ * The mini player floats right over the tab bar: on the tabs its shadow is a layer of the tab bar's own stack, under the bar (so both drop their shadow under, none falls on the other).
+ * On a pushed page (no tab bar) the shadow is the `elevation` of its glass surface.
  */
 export function raiseMini(view: View, onTabs: boolean) {
     const native = view.nativeViewProtected;
     const tabHost = tabBarInUse?.superview?.layer;
-    if (!native?.superview) {
+    if (!native?.superview || !tabHost) {
         return;
     }
-    if (onTabs && tabBarInUse?.window && tabHost) {
-        unraise(view);
+    if (onTabs && tabBarInUse?.window) {
         const frame = native.convertRectToView(native.bounds, tabBarInUse.superview);
         const under = findLayer(tabHost, `${SHADOW_LAYER}.tabbar`) ?? tabBarInUse.layer;
         drawShadow(tabHost, under, 'mini', frame, MINI);
     } else {
-        if (tabHost) {
-            findLayer(tabHost, `${SHADOW_LAYER}.mini`)?.removeFromSuperlayer();
-        }
-        raise(view, MINI);
+        findLayer(tabHost, `${SHADOW_LAYER}.mini`)?.removeFromSuperlayer();
     }
 }
 
-export function unraiseMini(view: View) {
-    unraise(view);
+export function unraiseMini() {
     const tabHost = tabBarInUse?.superview?.layer;
     if (tabHost) {
         findLayer(tabHost, `${SHADOW_LAYER}.mini`)?.removeFromSuperlayer();
