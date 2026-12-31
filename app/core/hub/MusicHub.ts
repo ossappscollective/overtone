@@ -390,7 +390,9 @@ export class MusicHub {
         const refs = [...entity.refs];
         const { mode } = this.settings();
         if (mode !== 'unified') {
-            return refs.filter((ref) => ref.source === mode);
+            // an item opened from a recent search or a link may belong to another source than the one shown: it opens from its own
+            const shown = refs.filter((ref) => ref.source === mode);
+            return shown.length ? shown : refs;
         }
         const known = new Set(refs.map((ref) => ref.source));
         const home = refs[0];

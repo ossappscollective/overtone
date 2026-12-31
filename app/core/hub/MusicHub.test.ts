@@ -149,6 +149,17 @@ describe('MusicHub artist bio', () => {
     });
 });
 
+describe('MusicHub.album', () => {
+    it('opens an album of another source than the one the browse mode shows, from its own source', async () => {
+        const opened = album('youtube', 'Discovery', 'Daft Punk');
+        const hub = new MusicHub(
+            { tidal: fakeSource('tidal'), youtube: fakeSource('youtube', { album: async () => ({ album: opened, tracks: [track('youtube', 'One More Time', 'Daft Punk')] }) }) },
+            settings({ mode: 'tidal' })
+        );
+        expect((await hub.album(opened)).tracks).toHaveLength(1);
+    });
+});
+
 describe('MusicHub.accountPlaylists', () => {
     const account = (playlists: () => Promise<ReturnType<typeof playlistOf>[]>) => ({
         favourites: async () => [],
