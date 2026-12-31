@@ -9,6 +9,7 @@
     import { offlineCaption } from '~/core/player/localCopy';
     import { backupSource, fallbackCaption, trackDownloadState } from '~/core/ui/nowPlayingInfo';
     import { qualityLabel } from '~/core/ui/quality';
+    import { edgeBlur } from '~/helpers/edgeBlur';
     import { tokenColors } from '~/helpers/tokens';
     import { currentLike, downloads, player, playerState } from '~/services/app';
     import { likeStateOf, likeSyncVersion } from '~/services/library/tidalSync';
@@ -107,7 +108,15 @@
     const backgroundImage = $derived(coverColor && !blurSource ? tintGradient($tokenColors.background, coverColor, $tintAlpha) : undefined);
     const duration = $derived(Math.max(current.durationMs, 1));
     // the room the pages get (dp): the sheet is shorter than the screen on iOS, the cover must fit it
+    const EDGE_BLUR = 40;
+    /** The footer of the lyrics page (the source line and the two buttons). */
+    const LYRICS_FOOTER = 68;
     let stageHeight = $state(0);
+    // iOS: the pages (cover, lyrics) run from the top of the sheet to the bottom of the title, under the header and the title: the cover and the lyrics buttons stay where the stage is, the lyrics blur under the two.
+    let stageTop = $state(0);
+    let titleBottom = $state(0);
+    const gridTop = $derived($windowInset.top + 8);
+    const stageBelow = $derived(Math.max(0, titleBottom - stageTop - stageHeight));
     const artworkSize = $derived(Math.max(120, Math.min($windowSize.width - 48, $windowSize.height * 0.38, 342, stageHeight > 0 ? stageHeight - 16 : Number.POSITIVE_INFINITY)));
     const playing = $derived(current.playing);
     const unified = $derived($browseMode === 'unified');
@@ -155,6 +164,31 @@
             <gridlayout backgroundColor={withAlpha($tokenColors.background, 0.66)} />
         {/if}
         <gridlayout padding={`${$windowInset.top + 8} 24 ${$windowInset.bottom + 16}`} rows="auto,*,auto,auto,auto,auto,auto,auto">
+        {#if track}
+            <!-- the room of the cover and the lyrics between the header and the dots; the pages of iOS go from the top of the sheet to the bottom of the title (see stageTop) -->
+            <gridlayout isUserInteractionEnabled={false} onlayoutChanged={(event) => event.object instanceof View && ((stageHeight = event.object.getActualSize().height), (stageTop = event.object.getLocationRelativeTo(event.object.parent instanceof View ? event.object.parent : event.object).y))} row={1} />
+            <gridlayout marginTop={isIOS ? -gridTop : 0} row={isIOS ? 0 : 1} rowSpan={isIOS ? 4 : 1}>
+                <uitabs height={isIOS ? titleBottom : stageHeight > 0 ? stageHeight : undefined} marginLeft={-24} marginRight={-24} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
+                    <uitabcontentitem>
+                        <gridlayout padding={isIOS ? `${stageTop} 0 ${stageBelow} 0` : 0}>
+                            <Artwork artwork={track.artwork} horizontalAlignment="center" onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.nowPlaying} size={artworkSize} verticalAlignment="middle" />
+                        </gridlayout>
+                    </uitabcontentitem>
+                    <uitabcontentitem>
+                        <gridlayout>
+                            {#if lyricsSeen}
+                                <Lyrics active={page === 1} insetBottom={isIOS ? stageBelow : 0} insetTop={isIOS ? stageTop : 0} />
+                            {/if}
+                        </gridlayout>
+                    </uitabcontentitem>
+                </uitabs>
+            </gridlayout>
+        {/if}
+        {#if isIOS && track}
+            <!-- the lines of the lyrics blur as they go under the header and the title, as in the design -->
+            <gridlayout height={gridTop + stageTop + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} marginTop={-gridTop} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'top')} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="top" />
+            <gridlayout height={stageBelow + LYRICS_FOOTER + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'bottom')} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="bottom" />
+        {/if}
         <gridlayout columns="auto,*,auto" row={0}>
             <GlassButton class="mpHeaderButton" label="Close" margin={0} ontap={() => void closePlayer()}>
                 <Icon horizontalAlignment="center" name="ph-caret-down" size={22} verticalAlignment="middle" />
@@ -172,27 +206,11 @@
             </GlassButton>
         </gridlayout>
         {#if track}
-            <gridlayout onlayoutChanged={(event) => event.object instanceof View && (stageHeight = event.object.getActualSize().height)} row={1}>
-            <uitabs height={stageHeight > 0 ? stageHeight : undefined} marginLeft={-24} marginRight={-24} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
-                <uitabcontentitem>
-                    <gridlayout>
-                        <Artwork artwork={track.artwork} horizontalAlignment="center" onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.nowPlaying} size={artworkSize} verticalAlignment="middle" />
-                    </gridlayout>
-                </uitabcontentitem>
-                <uitabcontentitem>
-                    <gridlayout>
-                        {#if lyricsSeen}
-                            <Lyrics active={page === 1} />
-                        {/if}
-                    </gridlayout>
-                </uitabcontentitem>
-            </uitabs>
-            </gridlayout>
             <stacklayout class="mpPagerDots" horizontalAlignment="center" marginTop={8} orientation="horizontal" row={2}>
                 <gridlayout class={page === 0 ? 'mpPagerDot mpPagerDotOn' : 'mpPagerDot'} />
                 <gridlayout class={page === 1 ? 'mpPagerDot mpPagerDotOn' : 'mpPagerDot'} />
             </stacklayout>
-            <gridlayout columns="*,auto" marginTop={12} row={3}>
+            <gridlayout columns="*,auto" marginTop={12} onlayoutChanged={(event) => event.object instanceof View && (titleBottom = event.object.getLocationRelativeTo(event.object.parent instanceof View ? event.object.parent : event.object).y + event.object.getActualSize().height)} row={3}>
                 <stacklayout verticalAlignment="middle">
                     <label class="mpNowTitle" lineBreak="end" maxLines={1} text={track.title} />
                     <label class="mpNowArtist" lineBreak="end" maxLines={1} ontap={openArtist} text={names} />

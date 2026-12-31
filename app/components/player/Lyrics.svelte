@@ -4,7 +4,6 @@
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import type { Label } from '@nativescript-community/ui-label';
     import { AccessibilityRole, ApplicationSettings, View } from '@nativescript/core';
-    import { edgeBlur } from '~/helpers/edgeBlur';
     import { NO_LYRICS, type Lyrics, lyricsFooter } from '~/core/lyrics/types';
     import { lineLook, lineProgress, lineSpans, sungCharacters } from '~/core/lyrics/lineView';
     import { blendHex } from '~/core/ui/color';
@@ -21,15 +20,17 @@
     interface Props {
         /** The page is the one shown by the pager: the position is only followed then. */
         active: boolean;
+        /** iOS: the page runs under the header and the title; these are the heights of the room the lyrics keep (below the header, above the title). */
+        insetTop?: number;
+        insetBottom?: number;
         [key: string]: any;
     }
-    const { active, ...rest }: Props = $props();
+    const { active, insetBottom = 0, insetTop = 0, ...rest }: Props = $props();
 
     const TEXT_SIZES = [23, 27, 31];
     const KEY_SIZE = 'lyrics_text_size';
     /** A word is lit up to this much late, so it stays well under the time a word takes to sing. */
     const POSITION_POLL_MS = 100;
-    const EDGE_BLUR = 72;
 
     const track = $derived($playerState.track);
     let lyrics = $state.raw<Lyrics>(NO_LYRICS);
@@ -38,8 +39,10 @@
     let position = $state(0);
     let sizeIndex = $state(Math.min(TEXT_SIZES.length - 1, Math.max(0, ApplicationSettings.getNumber(KEY_SIZE, 1))));
     let list = $state.raw<NativeViewElementNode<NativeCollectionView> | undefined>();
-    // iOS: room above the first and below the last line, so that every line can be centred
+    // iOS: room above the first and below the last line, so that every line can be centred in the room between the insets and the footer
     let listHeight = $state(0);
+    let footerHeight = $state(0);
+    const room = $derived(Math.max(0, listHeight - insetTop - insetBottom - footerHeight));
 
     $effect(() => {
         if (!active) {
@@ -88,6 +91,22 @@
         }
     });
 
+    // the lines are measured again a moment after the size changed: the list is put back on the current line once they are
+    $effect(() => {
+        void textSize;
+        if (!isIOS) {
+            return;
+        }
+        const timers = [60, 250].map((delay) =>
+            setTimeout(() => {
+                if (active && index >= 0) {
+                    list?.nativeView?.scrollToIndex(index, false, SnapPosition.CENTER);
+                }
+            }, delay)
+        );
+        return () => timers.forEach(clearTimeout);
+    });
+
     interface LineTextParams {
         text: string;
         sung: number;
@@ -117,16 +136,11 @@
 
 <gridlayout class="mpLyrics" rows="*,auto" {...rest}>
     {#if lyrics.lines.length}
-        <CollectionView bind:element={list} {items} itemIdGenerator={(item) => stableId(item.key)} onlayoutChanged={(event) => event.object instanceof View && (listHeight = event.object.getActualSize().height)} paddingBottom={isIOS ? listHeight / 2 : 0} paddingTop={isIOS ? listHeight / 2 : 0} row={0}>
+        <CollectionView bind:element={list} {items} itemIdGenerator={(item) => stableId(item.key)} onlayoutChanged={(event) => event.object instanceof View && (listHeight = event.object.getActualSize().height)} paddingBottom={isIOS ? insetBottom + footerHeight + room / 2 : 0} paddingTop={isIOS ? insetTop + room / 2 : 0} row={0} rowSpan={isIOS ? 2 : 1}>
             {#snippet children({ item })}
                 <label class={`mpLyricLine ${item.blurClass}`} fontSize={textSize} lineHeight={textSize * 1.18} accessibilityLabel={item.text} ontap={() => synced && item.timeMs !== undefined && player.seek(item.timeMs)} opacity={item.opacity} textWrap={true} use:lineText={{ text: item.text, sung: item.sung, ink: $tokenColors.ink, dim }} />
             {/snippet}
         </CollectionView>
-        <!-- iOS: the lines blur toward the top and the bottom edge, as in the design -->
-        {#if isIOS && list?.nativeView}
-            <gridlayout height={EDGE_BLUR} isUserInteractionEnabled={false} onloaded={(event) => event.object instanceof View && list?.nativeView && edgeBlur(event.object, list.nativeView, 'top')} row={0} verticalAlignment="top" />
-            <gridlayout height={EDGE_BLUR} isUserInteractionEnabled={false} onloaded={(event) => event.object instanceof View && list?.nativeView && edgeBlur(event.object, list.nativeView, 'bottom')} row={0} verticalAlignment="bottom" />
-        {/if}
     {:else}
         <stacklayout margin="0 32" row={0} verticalAlignment="middle">
             {#if loading}
@@ -140,7 +154,7 @@
         </stacklayout>
     {/if}
 
-    <gridlayout columns="auto,*,auto,auto" margin="4 24 20" row={1}>
+    <gridlayout columns="auto,*,auto,auto" margin={`4 24 ${insetBottom + 20}`} onlayoutChanged={(event) => event.object instanceof View && (footerHeight = event.object.getActualSize().height + 24)} row={1}>
         <Icon marginRight={8} name="ph-quotes" size={16} verticalAlignment="middle" />
         <label class="mpLyricFooter" col={1} lineBreak="end" maxLines={1} text={footer ?? ''} verticalAlignment="middle" />
         <GlassButton class="mpHeaderButton" label="Share lyrics" col={2} isEnabled={lyrics.lines.length > 0} ontap={share}>

@@ -63,7 +63,7 @@
         const apply = () => {
             const tabBar = navigationView?.nativeView?.viewController?.tabBar;
             if (tabBar) {
-                raiseBars(tabBar, $tokenColors.chrome);
+                raiseBars(tabBar, $tokenColors.chrome, $tokenColors.navHighlight, selected, 4);
             }
         };
         const timers = [100, 500, 1500].map((delay) => setTimeout(apply, delay));
@@ -101,10 +101,10 @@
 {#snippet navigation()}
     <uibottomnavigation bind:this={navigationView} minimizeBehavior="never" onselectedIndexChanged={(event) => selectedTab.set(event.newIndex ?? 0)} selectedIndex={selected}>
         <uitabstrip class="mpTabStrip">
-            <uitabstripitem class="mpTabItem" iconClass={selected === 0 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://house' : selected === 0 ? 'font://ph-fill-house' : 'font://ph-house'} title="Home" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 0 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? (selected === 0 ? 'sys://house.fill' : 'sys://house') : selected === 0 ? 'font://ph-fill-house' : 'font://ph-house'} title="Home" />
             <uitabstripitem class="mpTabItem" iconClass={selected === 1 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://magnifyingglass' : selected === 1 ? 'font://ph-fill-magnifying-glass' : 'font://ph-magnifying-glass'} title="Search" />
-            <uitabstripitem class="mpTabItem" iconClass={selected === 2 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://music.note.list' : selected === 2 ? 'font://ph-fill-books' : 'font://ph-books'} title="Library" />
-            <uitabstripitem class="mpTabItem" iconClass={selected === 3 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://gearshape' : selected === 3 ? 'font://ph-fill-gear-six' : 'font://ph-gear-six'} title="Settings" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 2 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? (selected === 2 ? 'sys://books.vertical.fill' : 'sys://books.vertical') : selected === 2 ? 'font://ph-fill-books' : 'font://ph-books'} title="Library" />
+            <uitabstripitem class="mpTabItem" iconClass={selected === 3 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? (selected === 3 ? 'sys://gearshape.fill' : 'sys://gearshape') : selected === 3 ? 'font://ph-fill-gear-six' : 'font://ph-gear-six'} title="Settings" />
         </uitabstrip>
         <!-- Android has no bottom accessory: the mini player is the last row of each tab, right above the navigation bar -->
         <uitabcontentitem>{@render tabBody(HomePage)}</uitabcontentitem>

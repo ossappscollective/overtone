@@ -1,12 +1,12 @@
 <script lang="ts">
     import { View } from '@nativescript/core';
-    import { DESIGN, raise, unraise } from '~/helpers/raise';
+    import { raiseMini, unraiseMini } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { playerState } from '~/services/app';
     import MiniPlayer from './MiniPlayer.svelte';
     import { miniPlayerHidden, tabsShown } from './miniPlayerState';
 
-    // iOS only: the glass capsule of the design, once for the whole navigation (a page leaves a row of `MiniPlayer` for it). The root layout ends at the safe area: the tab bar is a capsule 62 high,
+    // iOS only (21 from the sides, as wide as the tab bar capsule): the glass capsule of the design, once for the whole navigation (a page leaves a row of `MiniPlayer` for it). The root layout ends at the safe area: the tab bar is a capsule 62 high,
     // 19 above the screen edge, so the capsule rests 10 above it, 58 above the safe area, on the tabs.
     const TAB_BAR_CLEARANCE = 58;
     const GAP = 8;
@@ -15,8 +15,8 @@
 </script>
 
 {#if shown}
-    <gridlayout height={58} margin={`0 16 ${bottom} 16`} verticalAlignment="bottom">
-        <uisurface onlayoutChanged={(event) => event.object instanceof View && raise(event.object, DESIGN)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} interactive={false} tint={$tokenColors.chrome}>
+    <gridlayout height={58} margin={`0 21 ${bottom} 21`} verticalAlignment="bottom">
+        <uisurface onlayoutChanged={(event) => event.object instanceof View && raiseMini(event.object, $tabsShown)} onunloaded={(event) => event.object instanceof View && unraiseMini(event.object)} interactive={false} tint={$tokenColors.chrome}>
             <MiniPlayer overlay={true} />
         </uisurface>
     </gridlayout>

@@ -1,29 +1,33 @@
 import type { View } from '@nativescript/core';
 
-const EDGE_TOP = 1;
-const EDGE_BOTTOM = 4;
+// not in the typings of the app, the runtime has it
+declare function CGPointMake(x: number, y: number): CGPoint;
 
-interface EdgeInteraction {
-    scrollView: UIScrollView;
-    edge: number;
-}
-interface EdgeInteractionClass {
-    new (): EdgeInteraction;
-}
+const BLUR_TAG = 7311;
 
 /**
- * iOS 26: the blur the system draws where a scroll view slides under a bar (the status bar of Home), here under a view of ours. `container` covers the edge of `list` that blurs, `scrollView` is the list.
- * The lines of the lyrics blur toward the top and the bottom, as in the design. Does nothing before iOS 26.
+ * Fills `container` with a blur that is full at its outer edge and fades out toward the other: the lines of the lyrics blur as they go under the header and the title, as in the design. A system blur view
+ * takes its mask as a view (its layer mask is ignored). The container must not take touches (`isUserInteractionEnabled` false) so the list under it keeps scrolling. Call it again when the container changes size.
  */
-export function edgeBlur(container: View, scrollView: View, edge: 'top' | 'bottom') {
+export function edgeBlur(container: View, edge: 'top' | 'bottom') {
     const host = container.nativeViewProtected;
-    const scroll = scrollView.nativeViewProtected;
-    const Interaction: EdgeInteractionClass | undefined = Reflect.get(global, 'UIScrollEdgeElementContainerInteraction');
-    if (!Interaction || !host || !(scroll instanceof UIScrollView) || host.interactions.count > 0) {
+    if (!host) {
         return;
     }
-    const interaction = new Interaction();
-    interaction.scrollView = scroll;
-    interaction.edge = edge === 'top' ? EDGE_TOP : EDGE_BOTTOM;
-    host.addInteraction(interaction as unknown as UIInteraction);
+    let blur = host.viewWithTag(BLUR_TAG);
+    if (!blur) {
+        blur = UIVisualEffectView.alloc().initWithEffect(UIBlurEffect.effectWithStyle(UIBlurEffectStyle.SystemUltraThinMaterial));
+        blur.tag = BLUR_TAG;
+        blur.userInteractionEnabled = false;
+        host.addSubview(blur);
+    }
+    blur.frame = host.bounds;
+    const mask = UIView.alloc().initWithFrame(host.bounds);
+    const gradient = CAGradientLayer.layer();
+    gradient.frame = host.bounds;
+    gradient.colors = NSArray.arrayWithArray([UIColor.blackColor.CGColor, UIColor.clearColor.CGColor]);
+    gradient.startPoint = CGPointMake(0.5, edge === 'top' ? 0 : 1);
+    gradient.endPoint = CGPointMake(0.5, edge === 'top' ? 1 : 0);
+    mask.layer.addSublayer(gradient);
+    blur.maskView = mask;
 }
