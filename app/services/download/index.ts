@@ -33,6 +33,11 @@ export function createDownloads(resolveRef: DownloadPorts['resolveStream']) {
         files: nativeFiles,
         settings: currentDownloadSettings,
         allowed: () => !downloadsHeld() && (!wifiOnlyEnabled() || onWifi()),
+        // imported late: the lyrics module needs `~/services/app`, which builds this manager
+        fetchLyrics: async (track, signal) => {
+            const { getLyrics } = await import('~/services/library/lyrics');
+            await getLyrics(track, signal);
+        },
         fetchCover: async (track, signal) => {
             const url = artworkUrl(track.artwork, COVER_SIZE);
             return url ? nativeTransfer.fetchBytes(url, undefined, signal) : undefined;

@@ -17,7 +17,7 @@ function song(source: 'tidal' | 'youtube', id: string, title: string): Track {
     return { ...base, refs: [{ source, id }] };
 }
 
-async function setup(options: { playlists?: Record<string, string>; concurrency?: number; settings?: Partial<DownloadSettings>; cover?: Uint8Array } = {}) {
+async function setup(options: { playlists?: Record<string, string>; concurrency?: number; settings?: Partial<DownloadSettings>; cover?: Uint8Array; lyrics?: (track: Track) => void } = {}) {
     const port = await migratedPort();
     const store = new SqlDownloadStore(port);
     const files = new MemoryFiles();
@@ -39,7 +39,8 @@ async function setup(options: { playlists?: Record<string, string>; concurrency?
             transfer,
             files,
             settings: () => ({ ...SETTINGS, ...options.settings }),
-            fetchCover: options.cover ? async () => options.cover : undefined
+            fetchCover: options.cover ? async () => options.cover : undefined,
+            fetchLyrics: options.lyrics ? async (track) => options.lyrics?.(track) : undefined
         },
         options.concurrency
     );
@@ -177,6 +178,30 @@ describe('DownloadManager', () => {
         await settled();
         expect(peak).toBe(2);
         expect(manager.list().map((item) => item.status)).toEqual(['done', 'done', 'done', 'done']);
+    });
+
+    it('fetches the lyrics of a finished download when asked, and a lyrics failure does not fail it', async () => {
+        const fetched: string[] = [];
+        const keep = await setup({ settings: { saveLyrics: true }, lyrics: (track) => void fetched.push(track.title) });
+        keep.transfer.bodies.set('https://yt/a', m4aFile('a'));
+        keep.streams.set('a', () => ({ url: 'https://yt/a', kind: 'progressive' }));
+        await keep.manager.enqueue([song('youtube', 'a', 'One')]);
+        await keep.settled();
+        expect(fetched).toEqual(['One']);
+
+        const skip = await setup({ lyrics: (track) => void fetched.push(track.title) });
+        skip.transfer.bodies.set('https://yt/b', m4aFile('b'));
+        skip.streams.set('b', () => ({ url: 'https://yt/b', kind: 'progressive' }));
+        await skip.manager.enqueue([song('youtube', 'b', 'Two')]);
+        await skip.settled();
+        expect(fetched).toEqual(['One']);
+
+        const broken = await setup({ settings: { saveLyrics: true }, lyrics: () => { throw new Error('offline'); } });
+        broken.transfer.bodies.set('https://yt/c', m4aFile('c'));
+        broken.streams.set('c', () => ({ url: 'https://yt/c', kind: 'progressive' }));
+        await broken.manager.enqueue([song('youtube', 'c', 'Three')]);
+        await broken.settled();
+        expect(broken.manager.list()[0].status).toBe('done');
     });
 
     it('tells where a track stands: nothing, queued, running, done or failed', async () => {

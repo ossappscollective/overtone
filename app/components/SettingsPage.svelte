@@ -13,7 +13,7 @@
     import { NAMING_LAYOUTS, previewOf } from '~/core/download/naming';
     import { downloads } from '~/services/app';
     import { canMoveDownloads, downloadFolderLabel, downloadFreeBytes, pickDownloadFolder, setDownloadFolder } from '~/services/download/downloadFolder';
-    import { downloadNaming, downloadOnExisting, downloadRoot, downloadTidalTier, downloadWifiOnly, downloadWriteCover, downloadYoutubeTier } from '~/services/download/downloadSettings';
+    import { downloadNaming, downloadOnExisting, downloadRoot, downloadSaveLyrics, downloadTidalTier, downloadWifiOnly, downloadWriteCover, downloadYoutubeTier } from '~/services/download/downloadSettings';
     import { moveSource, setSourceEnabled } from '~/services/library';
     import { addLocalFolder, audioPermission, folderLabel, localFolders, refreshAudioPermission, removeLocalFolder, requestAudioPermission, scanLocalLibrary, scanState } from '~/services/local/scan';
     import { localStore } from '~/services/local/store';
@@ -215,6 +215,7 @@
             { type: 'row', key: 'dl:folder', icon: 'ph-folder-simple', title: 'Download folder', subtitle: `${downloadFolderLabel($downloadRoot)}${freeBytes ? ` · ${formatBytes(freeBytes)} free` : ''}`, chevron: true, onTap: chooseFolder },
             { type: 'row', key: 'dl:existing', icon: 'ph-files', title: 'If a file exists', value: EXISTING_OPTIONS.find((option) => option.value === $downloadOnExisting)?.label, chevron: true, onTap: pickExisting },
             { type: 'switch', key: 'dl:cover', icon: 'ph-image', title: 'Save cover.jpg', subtitle: 'Next to the songs of each folder', checked: $downloadWriteCover, onChange: (value) => downloadWriteCover.set(value) },
+            { type: 'switch', key: 'dl:lyrics', icon: 'ph-quotes', title: 'Save lyrics', subtitle: 'Fetched with each download, so they show offline', checked: $downloadSaveLyrics, onChange: (value) => downloadSaveLyrics.set(value) },
             { type: 'row', key: 'dl:manage', icon: 'ph-check-circle', title: 'Manage downloads', subtitle: `${downloadedCount} ${downloadedCount === 1 ? 'song' : 'songs'} · ${formatBytes(downloadedBytes)}`, chevron: true, onTap: openDownloads },
             { type: 'row', key: 'dl:removeAll', icon: 'ph-trash', title: 'Remove all downloads', danger: downloadedCount > 0, onTap: downloadedCount ? () => void downloads.removeAll() : undefined }
         ]),

@@ -14,6 +14,7 @@ const KEY_NAMING = 'download_naming';
 const KEY_ROOT = 'download_root';
 const KEY_ON_EXISTING = 'download_on_existing';
 const KEY_WRITE_COVER = 'download_write_cover';
+const KEY_SAVE_LYRICS = 'download_save_lyrics';
 const KEY_FAVOURITES_WIFI = 'download_favourites_wifi_only';
 
 export const downloadTidalTier = writable<AudioTier>(ApplicationSettings.getString(KEY_TIDAL, 'high') as AudioTier);
@@ -27,6 +28,7 @@ export const downloadNaming = writable<NamingSettings>(parseNaming(ApplicationSe
 export const downloadRoot = writable<string | undefined>(ApplicationSettings.getString(KEY_ROOT, '') || undefined);
 export const downloadOnExisting = writable<ExistingFilePolicy>(ApplicationSettings.getString(KEY_ON_EXISTING, 'rename') as ExistingFilePolicy);
 export const downloadWriteCover = writable<boolean>(ApplicationSettings.getBoolean(KEY_WRITE_COVER, false));
+export const downloadSaveLyrics = writable<boolean>(ApplicationSettings.getBoolean(KEY_SAVE_LYRICS, true));
 /** "Save favourites offline" starts new downloads on Wi-Fi only; files already there are never touched by it. */
 export const favouritesWifiOnly = writable<boolean>(ApplicationSettings.getBoolean(KEY_FAVOURITES_WIFI, true));
 favouritesWifiOnly.subscribe((value) => ApplicationSettings.setBoolean(KEY_FAVOURITES_WIFI, value));
@@ -35,6 +37,7 @@ downloadNaming.subscribe((value) => ApplicationSettings.setString(KEY_NAMING, JS
 downloadRoot.subscribe((value) => (value ? ApplicationSettings.setString(KEY_ROOT, value) : ApplicationSettings.remove(KEY_ROOT)));
 downloadOnExisting.subscribe((value) => ApplicationSettings.setString(KEY_ON_EXISTING, value));
 downloadWriteCover.subscribe((value) => ApplicationSettings.setBoolean(KEY_WRITE_COVER, value));
+downloadSaveLyrics.subscribe((value) => ApplicationSettings.setBoolean(KEY_SAVE_LYRICS, value));
 downloadTidalTier.subscribe((value) => ApplicationSettings.setString(KEY_TIDAL, value));
 downloadYoutubeTier.subscribe((value) => ApplicationSettings.setString(KEY_YOUTUBE, value));
 downloadWifiOnly.subscribe((value) => ApplicationSettings.setBoolean(KEY_WIFI_ONLY, value));
@@ -50,6 +53,7 @@ let template = DEFAULT_TEMPLATE;
 let naming: NamingSettings = DEFAULT_NAMING;
 let onExisting: ExistingFilePolicy = 'rename';
 let writeCover = false;
+let saveLyrics = true;
 let tidalTier: AudioTier = 'high';
 let youtubeTier: AudioTier = 'high';
 downloadTidalTier.subscribe((value) => (tidalTier = value));
@@ -60,9 +64,10 @@ downloadTemplate.subscribe((value) => (template = value));
 downloadNaming.subscribe((value) => (naming = value));
 downloadOnExisting.subscribe((value) => (onExisting = value));
 downloadWriteCover.subscribe((value) => (writeCover = value));
+downloadSaveLyrics.subscribe((value) => (saveLyrics = value));
 
 export function currentDownloadSettings(): DownloadSettings {
-    current = { template, naming, onExisting, writeCover, maxTier: { tidal: tidalTier, youtube: youtubeTier }, sourceOrder: currentPriority().order };
+    current = { template, naming, onExisting, writeCover, saveLyrics, maxTier: { tidal: tidalTier, youtube: youtubeTier }, sourceOrder: currentPriority().order };
     return current;
 }
 

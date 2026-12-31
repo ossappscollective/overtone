@@ -52,6 +52,8 @@ export interface DownloadSettings {
     onExisting?: ExistingFilePolicy;
     /** Writes the cover as `cover.jpg` next to the songs of a folder, when `fetchCover` can get it. */
     writeCover?: boolean;
+    /** Fetches the lyrics of a song once it is downloaded, so they show offline. */
+    saveLyrics?: boolean;
     /** Quality ceiling per source. */
     maxTier: Record<RemoteSource, AudioTier>;
     /** Sources in the order a track with several refs is downloaded from. */
@@ -69,6 +71,8 @@ export interface DownloadPorts {
     /** False holds the queue (wifi only on mobile data); call `kick()` when it may be true again. */
     allowed?(): boolean;
     fetchCover?(track: Track, signal?: AbortSignal): Promise<Uint8Array | undefined>;
+    /** Looks the lyrics up and keeps them where the lyrics view reads them. */
+    fetchLyrics?(track: Track, signal?: AbortSignal): Promise<void>;
     albumInfo?(track: Track, signal?: AbortSignal): Promise<TagAlbumInfo>;
     now?(): number;
 }
@@ -532,6 +536,13 @@ export class DownloadManager {
             await this.writeCoverFile(finalPath, item.track, signal);
         }
         finalPath = (await files.move(tempPath, finalPath)) ?? finalPath;
+        if (settings.saveLyrics) {
+            await this.ports.fetchLyrics?.(item.track, signal).catch((error) => {
+                if (isAbortError(error)) {
+                    throw error;
+                }
+            });
+        }
         const size = await files.size(finalPath);
         const codec = hlsCodec ?? stream.quality?.codec ?? (container === 'mp4' ? 'aac' : container === 'webm' ? 'opus' : container);
         const tier = stream.quality?.tier;
