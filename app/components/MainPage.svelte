@@ -13,13 +13,41 @@
 
     const selected = $derived($selectedTab);
     showWelcomeOnFirstLaunch();
-    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void } }>();
+    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView } } }>();
 
     // The fill and the regular face of a Phosphor glyph share one codepoint, so a tab only changes its css class: the bar draws the icon when its source changes, never for that.
     $effect(() => {
         void selected;
         const bar = __ANDROID__ ? navigationView?.nativeView : undefined;
         bar?.tabStrip?.items?.forEach((item) => bar.updateItem?.(item));
+    });
+
+    // iOS 26 fades the content out under the bars of a scroll view (a blur band as high as the tab bar and the player): the content has to show through the glass instead.
+    function showUnderBottomBar(view: UIView) {
+        if (view instanceof UIScrollView) {
+            const effect = Reflect.get(view, 'bottomEdgeEffect');
+            if (effect) {
+                Reflect.set(effect, 'hidden', true);
+            }
+        }
+        for (let index = 0; index < view.subviews.count; index++) {
+            showUnderBottomBar(view.subviews.objectAtIndex(index));
+        }
+    }
+    $effect(() => {
+        void selected;
+        if (!__IOS__) {
+            return;
+        }
+        // the pages of a tab are built when it is first shown, and their lists a little later
+        const apply = () => {
+            const root = navigationView?.nativeView?.viewController?.view;
+            if (root) {
+                showUnderBottomBar(root);
+            }
+        };
+        const timers = [0, 300, 1000, 3000].map((delay) => setTimeout(apply, delay));
+        return () => timers.forEach(clearTimeout);
     });
 
     // The pill behind the selected icon takes the activity theme colour, read when the bar is created: it stays stale after a light/dark switch, so it is set from the tokens.
@@ -51,7 +79,7 @@
 {/snippet}
 
 {#snippet navigation()}
-    <uibottomnavigation bind:this={navigationView} minimizeBehavior="onScrollDown" onselectedIndexChanged={(event) => selectedTab.set(event.newIndex ?? 0)} selectedIndex={selected}>
+    <uibottomnavigation bind:this={navigationView} minimizeBehavior="never" onselectedIndexChanged={(event) => selectedTab.set(event.newIndex ?? 0)} selectedIndex={selected}>
         <uitabstrip class="mpTabStrip">
             <uitabstripitem iconClass={selected === 0 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://house' : selected === 0 ? 'font://ph-fill-house' : 'font://ph-house'} title="Home" />
             <uitabstripitem iconClass={selected === 1 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://magnifyingglass' : selected === 1 ? 'font://ph-fill-magnifying-glass' : 'font://ph-magnifying-glass'} title="Search" />
