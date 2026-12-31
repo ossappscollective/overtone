@@ -439,12 +439,8 @@ textfield {
     progress-color: var(--mpPrimary);
 }
 
-// bottom navigation: the native bar follows the app palette, not the activity theme
-.mpTabHost {
-    background-color: var(--mpSurface);
-}
+// bottom navigation: the native bar follows the app palette, not the activity theme. Its background is Android's (_android.scss): iOS keeps the Liquid Glass of the system tab bar.
 .mpTabStrip {
-    background-color: var(--mpSurface);
     highlight-color: var(--mpTint);
     selected-item-color: var(--mpOnTint);
     un-selected-item-color: var(--mpInk2);

@@ -182,3 +182,9 @@
 .mpFieldFloatError {
     color: var(--mpDanger);
 }
+
+// the Material bar and the row under it that holds the system bar inset share the app surface
+.mpTabHost,
+.mpTabStrip {
+    background-color: var(--mpSurface);
+}
