@@ -32,21 +32,14 @@ export function lineLook(distance: number | undefined): { opacity: number; blur:
     return { opacity: Math.max(MIN_OPACITY, +(NEAR_OPACITY - FADE_PER_LINE * (lines - 1)).toFixed(2)), blur: Math.min(MAX_BLUR, lines * BLUR_PER_LINE) };
 }
 
-/** How many characters of `text` are sung at `progress` (0 to 1), in whole words. A word counts from the start of its share of the line: the line has no word times, and waiting for the middle of the share ran the highlight late. */
-export function sungLength(text: string, progress: number): number {
-    const words = text.split(' ');
-    const sung = Math.min(words.length, Math.floor(progress * words.length) + 1);
-    return words.slice(0, sung).join(' ').length;
-}
-
-/** How many characters of the line are sung at `positionMs`: up to the last word that has started when the line has word times, else the words spread over the line (`sungLength` at `progress`). */
-export function sungCharacters(line: LyricLine, positionMs: number, progress: number): number {
+/** How many characters of the line are sung at `positionMs`: up to the last word that has started. 0 for a line without word times (or whose words are not its text): the whole line is lit, there is no split to draw. */
+export function sungCharacters(line: LyricLine, positionMs: number): number {
     const { words } = line;
-    if (words?.length && words.map((word) => word.text).join('').trim() === line.text.trim()) {
-        const started = Math.max(1, words.filter((word) => word.timeMs <= positionMs).length);
-        return words.slice(0, started).map((word) => word.text).join('').trimEnd().length;
+    if (!words?.length || words.map((word) => word.text).join('').trim() !== line.text.trim()) {
+        return 0;
     }
-    return sungLength(line.text, progress);
+    const started = Math.max(1, words.filter((word) => word.timeMs <= positionMs).length);
+    return words.slice(0, started).map((word) => word.text).join('').trimEnd().length;
 }
 
 export interface LineSpan {

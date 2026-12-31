@@ -61,7 +61,7 @@
     const trackId = $derived(track?.refs.map((ref) => `${ref.source}/${ref.id}`).join('|') ?? '');
     const synced = $derived(lyrics.state === 'synced');
     const index = $derived(synced ? lineProgress(lyrics.lines, position).index : -1);
-    const sung = $derived($lyricsWordSync && index >= 0 ? sungCharacters(lyrics.lines[index], position, lineProgress(lyrics.lines, position).progress) : 0);
+    const sung = $derived($lyricsWordSync && index >= 0 ? sungCharacters(lyrics.lines[index], position) : 0);
     const textSize = $derived(TEXT_SIZES[sizeIndex]);
     const items = $derived(
         lyrics.lines.map((line, lineIndex) => {
