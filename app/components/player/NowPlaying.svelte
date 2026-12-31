@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { AccessibilityRole, View } from '@nativescript/core';
     import { onDestroy, onMount } from 'svelte';
@@ -22,7 +21,9 @@
     import { showMenu } from '@nativescript-community/ui-menu';
     import { albumOf, artistOf, entityMenuItems, goTo } from '../common/entityMenu';
     import { pickQuickQuality } from '../settings/pickQuality';
+    import GlassButton from '../common/GlassButton.svelte';
     import Icon from '../common/Icon.svelte';
+    import { closePlayer } from './playerSheet';
     import IconButton from '../common/IconButton.svelte';
     import QualityPill from '../common/QualityPill.svelte';
     import SeekBar from '../common/SeekBar.svelte';
@@ -105,7 +106,9 @@
     const blurSource = $derived($playerBackground === 'blur' ? artworkUrl(track?.artwork, 160) : undefined);
     const backgroundImage = $derived(coverColor && !blurSource ? tintGradient($tokenColors.background, coverColor, $tintAlpha) : undefined);
     const duration = $derived(Math.max(current.durationMs, 1));
-    const artworkSize = $derived(Math.max(160, Math.min($windowSize.width - 48, $windowSize.height * 0.38, 342)));
+    // the room the pages get (dp): the sheet is shorter than the screen on iOS, the cover must fit it
+    let stageHeight = $state(0);
+    const artworkSize = $derived(Math.max(120, Math.min($windowSize.width - 48, $windowSize.height * 0.38, 342, stageHeight > 0 ? stageHeight - 16 : Number.POSITIVE_INFINITY)));
     const playing = $derived(current.playing);
     const unified = $derived($browseMode === 'unified');
     const quality = $derived(playing ? (qualityLabel(playing.stream.quality) ?? '') : '');
@@ -153,9 +156,9 @@
         {/if}
         <gridlayout padding={`${$windowInset.top + 8} 24 ${$windowInset.bottom + 16}`} rows="auto,*,auto,auto,auto,auto,auto,auto">
         <gridlayout columns="auto,*,auto" row={0}>
-            <gridlayout class="mpHeaderButton" accessibilityLabel="Close" accessibilityRole={AccessibilityRole.Button} accessible={true} margin={0} ontap={() => closeBottomSheet()}>
+            <GlassButton class="mpHeaderButton" label="Close" margin={0} ontap={() => void closePlayer()}>
                 <Icon horizontalAlignment="center" name="ph-caret-down" size={22} verticalAlignment="middle" />
-            </gridlayout>
+            </GlassButton>
             <stacklayout col={1} ontap={openOrigin} verticalAlignment="middle">
                 {#if origin}
                     <label class="mpNowFrom" text={`PLAYING FROM ${origin.kind}`} />
@@ -164,12 +167,12 @@
                     <label class="mpNowFrom" text="NOW PLAYING" />
                 {/if}
             </stacklayout>
-            <gridlayout class="mpHeaderButton" accessibilityLabel="More" accessibilityRole={AccessibilityRole.Button} accessible={true} col={2} margin={0} ontap={(event) => event.object instanceof View && openMore(event.object)}>
+            <GlassButton class="mpHeaderButton" label="More" col={2} margin={0} ontap={(event) => event.object instanceof View && openMore(event.object)}>
                 <Icon horizontalAlignment="center" name="ph-dots-three" size={22} verticalAlignment="middle" />
-            </gridlayout>
+            </GlassButton>
         </gridlayout>
         {#if track}
-            <uitabs marginLeft={-24} marginRight={-24} row={1} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
+            <uitabs marginLeft={-24} marginRight={-24} onlayoutChanged={(event) => event.object instanceof View && (stageHeight = event.object.getActualSize().height)} row={1} onselectedIndexChanged={(event) => (page = event.newIndex ?? 0)} selectedIndex={page} swipeEnabled={true}>
                 <uitabcontentitem>
                     <gridlayout>
                         <Artwork artwork={track.artwork} horizontalAlignment="center" onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.nowPlaying} size={artworkSize} verticalAlignment="middle" />
