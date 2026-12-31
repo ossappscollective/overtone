@@ -6,6 +6,8 @@ import { child, isRecord, text } from './json';
 import { type AudioFormat, parseAlbumPage, parseArtistPage, parseAudioFormats, parseHomeMixes, parseRadio, parseReleases, parseSearch } from './parsers';
 
 const API_KEY = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
+/** The web client answers according to the user agent: the one of iOS (a mobile Safari) gets a layout whose songs have no play button, so no video id. */
+const WEB_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
 /** Highest bitrate in bits per second each tier accepts. YouTube serves AAC up to 128 kbps and Opus up to ~160 kbps to anonymous clients, 256 kbps AAC with Premium. */
 const TIER_BITRATE_CEILING: Record<AudioTier, number> = { low: 70_000, medium: 140_000, high: Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER, atmos: Number.MAX_SAFE_INTEGER };
@@ -171,7 +173,7 @@ export class YouTubeSource implements Source {
         const response = await this.http.request({
             url: `${INNERTUBE_BASE}/${endpoint}?key=${API_KEY}`,
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Origin: 'https://music.youtube.com' },
+            headers: { 'Content-Type': 'application/json', Origin: 'https://music.youtube.com', 'User-Agent': WEB_USER_AGENT },
             body: { context: WEB_REMIX_CONTEXT, ...body },
             signal
         });

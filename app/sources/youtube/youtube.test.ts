@@ -155,3 +155,23 @@ describe('YouTubeSource response cache', () => {
         expect(requests.filter((url) => url.includes('/player'))).toHaveLength(2);
     });
 });
+
+describe('YouTubeSource browse requests', () => {
+    it('sends a desktop browser user agent: the default one of iOS gets a layout without the play button, so no song has a video id', async () => {
+        const headers: Record<string, string>[] = [];
+        const port: HttpPort = {
+            request: async (request) => {
+                headers.push(request.headers ?? {});
+                return { status: 200, headers: {}, text: async () => '{}', json: async <T>() => ({}) as T };
+            }
+        };
+        const source = new YouTubeSource(port, { mp4Only: true });
+        await source.search('daft punk');
+        await source.album('MPREb_x');
+        expect(headers.length).toBeGreaterThan(0);
+        for (const sent of headers) {
+            expect(sent['User-Agent']).toMatch(/^Mozilla\/5\.0 \(Windows NT 10\.0.*Chrome\//);
+            expect(sent['User-Agent']).not.toMatch(/iPhone|Mobile/);
+        }
+    });
+});
