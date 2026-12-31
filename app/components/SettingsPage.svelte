@@ -13,7 +13,7 @@
     import { NAMING_LAYOUTS, previewOf } from '~/core/download/naming';
     import { downloads } from '~/services/app';
     import { canMoveDownloads, downloadFolderLabel, downloadFreeBytes, pickDownloadFolder, setDownloadFolder } from '~/services/download/downloadFolder';
-    import { downloadNaming, downloadOnExisting, downloadRoot, downloadWifiOnly, downloadWriteCover, downloadYoutubeTier } from '~/services/download/downloadSettings';
+    import { downloadNaming, downloadOnExisting, downloadRoot, downloadTidalTier, downloadWifiOnly, downloadWriteCover, downloadYoutubeTier } from '~/services/download/downloadSettings';
     import { moveSource, setSourceEnabled } from '~/services/library';
     import { addLocalFolder, audioPermission, folderLabel, localFolders, refreshAudioPermission, removeLocalFolder, requestAudioPermission, scanLocalLibrary, scanState } from '~/services/local/scan';
     import { localStore } from '~/services/local/store';
@@ -116,6 +116,12 @@
         return defs.map((def, index) => ({ ...def, segment: segmentOf(index, defs.length) }));
     }
 
+    async function pickTidalDownloadQuality() {
+        const tier = await pickQuality('tidal', 'Download quality', $downloadTidalTier);
+        if (tier) {
+            downloadTidalTier.set(tier);
+        }
+    }
     async function pickYoutubeDownloadQuality() {
         const tier = await pickQuality('youtube', 'Download quality', $downloadYoutubeTier);
         if (tier) {
@@ -202,6 +208,7 @@
         ...group([{ type: 'row', key: 'quality', icon: 'ph-waveform', title: 'Streaming quality', subtitle: streamingValue, chevron: true, onTap: openAudio }]),
         { type: 'label', key: 'label:downloads', title: 'Downloads' },
         ...group([
+            { type: 'row', key: 'dl:tidal', icon: 'ph-download-simple', title: 'Tidal download quality', value: optionOf('tidal', $downloadTidalTier).label, chevron: true, onTap: pickTidalDownloadQuality },
             { type: 'row', key: 'dl:youtube', icon: 'ph-download-simple', title: 'YouTube Music download quality', value: optionOf('youtube', $downloadYoutubeTier).label, chevron: true, onTap: pickYoutubeDownloadQuality },
             { type: 'switch', key: 'dl:wifi', icon: 'ph-wifi-high', title: 'Download on Wi-Fi only', checked: $downloadWifiOnly, onChange: (value) => (downloadWifiOnly.set(value), downloads.kick()) },
             { type: 'row', key: 'dl:names', icon: 'ph-text-aa', title: 'File names', subtitle: namingSummary, chevron: true, onTap: openFileNames },
