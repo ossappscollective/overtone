@@ -27,4 +27,16 @@ export function drawUnderPadding(event: EventData) {
     if (__ANDROID__ && event.object instanceof View) {
         event.object.nativeViewProtected?.setClipToPadding(false);
     }
+    hideKeyboardOnDrag(event);
+}
+
+/** iOS: the keyboard of a field above a list goes away when the list is dragged (there is no other way to hide it). */
+export function hideKeyboardOnDrag(event: EventData) {
+    if (!__IOS__ || !(event.object instanceof View)) {
+        return;
+    }
+    const native = event.object.nativeViewProtected;
+    if (native instanceof UIScrollView) {
+        native.keyboardDismissMode = UIScrollViewKeyboardDismissMode.OnDrag;
+    }
 }

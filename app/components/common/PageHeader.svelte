@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import { isIOS } from '~/utils/platform';
     // The native app bar of every pushed screen (ui-appbar: MaterialToolbar on Android, the navigation bar on iOS). It must be a child of the `<appPage>` (AppScreen.svelte places it).
     interface Props {
         title: string;
@@ -17,6 +18,6 @@
 </script>
 
 <appBar class="mpAppBar" {backgroundColor} scrollBehavior="lift" size={large ? 'large' : 'small'} {subtitle} subtitleFontFamily="Figtree-Regular" subtitleFontSize={13} titleFontFamily="Figtree-Bold" titleFontSize={22} {title}>
-    <navigationButton class="mpBarIcon" icon={modal ? 'font://ph-x' : 'font://ph-arrow-left'} ontap={onBack} text={modal ? 'Cancel' : 'Back'} />
+    <navigationButton class="mpBarIcon" icon={modal ? 'font://ph-x' : 'font://ph-arrow-left'} ontap={onBack} text={modal ? 'Cancel' : isIOS ? '' : 'Back'} />
     {@render actions?.()}
 </appBar>

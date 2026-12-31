@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { View } from '@nativescript/core';
+    import { type EventData, View } from '@nativescript/core';
     import { onDestroy, onMount } from 'svelte';
     import type { RecentSearch } from '~/core/library/RecentSearchStore';
     import type { Entity, SourceId } from '~/core/model/types';
@@ -16,6 +16,7 @@
     import Callout from './common/Callout.svelte';
     import EmptyState from './common/EmptyState.svelte';
     import ScopeControl from './common/ScopeControl.svelte';
+    import { hideKeyboardOnDrag } from './common/pageInsets';
     import Skeleton from './common/Skeleton.svelte';
     import FindField from './detail/FindField.svelte';
     import { openEntity, openTrackList } from './home/openEntity';
@@ -181,9 +182,14 @@
         }
         scopeSeen = true;
     });
+
+    function onScrollLoaded(event: EventData) {
+        keepFocusOffField(event);
+        hideKeyboardOnDrag(event);
+    }
 </script>
 
-<scrollview onloaded={keepFocusOffField}>
+<scrollview onloaded={onScrollLoaded}>
     <stacklayout paddingBottom={24} paddingTop={$windowInset.top + 8}>
         {#if isIOS}
             <FindField hint="Songs, albums, artists" margin="8 16 0" onChange={(text) => onTextChange({ text })} onSubmit={submit} text={query} />
