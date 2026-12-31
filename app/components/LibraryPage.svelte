@@ -2,7 +2,6 @@
     import CollectionView from '@nativescript-community/ui-collectionview/svelte5/CollectionView.svelte';
     import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { View } from '@nativescript/core';
-    import { CollectionView as NativeCollectionView } from '@nativescript-community/ui-collectionview';
     import { onMount, untrack } from 'svelte';
     import { type LibraryCategory, OFFLINE_DISABLED_SOURCES, countText, effectiveFilter, effectiveSort, mixItems, playlistItems, remotePlaylistItems, sortLabel, withFollows } from '~/core/library/libraryView';
     import type { FollowEntry } from '~/core/library/CollectionFollows';
@@ -111,12 +110,6 @@
         }
         shown.forEach((item, index) => list.push({ type: 'entry', key: `${rowKey(category, item.entity)}:${index}`, entity: item.entity, segment: segmentOf(index, shown.length), playlist: item.entity.kind === 'playlist' ? playlistById.get(item.entity.key ?? '') : undefined, index }));
         return list;
-    });
-    let listView: NativeCollectionView | undefined;
-    // inside the refresh layout the list keeps drawing the rows of the previous tab after a switch
-    $effect(() => {
-        void rows;
-        untrack(() => listView?.refreshVisibleItems());
     });
     const tracks = $derived(shown.flatMap((item) => (item.entity.kind === 'track' ? [item.entity] : [])));
 
@@ -250,12 +243,7 @@
 </script>
 
 <uirefreshlayout {refreshing} onrefresh={refresh}>
-    <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={(event) => {
-            drawUnderPadding(event);
-            if (event.object instanceof NativeCollectionView) {
-                listView = event.object;
-            }
-        }} paddingBottom={$windowInset.bottom}>
+    <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
         {#snippet template_header({ item })}
             {#if item.type === 'header'}
                 <LargeHeader
