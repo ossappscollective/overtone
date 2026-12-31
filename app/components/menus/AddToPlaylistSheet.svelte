@@ -3,6 +3,7 @@
     import { closeBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte5';
     import { onMount } from 'svelte';
     import { type AddTarget, addTargets } from '~/core/library/availability';
+    import { countText } from '~/core/library/libraryView';
     import type { Track, Video } from '~/core/model/types';
     import { hub } from '~/services/app';
     import { addToTidalPlaylist, playlists, removeFromTidalPlaylist, writableTidalPlaylists } from '~/services/library';
@@ -104,7 +105,7 @@
         void showToast(added.length ? `Added to ${name}` : `Created ${name}`);
     }
 
-    const sub = (target: AddTarget) => [`${target.trackCount} songs`, target.contains ? 'already added' : ''].filter(Boolean).join(' · ');
+    const sub = (target: AddTarget) => [countText(target.trackCount, 'song'), target.contains ? 'already added' : ''].filter(Boolean).join(' · ');
 </script>
 
 <gesturerootview>
