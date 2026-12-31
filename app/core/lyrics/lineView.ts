@@ -32,10 +32,10 @@ export function lineLook(distance: number | undefined): { opacity: number; blur:
     return { opacity: Math.max(MIN_OPACITY, +(NEAR_OPACITY - FADE_PER_LINE * (lines - 1)).toFixed(2)), blur: Math.min(MAX_BLUR, lines * BLUR_PER_LINE) };
 }
 
-/** How many characters of `text` are sung at `progress` (0 to 1), rounded to whole words. */
+/** How many characters of `text` are sung at `progress` (0 to 1), in whole words. A word counts from the start of its share of the line: the line has no word times, and waiting for the middle of the share ran the highlight late. */
 export function sungLength(text: string, progress: number): number {
     const words = text.split(' ');
-    const sung = Math.round(progress * words.length);
+    const sung = Math.min(words.length, Math.floor(progress * words.length) + 1);
     return words.slice(0, sung).join(' ').length;
 }
 

@@ -49,10 +49,16 @@ describe('lineLook', () => {
 });
 
 describe('sungLength', () => {
-    it('counts the characters of the words already sung, so the highlight never cuts a word', () => {
-        expect(sungLength('Salt on the rail and your name', 0)).toBe(0);
-        expect(sungLength('Salt on the rail', 0.5)).toBe('Salt on'.length);
+    it('counts the characters up to the end of the word being sung, so the highlight never cuts a word', () => {
+        expect(sungLength('Salt on the rail', 0)).toBe('Salt'.length);
+        expect(sungLength('Salt on the rail', 0.24)).toBe('Salt'.length);
         expect(sungLength('Salt on the rail', 1)).toBe('Salt on the rail'.length);
+    });
+
+    it('lights a word when its share of the line starts, not halfway through it', () => {
+        expect(sungLength('Salt on the rail', 0.25)).toBe('Salt on'.length);
+        expect(sungLength('Salt on the rail', 0.5)).toBe('Salt on the'.length);
+        expect(sungLength('Salt on the rail', 0.75)).toBe('Salt on the rail'.length);
     });
 
     it('is nothing for an empty line', () => {

@@ -24,6 +24,8 @@
 
     const TEXT_SIZES = [23, 27, 31];
     const KEY_SIZE = 'lyrics_text_size';
+    /** A word is lit up to this much late, so it stays well under the time a word takes to sing. */
+    const POSITION_POLL_MS = 100;
 
     const track = $derived($playerState.track);
     let lyrics = $state.raw<Lyrics>(NO_LYRICS);
@@ -38,7 +40,7 @@
             return;
         }
         position = player.current.positionMs;
-        const ticker = setInterval(() => (position = player.current.positionMs), 250);
+        const ticker = setInterval(() => (position = player.current.positionMs), POSITION_POLL_MS);
         return () => clearInterval(ticker);
     });
 
