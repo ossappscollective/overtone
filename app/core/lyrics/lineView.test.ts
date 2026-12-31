@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineLook, lineProgress, lineSpans, sungLength } from './lineView';
+import { lineLook, lineProgress, lineSpans, sungCharacters, sungLength } from './lineView';
 import { parseLrc, parsePlain } from './lrc';
 
 const lines = parseLrc('[00:10.00]one\n[00:20.00]two\n[00:40.00]three');
@@ -63,6 +63,23 @@ describe('sungLength', () => {
 
     it('is nothing for an empty line', () => {
         expect(sungLength('', 0.8)).toBe(0);
+    });
+});
+
+describe('sungCharacters', () => {
+    const line = { text: 'Last night I had', timeMs: 1000, words: [{ text: 'Last ', timeMs: 1000 }, { text: 'night ', timeMs: 1500 }, { text: 'I ', timeMs: 2500 }, { text: 'had', timeMs: 2600 }] };
+
+    it('follows the time of each word when the line has them', () => {
+        expect(sungCharacters(line, 1000, 0)).toBe('Last'.length);
+        expect(sungCharacters(line, 1499, 0.9)).toBe('Last'.length);
+        expect(sungCharacters(line, 1500, 0)).toBe('Last night'.length);
+        expect(sungCharacters(line, 2600, 0)).toBe('Last night I had'.length);
+        expect(sungCharacters(line, 900, 0)).toBe('Last'.length);
+    });
+
+    it('spreads the words over the line when it has no word times, or its words are not its text', () => {
+        expect(sungCharacters({ text: 'Salt on the rail', timeMs: 0 }, 0, 0.5)).toBe('Salt on the'.length);
+        expect(sungCharacters({ ...line, text: 'something else' }, 2600, 0.4)).toBe('something'.length);
     });
 });
 

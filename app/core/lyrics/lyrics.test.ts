@@ -97,6 +97,17 @@ describe('LrclibProvider', () => {
         expect(Object.fromEntries(url.searchParams)).toEqual({ track_name: 'Song', artist_name: 'Band', album_name: 'LP', duration: '200' });
     });
 
+    it('hands over the lines of a lyrics file, which carry word times', async () => {
+        const lyricsfile = "lines:\n- text: x y\n  start_ms: 1000\n  words:\n  - text: 'x '\n    start_ms: 1000\n  - text: y\n    start_ms: 1500\n";
+        const { http } = stubHttp(() => ({ status: 200, body: { syncedLyrics: '[00:01.00]x y', plainLyrics: 'x y', lyricsfile } }));
+        expect(await new LrclibProvider(http, options).fetch(song)).toEqual({
+            status: 'found',
+            lrc: '[00:01.00]x y',
+            plain: 'x y',
+            wordLines: [{ text: 'x y', timeMs: 1000, words: [{ text: 'x ', timeMs: 1000 }, { text: 'y', timeMs: 1500 }] }]
+        });
+    });
+
     it('falls back to /api/search on a 404 and picks the closest duration, synced first', async () => {
         const { http, requests } = stubHttp((request) =>
             request.url.includes('/api/get')
@@ -167,6 +178,29 @@ describe('LyricsService', () => {
         const plain = await new LyricsService([provider('Tidal', { status: 'found', plain: 'one\ntwo' }), provider('LRCLIB', { status: 'notFound' })]).get(song);
         expect(plain).toMatchObject({ state: 'plain', provider: 'Tidal', lines: [{ text: 'one' }, { text: 'two' }] });
         expect(lyricsFooter(plain)).toBe('Not synced');
+    });
+
+    it('looks further for word times when asked, and keeps the line-timed lyrics if nobody has them', async () => {
+        const words = [{ text: 'timed', timeMs: 2000, words: [{ text: 'timed', timeMs: 2000 }] }];
+        const lineOnly = provider('Tidal', { status: 'found', lrc: '[00:01.00]a' });
+        const wordy = provider('LRCLIB', { status: 'found', lrc: '[00:02.00]timed', wordLines: words });
+        expect(await new LyricsService([lineOnly, wordy], undefined, { words: true }).get(song)).toMatchObject({ state: 'synced', provider: 'LRCLIB', lines: words });
+        expect(await new LyricsService([lineOnly, provider('LRCLIB', { status: 'notFound' })], undefined, { words: true }).get(song)).toMatchObject({ state: 'synced', provider: 'Tidal', lines: [{ text: 'a', timeMs: 1000 }] });
+        const ignored = provider('LRCLIB', { status: 'found', lrc: '[00:02.00]timed', wordLines: words });
+        await new LyricsService([lineOnly, ignored]).get(song);
+        expect(ignored.calls).toBe(0);
+    });
+
+    it('keeps lyrics found with word times apart from those found without, in the cache', async () => {
+        const port = createNodeSqlitePort();
+        await migrate(port);
+        const cache = new SqlLyricsCache(port);
+        const source = provider('Tidal', { status: 'found', lrc: '[00:01.00]hi' });
+        await new LyricsService([source], cache).get(song);
+        await new LyricsService([source], cache, { words: true }).get(song);
+        expect(source.calls).toBe(2);
+        await new LyricsService([source], cache, { words: true }).get(song);
+        expect(source.calls).toBe(2);
     });
 
     it('says none, and failed only when nothing was found and a provider could not answer', async () => {

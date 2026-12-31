@@ -39,6 +39,16 @@ export function sungLength(text: string, progress: number): number {
     return words.slice(0, sung).join(' ').length;
 }
 
+/** How many characters of the line are sung at `positionMs`: up to the last word that has started when the line has word times, else the words spread over the line (`sungLength` at `progress`). */
+export function sungCharacters(line: LyricLine, positionMs: number, progress: number): number {
+    const { words } = line;
+    if (words?.length && words.map((word) => word.text).join('').trim() === line.text.trim()) {
+        const started = Math.max(1, words.filter((word) => word.timeMs <= positionMs).length);
+        return words.slice(0, started).map((word) => word.text).join('').trimEnd().length;
+    }
+    return sungLength(line.text, progress);
+}
+
 export interface LineSpan {
     text: string;
     color: string;

@@ -5,11 +5,11 @@
     import type { Label } from '@nativescript-community/ui-label';
     import { AccessibilityRole, ApplicationSettings } from '@nativescript/core';
     import { NO_LYRICS, type Lyrics, lyricsFooter } from '~/core/lyrics/types';
-    import { lineLook, lineProgress, lineSpans, sungLength } from '~/core/lyrics/lineView';
+    import { lineLook, lineProgress, lineSpans, sungCharacters } from '~/core/lyrics/lineView';
     import { blendHex } from '~/core/ui/color';
     import { tokenColors } from '~/helpers/tokens';
     import { player, playerState } from '~/services/app';
-    import { getLyrics } from '~/services/library/lyrics';
+    import { getLyrics, lyricsWordSync } from '~/services/library/lyrics';
     import { shareText } from '~/services/shareText';
     import Icon from '../common/Icon.svelte';
     import { setLineSpans } from './lineText';
@@ -61,7 +61,7 @@
     const trackId = $derived(track?.refs.map((ref) => `${ref.source}/${ref.id}`).join('|') ?? '');
     const synced = $derived(lyrics.state === 'synced');
     const index = $derived(synced ? lineProgress(lyrics.lines, position).index : -1);
-    const sung = $derived(index >= 0 ? sungLength(lyrics.lines[index].text, lineProgress(lyrics.lines, position).progress) : 0);
+    const sung = $derived($lyricsWordSync && index >= 0 ? sungCharacters(lyrics.lines[index], position, lineProgress(lyrics.lines, position).progress) : 0);
     const textSize = $derived(TEXT_SIZES[sizeIndex]);
     const items = $derived(
         lyrics.lines.map((line, lineIndex) => {

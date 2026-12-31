@@ -5,7 +5,7 @@ export { addTargets, availabilityOf, SOURCE_LABEL, type AddTarget, type TrackAva
 export { DEFAULT_LIBRARY_FILTER, LIBRARY_SORTS, countLibrary, queryLibrary, type LibraryFilter, type LibraryItem, type LibrarySort } from '~/core/library/query';
 export { loadAlbumItems, loadArtistItems, loadTrackItems } from './snapshot';
 export { loadHomeFeed } from './home';
-export { getLyrics, lyricsUseLrclib } from './lyrics';
+export { getLyrics, lyricsUseLrclib, lyricsWordSync } from './lyrics';
 export { enabledSources, moveSource, setSourceEnabled } from './sources';
 export { lineIndexAt } from '~/core/lyrics/lrc';
 export { lyricsFooter, type Lyrics, type LyricLine } from '~/core/lyrics/types';

@@ -46,25 +46,36 @@ export const lyricsKey = (track: Track) => trackFingerprint(track);
 export class LyricsService {
     constructor(
         private readonly providers: readonly LyricsProvider[],
-        private readonly cache?: LyricsCache
+        private readonly cache?: LyricsCache,
+        /** `words`: keep asking for lyrics with the time of each word, after a provider that only has line times. */
+        private readonly options: { words?: boolean } = {}
     ) {}
 
     async get(track: Track, signal?: AbortSignal): Promise<Lyrics> {
-        const key = lyricsKey(track);
+        // lyrics found while looking for word times are kept apart: the ones found without it must not hide them
+        const key = lyricsKey(track) + (this.options.words ? '|words' : '');
         const cached = await this.cache?.get(key).catch(() => undefined);
         if (cached) {
             return cached;
         }
         let plain: Lyrics | undefined;
+        let lineTimed: Lyrics | undefined;
         let failed = false;
         for (const provider of this.providers) {
             const outcome = await provider.fetch(track, signal);
             if (outcome.status === 'failed') {
                 failed = true;
             } else if (outcome.status === 'found') {
+                if (this.options.words && outcome.wordLines?.length) {
+                    return this.keep(key, { state: 'synced', lines: outcome.wordLines, provider: provider.name });
+                }
                 const lines = outcome.lrc ? parseLrc(outcome.lrc) : [];
                 if (lines.length) {
-                    return this.keep(key, { state: 'synced', lines, provider: provider.name });
+                    if (!this.options.words) {
+                        return this.keep(key, { state: 'synced', lines, provider: provider.name });
+                    }
+                    lineTimed ??= { state: 'synced', lines, provider: provider.name };
+                    continue;
                 }
                 const plainLines = outcome.plain ? parsePlain(outcome.plain) : [];
                 if (plainLines.length && !plain) {
@@ -72,7 +83,8 @@ export class LyricsService {
                 }
             }
         }
-        return plain ? this.keep(key, plain) : failed ? { ...NO_LYRICS, failed: true } : NO_LYRICS;
+        const best = lineTimed ?? plain;
+        return best ? this.keep(key, best) : failed ? { ...NO_LYRICS, failed: true } : NO_LYRICS;
     }
 
     private async keep(key: string, lyrics: Lyrics): Promise<Lyrics> {

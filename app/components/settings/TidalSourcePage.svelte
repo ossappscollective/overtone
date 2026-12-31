@@ -9,7 +9,7 @@
     import { normalisation, streamQuality } from '~/services/settings';
     import { clearCustomTidalClient, hasCustomTidalClient, tidalClientCheckedAt, tidalClientHint } from '~/services/tidal/customClient';
     import { downloadTidalTier, favouritesWifiOnly } from '~/services/download/downloadSettings';
-    import { lyricsUseLrclib } from '~/services/library/lyrics';
+    import { lyricsUseLrclib, lyricsWordSync } from '~/services/library/lyrics';
     import { confirmLogout } from '~/services/tidal/logoutDialog';
     import { loginWithFeedback, tidalLoginBusy, tidalSession } from '~/services/tidal/TidalLoginService';
     import { refreshTidalAccount, saveTidalClient, testTidalConnection } from '~/services/tidal/tidalAccount';
@@ -215,7 +215,8 @@
             <SwitchRow checked={$saveFavouritesOffline} disabled={!signedIn} icon="ph-heart" onChange={(value) => saveFavouritesOffline.set(value)} segment="first" subtitle="Downloads the tracks you like on Tidal, with the download settings of Settings" title="Save favourites offline" />
             <SwitchRow checked={$favouritesWifiOnly} disabled={!signedIn || !$saveFavouritesOffline} icon="ph-wifi-high" onChange={(value) => favouritesWifiOnly.set(value)} segment="middle" subtitle="New likes wait for Wi-Fi before they are downloaded. Unliking a song removes its download either way" title="Favourites on Wi-Fi only" />
             <ListRow disabled={!signedIn} icon="ph-arrows-clockwise" onTap={() => void syncTidalNow().then((message) => showToast(message))} segment="middle" subtitle="Likes are mirrored to Tidal; this also imports yours" title="Sync favourites now" />
-            <SwitchRow checked={$lyricsUseLrclib} icon="ph-quotes" onChange={(value) => lyricsUseLrclib.set(value)} segment="middle" subtitle="Used when Tidal has no timed lyrics. Track, artist and album names are sent to lrclib.net" title="Use LRCLIB for lyrics" />
+            <SwitchRow checked={$lyricsUseLrclib} icon="ph-quotes" onChange={(value) => lyricsUseLrclib.set(value)} segment="middle" subtitle="Used when Tidal has no timed lyrics, and for the time of each word. Track, artist and album names are sent to lrclib.net" title="Use LRCLIB for lyrics" />
+            <SwitchRow checked={$lyricsWordSync} icon="ph-text-aa" onChange={(value) => lyricsWordSync.set(value)} segment="middle" subtitle="Lights each word as it is sung. Off, the whole line being sung is lit" title="Word by word lyrics" />
             <SwitchRow checked={$handleTidalLinks} icon="ph-link" onChange={(value) => handleTidalLinks.set(value)} segment="last" subtitle="tidal.com and tidal:// links open in this app" title="Handle Tidal links" />
             <label class="mpNote" text="The download folder and the file names are in Settings, under Downloads." textWrap={true} />
 

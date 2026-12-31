@@ -1,6 +1,7 @@
 import { type HttpPort, isAbortError } from '../source';
 import type { Track } from '../model/types';
-import type { LyricsProvider, ProviderOutcome } from './types';
+import { parseLyricsFile } from './lyricsfile';
+import type { LyricLine, LyricsProvider, ProviderOutcome } from './types';
 
 function statusOf(error: unknown): number | undefined {
     return typeof error === 'object' && error !== null && 'status' in error && typeof error.status === 'number' ? error.status : undefined;
@@ -52,6 +53,7 @@ interface LrclibRecord {
     instrumental?: boolean;
     plainLyrics?: string | null;
     syncedLyrics?: string | null;
+    lyricsfile?: string | null;
 }
 
 type LrclibResponse = { kind: 'ok'; json: unknown } | { kind: 'notFound' } | { kind: 'rateLimited'; afterMs: number } | { kind: 'failure'; status?: number };
@@ -68,13 +70,14 @@ const MIN_RETRY_MS = 200;
 const MAX_RETRY_MS = 30_000;
 const TRANSIENT_RETRY_MS = 500;
 
-function recordLyrics(record: LrclibRecord): { lrc?: string; plain?: string } | undefined {
+function recordLyrics(record: LrclibRecord): { lrc?: string; plain?: string; wordLines?: LyricLine[] } | undefined {
     if (record.instrumental) {
         return undefined;
     }
     const lrc = nonBlank(record.syncedLyrics);
     const plain = nonBlank(record.plainLyrics);
-    return lrc || plain ? { lrc, plain } : undefined;
+    const wordLines = record.lyricsfile ? parseLyricsFile(record.lyricsfile) : [];
+    return lrc || plain ? { lrc, plain, ...(wordLines.some((line) => line.words) ? { wordLines } : {}) } : undefined;
 }
 
 function isRecord(value: unknown): value is LrclibRecord {
