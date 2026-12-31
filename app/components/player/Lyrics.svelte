@@ -4,6 +4,7 @@
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import type { Label } from '@nativescript-community/ui-label';
     import { AccessibilityRole, ApplicationSettings, View } from '@nativescript/core';
+    import { onDestroy } from 'svelte';
     import { NO_LYRICS, type Lyrics, lyricsFooter } from '~/core/lyrics/types';
     import { lineLook, lineProgress, lineSpans, sungCharacters } from '~/core/lyrics/lineView';
     import { blendHex } from '~/core/ui/color';
@@ -14,6 +15,7 @@
     import { isIOS } from '~/utils/platform';
     import GlassButton from '../common/GlassButton.svelte';
     import Icon from '../common/Icon.svelte';
+    import { lyricsFooterState } from './lyricsFooter';
     import { setLineSpans } from './lineText';
     import { stableId } from '../common/listKeys';
 
@@ -39,10 +41,9 @@
     let position = $state(0);
     let sizeIndex = $state(Math.min(TEXT_SIZES.length - 1, Math.max(0, ApplicationSettings.getNumber(KEY_SIZE, 1))));
     let list = $state.raw<NativeViewElementNode<NativeCollectionView> | undefined>();
-    // iOS: room above the first and below the last line, so that every line can be centred in the room between the insets and the footer
-    let listHeight = $state(0);
-    let footerHeight = $state(0);
-    const room = $derived(Math.max(0, listHeight - insetTop - insetBottom - footerHeight));
+    // iOS: the page runs under the header and the title: the lines start below the one and end above the other
+    /** iOS: the footer is drawn by the player (see lyricsFooter.ts), its room is kept here. */
+    let footerHeight = $state(isIOS ? 68 : 0);
 
     $effect(() => {
         if (!active) {
@@ -131,12 +132,19 @@
         sizeIndex = (sizeIndex + 1) % TEXT_SIZES.length;
         ApplicationSettings.setNumber(KEY_SIZE, sizeIndex);
     }
+    // iOS: the footer is drawn by the player, over the blur
+    $effect(() => {
+        if (isIOS) {
+            lyricsFooterState.set({ text: footer ?? '', canShare: lyrics.lines.length > 0, share, cycleSize });
+        }
+    });
+    onDestroy(() => lyricsFooterState.set(undefined));
     const share = () => shareText(lyrics.lines.map((line) => line.text).join('\n'), track?.title);
 </script>
 
 <gridlayout class="mpLyrics" rows="*,auto" {...rest}>
     {#if lyrics.lines.length}
-        <CollectionView bind:element={list} {items} itemIdGenerator={(item) => stableId(item.key)} onlayoutChanged={(event) => event.object instanceof View && (listHeight = event.object.getActualSize().height)} paddingBottom={isIOS ? insetBottom + footerHeight + room / 2 : 0} paddingTop={isIOS ? insetTop + room / 2 : 0} row={0} rowSpan={isIOS ? 2 : 1}>
+        <CollectionView bind:element={list} {items} itemIdGenerator={(item) => stableId(item.key)} paddingBottom={isIOS ? insetBottom + footerHeight + 16 : 0} paddingTop={isIOS ? insetTop + 16 : 0} row={0} rowSpan={isIOS ? 2 : 1}>
             {#snippet children({ item })}
                 <label class={`mpLyricLine ${item.blurClass}`} fontSize={textSize} lineHeight={textSize * 1.18} accessibilityLabel={item.text} ontap={() => synced && item.timeMs !== undefined && player.seek(item.timeMs)} opacity={item.opacity} textWrap={true} use:lineText={{ text: item.text, sung: item.sung, ink: $tokenColors.ink, dim }} />
             {/snippet}
@@ -154,14 +162,16 @@
         </stacklayout>
     {/if}
 
-    <gridlayout columns="auto,*,auto,auto" margin={`4 24 ${insetBottom + 20}`} onlayoutChanged={(event) => event.object instanceof View && (footerHeight = event.object.getActualSize().height + 24)} row={1}>
-        <Icon marginRight={8} name="ph-quotes" size={16} verticalAlignment="middle" />
-        <label class="mpLyricFooter" col={1} lineBreak="end" maxLines={1} text={footer ?? ''} verticalAlignment="middle" />
-        <GlassButton class="mpHeaderButton" label="Share lyrics" col={2} isEnabled={lyrics.lines.length > 0} ontap={share}>
-            <Icon horizontalAlignment="center" name="ph-export" size={20} verticalAlignment="middle" />
-        </GlassButton>
-        <GlassButton class="mpHeaderButton" label="Text size" col={3} ontap={cycleSize}>
-            <Icon horizontalAlignment="center" name="ph-text-aa" size={20} verticalAlignment="middle" />
-        </GlassButton>
-    </gridlayout>
+    {#if !isIOS}
+        <gridlayout columns="auto,*,auto,auto" margin={`4 24 ${insetBottom + 20}`} onlayoutChanged={(event) => event.object instanceof View && (footerHeight = event.object.getActualSize().height + 24)} row={1}>
+            <Icon marginRight={8} name="ph-quotes" size={16} verticalAlignment="middle" />
+            <label class="mpLyricFooter" col={1} lineBreak="end" maxLines={1} text={footer ?? ''} verticalAlignment="middle" />
+            <GlassButton class="mpHeaderButton" label="Share lyrics" col={2} isEnabled={lyrics.lines.length > 0} ontap={share}>
+                <Icon horizontalAlignment="center" name="ph-export" size={20} verticalAlignment="middle" />
+            </GlassButton>
+            <GlassButton class="mpHeaderButton" label="Text size" col={3} ontap={cycleSize}>
+                <Icon horizontalAlignment="center" name="ph-text-aa" size={20} verticalAlignment="middle" />
+            </GlassButton>
+        </gridlayout>
+    {/if}
 </gridlayout>

@@ -16,7 +16,7 @@
     import { openEntityMenu } from '../common/entityMenu';
     import { stableId } from '../common/listKeys';
     import { listOffset } from '../common/heroOffset';
-    import { drawUnderPadding, pageBottom } from '../common/pageInsets';
+    import { drawUnderPadding, heroListBottom, pageBottom } from '../common/pageInsets';
     import { type Segment, segmentOf } from '../common/segment';
     import Skeleton from '../common/Skeleton.svelte';
     import { showToast } from '../common/toast';
@@ -96,7 +96,8 @@
     <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
     <CollectionView
         onscroll={(event) => (scrollOffset = listOffset(event, 300))}
-        paddingBottom={$pageBottom?.list ?? 0}
+        iosOverflowSafeArea={true}
+        paddingBottom={$heroListBottom}
         onloaded={drawUnderPadding}
         items={rows}
         itemIdGenerator={(item) => stableId(`tracks:${title}:${item.key}`)}

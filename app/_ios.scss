@@ -41,7 +41,7 @@
 // Search: the field is a glass capsule
 .mpSearchField {
     background-color: var(--mpChrome);
-    box-shadow: 0 6 14 #0000003D;
+    box-shadow: 0 4 10 #0000003D;
 }
 
 // Now playing: the transport circle and the glass capsule of the bottom row
@@ -96,7 +96,8 @@
 
 // the play button of Album / Playlist is raised like the round buttons beside it (design: 46 / 52 / 60)
 .mpActionPlay {
-    box-shadow: 0 10 30 #00000047;
+    background-color: transparent;
+    box-shadow: none;
 }
 .mpGroupButtonPrimary {
     box-shadow: 0 10 30 #00000047;
@@ -123,7 +124,7 @@
 .mpScope,
 .mpSegmented {
     height: 44;
-    margin: 14 20 14 20;
+    margin: 8 20 18 20;
 }
 
 // the label of a tab: 10.5 / 600 (docs/design, Tab bar)

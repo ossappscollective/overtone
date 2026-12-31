@@ -25,6 +25,7 @@
     import { pickQuickQuality } from '../settings/pickQuality';
     import GlassButton from '../common/GlassButton.svelte';
     import Icon from '../common/Icon.svelte';
+    import { lyricsFooterState } from './lyricsFooter';
     import { closePlayer } from './playerSheet';
     import IconButton from '../common/IconButton.svelte';
     import QualityPill from '../common/QualityPill.svelte';
@@ -210,8 +211,21 @@
         {/if}
         {#if isIOS && track}
             <!-- the lines of the lyrics blur as they go under the header and the title, as in the design -->
-            <gridlayout height={gridTop + stageTop + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} marginTop={-gridTop} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'top')} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="top" />
-            <gridlayout height={stageBelow + LYRICS_FOOTER + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'bottom')} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="bottom" />
+            <gridlayout height={gridTop + stageTop + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} marginTop={-gridTop} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'top', (gridTop + stageTop) / (gridTop + stageTop + EDGE_BLUR))} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="top" />
+            <gridlayout height={stageBelow + LYRICS_FOOTER + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'bottom', (stageBelow + LYRICS_FOOTER) / (stageBelow + LYRICS_FOOTER + EDGE_BLUR))} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="bottom" />
+        {/if}
+        {#if isIOS && track && $lyricsFooterState}
+            <!-- the footer of the lyrics page, over the blur -->
+            <gridlayout columns="auto,*,auto,auto" height={44} isUserInteractionEnabled={page === 1} margin="0 24 20 24" opacity={page === 1 ? 1 : 0} row={1} verticalAlignment="bottom">
+                <Icon marginRight={8} name="ph-quotes" size={16} verticalAlignment="middle" />
+                <label class="mpLyricFooter" col={1} lineBreak="end" maxLines={1} text={$lyricsFooterState.text} verticalAlignment="middle" />
+                <GlassButton class="mpHeaderButton" label="Share lyrics" col={2} isEnabled={$lyricsFooterState.canShare} ontap={$lyricsFooterState.share}>
+                    <Icon horizontalAlignment="center" name="ph-export" size={20} verticalAlignment="middle" />
+                </GlassButton>
+                <GlassButton class="mpHeaderButton" label="Text size" col={3} ontap={$lyricsFooterState.cycleSize}>
+                    <Icon horizontalAlignment="center" name="ph-text-aa" size={20} verticalAlignment="middle" />
+                </GlassButton>
+            </gridlayout>
         {/if}
         <gridlayout columns="auto,*,auto" row={0}>
             <GlassButton class="mpHeaderButton" label="Close" margin={0} ontap={() => void closePlayer()}>
@@ -288,7 +302,7 @@
             </gridlayout>
             {#if isIOS}
                 <!-- a glass capsule: the system draws the fill, `raise` the shadow -->
-                <uisurface class="mpNowBar" height={56} interactive={false} marginTop={16} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, DESIGN)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} row={7} tint={`${$tokenColors.chrome}99`}>
+                <uisurface class="mpNowBar" height={56} interactive={true} marginTop={16} onlayoutChanged={(event) => event.object instanceof View && raise(event.object, DESIGN)} onunloaded={(event) => event.object instanceof View && unraise(event.object)} row={7} tint={`${$tokenColors.chrome}99`}>
                     <gridlayout columns="*,*,*,*">
                         {@render nowBarItems()}
                     </gridlayout>

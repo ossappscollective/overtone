@@ -16,7 +16,7 @@
 
 {#if shown}
     <gridlayout height={58} margin={`0 21 ${bottom} 21`} verticalAlignment="bottom">
-        <uisurface onlayoutChanged={(event) => event.object instanceof View && raiseMini(event.object, $tabsShown)} onunloaded={(event) => event.object instanceof View && unraiseMini(event.object)} interactive={false} tint={`${$tokenColors.chrome}99`}>
+        <uisurface onlayoutChanged={(event) => event.object instanceof View && raiseMini(event.object, $tabsShown)} onunloaded={(event) => event.object instanceof View && unraiseMini(event.object)} interactive={true} tint={`${$tokenColors.chrome}99`}>
             <MiniPlayer overlay={true} />
         </uisurface>
     </gridlayout>
