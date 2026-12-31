@@ -1,6 +1,7 @@
 import { navigate } from '@shared/utils/svelte/ui';
 import type { Album, Artist, Entity, Playlist } from '~/core/model/types';
 import { favourites } from '~/services/library';
+import { recordViewed } from '~/services/library/viewHistory';
 import { openTrackList } from '../home/openEntity';
 
 export async function openPlaylist(playlistId: string): Promise<void> {
@@ -11,6 +12,7 @@ export async function openPlaylist(playlistId: string): Promise<void> {
 /** A playlist a source owns (the Tidal account's): the page loads it from there. */
 export async function openSourcePlaylist(playlist: Playlist): Promise<void> {
     const PlaylistPage = (await import('../PlaylistPage.svelte')).default;
+    recordViewed(playlist);
     navigate({ page: PlaylistPage, props: { playlist } });
 }
 
@@ -30,9 +32,11 @@ export function openLikedSongs(): Promise<void> {
 export async function openLibraryEntity(entity: Entity): Promise<void> {
     if (entity.kind === 'artist') {
         const ArtistPage = (await import('../ArtistPage.svelte')).default;
+        recordViewed(entity);
         navigate({ page: ArtistPage, props: { artist: entity as Artist } });
     } else if (entity.kind === 'album') {
         const AlbumPage = (await import('../AlbumPage.svelte')).default;
+        recordViewed(entity);
         navigate({ page: AlbumPage, props: { album: entity as Album } });
     }
 }
