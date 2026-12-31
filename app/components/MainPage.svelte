@@ -2,6 +2,7 @@
     import { Color } from '@nativescript/core';
     import type { Component } from 'svelte';
     import { tokenColors } from '~/helpers/tokens';
+    import { playerState } from '~/services/app';
     import { selectedTab } from '~/services/tabs';
     import { windowInset } from '~/variables';
     import HomePage from './HomePage.svelte';
@@ -91,9 +92,12 @@
         <uitabcontentitem>{@render tabBody(SearchPage)}</uitabcontentitem>
         <uitabcontentitem>{@render tabBody(LibraryPage)}</uitabcontentitem>
         <uitabcontentitem>{@render tabBody(SettingsPage)}</uitabcontentitem>
-        <uibottomaccessory>
-            <MiniPlayer />
-        </uibottomaccessory>
+        <!-- the system draws the accessory as a glass capsule even when it is empty: it exists only while a track is loaded -->
+        {#if __IOS__ && $playerState.track}
+            <uibottomaccessory>
+                <MiniPlayer />
+            </uibottomaccessory>
+        {/if}
     </uibottomnavigation>
 {/snippet}
 
