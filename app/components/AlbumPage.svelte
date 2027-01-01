@@ -138,7 +138,7 @@
 <AppScreen bottom={false} hero={true} heroHeight={300} menu={() => entityMenuItems(shown)} onBack={() => goBack()} rows="*,auto" {scrollOffset} title={shown.title}>
     <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
     <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
-        <CollectionView iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
+        <CollectionView clipChildren={false} iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, 300))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`album:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_header()}
                 <stacklayout>
                     <Artwork album={true} artwork={shown.artwork} horizontalAlignment="center" marginTop={$heroCoverTop} ontap={() => void openImage(shown)} onTint={(color) => (coverColor = color)} radius={ARTWORK_RADIUS.cover} size={208} />

@@ -168,7 +168,7 @@
 
 <AppScreen bottom={false} large={true} onBack={() => goBack()} miniPlayer={true} title="Downloads">
     <uirefreshlayout {refreshing} onrefresh={refresh}>
-        <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$pageBottom.list}>
+        <CollectionView clipChildren={false} items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$pageBottom.list}>
             {#snippet template_storage({ item })}
                 {#if item.type === 'storage'}
                     <stacklayout class="mpStorageCard" accessibilityLabel={`${formatBytes(storage.totalBytes)} used, ${formatBytes(freeBytes)} free`} accessible={true}>

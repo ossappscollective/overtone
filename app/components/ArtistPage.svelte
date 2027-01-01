@@ -165,7 +165,7 @@
 
 <AppScreen bottom={false} hero={true} heroHeight={HERO} menu={() => entityMenuItems(shown)} onBack={() => goBack()} rows="*,auto" {scrollOffset} title={shown.name}>
     <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
-        <CollectionView iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, HERO))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
+        <CollectionView clipChildren={false} iosOverflowSafeArea={true} onscroll={(event) => (scrollOffset = listOffset(event, HERO))} paddingBottom={$heroListBottom} onloaded={drawUnderPadding} items={rows} itemIdGenerator={(item) => stableId(`artist:${item.key}`)} itemTemplateSelector={selectTemplate}>
             {#snippet template_hero()}
                 <stacklayout>
                     <gridlayout height={HERO} ontap={() => void openImage(shown)}>

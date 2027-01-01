@@ -345,7 +345,7 @@
         <gridlayout height={520} isUserInteractionEnabled={false} verticalAlignment="top" backgroundImage={gradient} />
     {/if}
     <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh} topEnabled={!editing}>
-        <CollectionView
+        <CollectionView clipChildren={false}
             onscroll={(event) => (scrollOffset = listOffset(event, 300))}
             iosOverflowSafeArea={true}
             paddingBottom={$heroListBottom}

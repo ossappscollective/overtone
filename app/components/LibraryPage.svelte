@@ -240,7 +240,7 @@
 {/snippet}
 
 <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
-    <CollectionView iosOverflowSafeArea={true} items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$tabBottom}>
+    <CollectionView clipChildren={false} iosOverflowSafeArea={true} items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$tabBottom}>
         {#snippet template_header({ item })}
             {#if item.type === 'header'}
                 <LargeHeader
