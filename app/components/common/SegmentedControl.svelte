@@ -2,7 +2,6 @@
     import type { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { SegmentedBar, SegmentedBarItem } from '@nativescript-community/ui-segmentedbar';
     import { Color, FormattedString, Span } from '@nativescript/core';
-    import { MEDIUM, raise, unraise } from '~/helpers/raise';
     import { isIOS } from '~/utils/platform';
     import { tokenColors } from '~/helpers/tokens';
 
@@ -57,7 +56,6 @@
     const selectedIndex = $derived(Math.max(0, options.findIndex((option) => option.value === value)));
 
     function onIndexChange(event: { value?: number; newIndex?: number }) {
-        glass && bar?.nativeView && raise(bar.nativeView, MEDIUM, { fill: $tokenColors.background, thumb: $tokenColors.chrome });
         const option = options[event.newIndex ?? event.value ?? -1];
         if (option && option.value !== value) {
             onSelect(option.value);
@@ -95,9 +93,6 @@
     }
     // a bar in a tab that was never shown is created late: the colours are put again once it is loaded
     function onLoaded() {
-        if (glass && bar?.nativeView) {
-            raise(bar.nativeView, MEDIUM, { fill: $tokenColors.background, thumb: $tokenColors.chrome });
-        }
         const [count, theme] = [options.length, $tokenColors];
         [0, 100, 400].forEach((delay) => setTimeout(() => applyTint(count, theme), delay));
     }
@@ -133,4 +128,4 @@
     });
 </script>
 
-<uisegmentedbar bind:this={bar} class="mpSegmented" onlayoutChanged={() => glass && bar?.nativeView && raise(bar.nativeView, MEDIUM, { fill: $tokenColors.background, thumb: $tokenColors.chrome })} onunloaded={() => glass && bar?.nativeView && unraise(bar.nativeView)} apportionsSegmentWidthsByContent={false} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />
+<uisegmentedbar bind:this={bar} class="mpSegmented" apportionsSegmentWidthsByContent={false} elevation={glass ? 6 : undefined} trackColor={glass ? $tokenColors.background : undefined} thumbColor={glass ? $tokenColors.chrome : undefined} onloaded={onLoaded} onselectedIndexChange={onIndexChange} {selectedIndex} {...itemsProps} {...rest} />

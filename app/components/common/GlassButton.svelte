@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { AccessibilityRole, View } from '@nativescript/core';
+    import { AccessibilityRole } from '@nativescript/core';
     import type { Snippet } from 'svelte';
-    import { unclip } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { isIOS } from '~/utils/platform';
 
@@ -24,7 +23,7 @@
 </script>
 
 {#if isIOS}
-    <gridlayout accessibilityLabel={label} accessibilityRole={AccessibilityRole.Button} accessible={true} clipToBounds={false} onlayoutChanged={(event) => event.object instanceof View && unclip(event.object)} {...rest}>
+    <gridlayout accessibilityLabel={label} accessibilityRole={AccessibilityRole.Button} accessible={true} clipToBounds={false} {...rest}>
         <uisurface class={className} tint={tint ?? (solid ? `${$tokenColors.chrome}99` : undefined)} {elevation} interactive={true}>
             {@render children()}
         </uisurface>

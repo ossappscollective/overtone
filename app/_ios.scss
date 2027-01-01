@@ -19,7 +19,7 @@
     color: var(--mpInk);
 }
 
-// The round buttons (header, hero bar, action rows, button group) are `GlassButton`s: a Liquid Glass surface draws the fill, `raise()` (helpers) the shadow.
+// The round buttons (header, hero bar, action rows, button group) are `GlassButton`s: a Liquid Glass surface draws the fill and its `elevation` the shadow.
 // The fields, the scope bar and the other flat chrome are a surface with an elevation shadow (docs/design: 0 10 30 at .28).
 .mpHeaderButton,
 .mpGroupButtonRound,

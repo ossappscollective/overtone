@@ -1,22 +1,20 @@
 <script lang="ts">
     import { Color } from '@nativescript/core';
-    import { raiseBars } from '~/helpers/raise';
     import type { Component } from 'svelte';
-    import { tokenColors } from '~/helpers/tokens';
-    import { playerState } from '~/services/app';
+    import { cssColor, tokenColors } from '~/helpers/tokens';
     import { selectedTab } from '~/services/tabs';
     import { windowInset } from '~/variables';
     import HomePage from './HomePage.svelte';
     import LibraryPage from './LibraryPage.svelte';
     import MiniPlayer from './player/MiniPlayer.svelte';
-    import { tabsShown } from './player/miniPlayerState';
+    import { miniPlayerView, tabsShown } from './player/miniPlayerState';
     import SearchPage from './SearchPage.svelte';
     import SettingsPage from './SettingsPage.svelte';
     import { showWelcomeOnFirstLaunch } from './settings/welcome';
 
     const selected = $derived($selectedTab);
     showWelcomeOnFirstLaunch();
-    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView; tabBar?: UITabBar } } }>();
+    let navigationView = $state.raw<{ nativeView?: { mTabsBar?: { setItemActiveIndicatorColor(colors: android.content.res.ColorStateList): void }; tabStrip?: { items?: unknown[] }; updateItem?(item: unknown): void; viewController?: { view?: UIView } } }>();
 
     // The fill and the regular face of a Phosphor glyph share one codepoint, so a tab only changes its css class: the bar draws the icon when its source changes, never for that.
     $effect(() => {
@@ -53,23 +51,6 @@
         return () => timers.forEach(clearTimeout);
     });
 
-    // the capsules of the system bars get the shadow of the design (a layer under them, see helpers/raise.ios.ts); they are laid out a little after a tab or a track changes
-    $effect(() => {
-        void selected;
-        void $playerState.track;
-        if (!__IOS__) {
-            return;
-        }
-        const apply = () => {
-            const tabBar = navigationView?.nativeView?.viewController?.tabBar;
-            if (tabBar) {
-                raiseBars(tabBar, $tokenColors.chrome, $tokenColors.navHighlight, selected, 4);
-            }
-        };
-        const timers = [100, 500, 1500].map((delay) => setTimeout(apply, delay));
-        return () => timers.forEach(clearTimeout);
-    });
-
     // The pill behind the selected icon takes the activity theme colour, read when the bar is created: it stays stale after a light/dark switch, so it is set from the tokens.
     // The tab items are restyled (and their views rebuilt) a little after the theme changed, a switch under an open sheet even later: it is set again then.
     $effect(() => {
@@ -99,7 +80,7 @@
 {/snippet}
 
 {#snippet navigation()}
-    <uibottomnavigation bind:this={navigationView} minimizeBehavior="never" onselectedIndexChanged={(event) => selectedTab.set(event.newIndex ?? 0)} selectedIndex={selected}>
+    <uibottomnavigation bind:this={navigationView} elevation={__IOS__ ? 10 : undefined} floatingElevation={__IOS__ ? 6 : undefined} floatingView={__IOS__ ? $miniPlayerView : undefined} indicatorColor={__IOS__ ? cssColor($tokenColors.navHighlight) : undefined} minimizeBehavior="never" onselectedIndexChanged={(event) => selectedTab.set(event.newIndex ?? 0)} selectedIndex={selected} trackColor={__IOS__ ? $tokenColors.chrome : undefined}>
         <uitabstrip class="mpTabStrip">
             <uitabstripitem class="mpTabItem" iconClass={selected === 0 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? (selected === 0 ? 'sys://house.fill' : 'sys://house') : selected === 0 ? 'font://ph-fill-house' : 'font://ph-house'} title="Home" />
             <uitabstripitem class="mpTabItem" iconClass={selected === 1 ? 'mpTabIcon mpTabIconFill' : 'mpTabIcon'} iconSource={__IOS__ ? 'sys://magnifyingglass' : selected === 1 ? 'font://ph-fill-magnifying-glass' : 'font://ph-magnifying-glass'} title="Search" />

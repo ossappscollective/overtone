@@ -9,7 +9,6 @@
     import { offlineCaption } from '~/core/player/localCopy';
     import { backupSource, fallbackCaption, trackDownloadState } from '~/core/ui/nowPlayingInfo';
     import { qualityLabel } from '~/core/ui/quality';
-    import { edgeBlur } from '~/helpers/edgeBlur';
     import { tokenColors } from '~/helpers/tokens';
     import { currentLike, downloads, player, playerState } from '~/services/app';
     import { likeStateOf, likeSyncVersion } from '~/services/library/tidalSync';
@@ -210,8 +209,8 @@
         {/if}
         {#if isIOS && track}
             <!-- the lines of the lyrics blur as they go under the header and the title, as in the design -->
-            <gridlayout height={gridTop + stageTop + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} marginTop={-gridTop} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'top', (gridTop + stageTop) / (gridTop + stageTop + EDGE_BLUR))} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="top" />
-            <gridlayout height={stageBelow + LYRICS_FOOTER + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} onlayoutChanged={(event) => event.object instanceof View && edgeBlur(event.object, 'bottom', (stageBelow + LYRICS_FOOTER) / (stageBelow + LYRICS_FOOTER + EDGE_BLUR))} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} verticalAlignment="bottom" />
+            <uisurface blurEdge="top" blurSolid={(gridTop + stageTop) / (gridTop + stageTop + EDGE_BLUR)} height={gridTop + stageTop + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} marginTop={-gridTop} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} variant="blur" verticalAlignment="top" />
+            <uisurface blurEdge="bottom" blurSolid={(stageBelow + LYRICS_FOOTER) / (stageBelow + LYRICS_FOOTER + EDGE_BLUR)} height={stageBelow + LYRICS_FOOTER + EDGE_BLUR} isUserInteractionEnabled={false} marginLeft={-24} marginRight={-24} opacity={page === 1 ? 1 : 0} row={0} rowSpan={4} variant="blur" verticalAlignment="bottom" />
         {/if}
         {#if isIOS && track && $lyricsFooterState}
             <!-- the footer of the lyrics page, over the blur -->

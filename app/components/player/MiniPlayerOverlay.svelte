@@ -1,10 +1,9 @@
 <script lang="ts">
     import { View } from '@nativescript/core';
-    import { raiseMini, unraiseMini } from '~/helpers/raise';
     import { tokenColors } from '~/helpers/tokens';
     import { playerState } from '~/services/app';
     import MiniPlayer from './MiniPlayer.svelte';
-    import { miniPlayerHidden, tabsShown } from './miniPlayerState';
+    import { miniPlayerHidden, miniPlayerView, tabsShown } from './miniPlayerState';
 
     // iOS only (21 from the sides, as wide as the tab bar capsule): the glass capsule of the design, once for the whole navigation (a page leaves a row of `MiniPlayer` for it). The root layout ends at the safe area: the tab bar is a capsule 62 high,
     // 19 above the screen edge, so the capsule rests 10 above it, 58 above the safe area, on the tabs.
@@ -16,7 +15,7 @@
 
 {#if shown}
     <gridlayout height={58} margin={`0 21 ${bottom} 21`} verticalAlignment="bottom">
-        <uisurface elevation={$tabsShown ? 0 : 6} onlayoutChanged={(event) => event.object instanceof View && raiseMini(event.object, $tabsShown)} onunloaded={unraiseMini} interactive={true} tint={`${$tokenColors.chrome}99`}>
+        <uisurface elevation={$tabsShown ? 0 : 6} onloaded={(event) => event.object instanceof View && miniPlayerView.set(event.object)} onunloaded={() => miniPlayerView.set(undefined)} interactive={true} tint={`${$tokenColors.chrome}99`}>
             <MiniPlayer overlay={true} />
         </uisurface>
     </gridlayout>

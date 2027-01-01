@@ -1,6 +1,6 @@
 <script lang="ts">
     import { AccessibilityRole, View } from '@nativescript/core';
-    import { unclip } from '~/helpers/raise';
+    import { unclip } from '~/helpers/unclip';
     import { isIOS } from '~/utils/platform';
     import Icon from '../common/Icon.svelte';
     import { releaseSearchFocus } from '../search/focus';
