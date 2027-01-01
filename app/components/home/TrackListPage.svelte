@@ -128,5 +128,5 @@
     {:else if !tracks.length}
         <EmptyState icon="ph-music-notes-simple" marginTop={420} title="Nothing here yet" verticalAlignment="top" />
     {/if}
-    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
+    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} verticalAlignment="bottom"><MiniPlayer /></gridlayout>
 </AppScreen>

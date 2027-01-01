@@ -15,13 +15,13 @@
     import { freeStorageBytes } from '~/services/download/files';
     import { offlinePlaylists, stopKeepingPlaylistOffline, syncOfflinePlaylists } from '~/services/download/offlinePlaylists';
     import { cappedTier } from '~/services/tidal/tidalSettings';
-    import { windowInset } from '~/variables';
     import AppScreen from './common/AppScreen.svelte';
     import Artwork from './common/Artwork.svelte';
     import EmptyState from './common/EmptyState.svelte';
     import FindField from './detail/FindField.svelte';
     import Icon from './common/Icon.svelte';
     import { stableId } from './common/listKeys';
+    import { pageBottom } from './common/pageInsets';
     import QualityPill from './common/QualityPill.svelte';
     import { type Segment, segmentClass, segmentOf } from './common/segment';
     import { showToast } from './common/toast';
@@ -168,7 +168,7 @@
 
 <AppScreen bottom={false} large={true} onBack={() => goBack()} miniPlayer={true} title="Downloads">
     <uirefreshlayout {refreshing} onrefresh={refresh}>
-        <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
+        <CollectionView items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$pageBottom.list}>
             {#snippet template_storage({ item })}
                 {#if item.type === 'storage'}
                     <stacklayout class="mpStorageCard" accessibilityLabel={`${formatBytes(storage.totalBytes)} used, ${formatBytes(freeBytes)} free`} accessible={true}>

@@ -71,10 +71,10 @@
      scaled up. The selected tab uses the fill face, the others the regular one.
      The Android bar adds no system bar inset itself: a row of the bar colour under it holds the bottom one, so the bar reads as docked under the gesture area. -->
 {#snippet tabBody(Content: Component<Record<string, never>>)}
-    <gridlayout rows="*,auto">
+    <gridlayout>
         <Content />
         {#if __ANDROID__}
-            <gridlayout row={1}><MiniPlayer /></gridlayout>
+            <gridlayout verticalAlignment="bottom"><MiniPlayer /></gridlayout>
         {/if}
     </gridlayout>
 {/snippet}

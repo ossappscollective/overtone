@@ -75,5 +75,5 @@
             </stacklayout>
         </stacklayout>
     </scrollview>
-    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
+    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} verticalAlignment="bottom"><MiniPlayer /></gridlayout>
 </AppScreen>

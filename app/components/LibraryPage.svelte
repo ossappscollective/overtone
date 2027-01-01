@@ -15,14 +15,13 @@
     import { browseMode } from '~/services/settings';
     import { selectedTab, TAB } from '~/services/tabs';
     import { tidalSession } from '~/services/tidal/TidalLoginService';
-    import { windowInset } from '~/variables';
     import EmptyState from './common/EmptyState.svelte';
     import Chip from './common/Chip.svelte';
     import Icon from './common/Icon.svelte';
     import LargeHeader from './common/LargeHeader.svelte';
     import ListRow from './common/ListRow.svelte';
     import { rowKey, stableId } from './common/listKeys';
-    import { drawUnderPadding } from './common/pageInsets';
+    import { drawUnderPadding, tabBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import ScopeControl from './common/ScopeControl.svelte';
     import ShapedIcon from './common/ShapedIcon.svelte';
@@ -241,7 +240,7 @@
 {/snippet}
 
 <uirefreshlayout iosOverflowSafeArea={true} {refreshing} onrefresh={refresh}>
-    <CollectionView iosOverflowSafeArea={true} items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$windowInset.bottom}>
+    <CollectionView iosOverflowSafeArea={true} items={rows} itemIdGenerator={(item) => stableId(item.key)} itemTemplateSelector={selectTemplate} onloaded={drawUnderPadding} paddingBottom={$tabBottom}>
         {#snippet template_header({ item })}
             {#if item.type === 'header'}
                 <LargeHeader

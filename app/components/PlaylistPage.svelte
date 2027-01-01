@@ -427,5 +427,5 @@
     {:else if !shown.length && !editing}
         <EmptyState icon="ph-magnifying-glass" marginTop={640} text="Try other words." title="Nothing matches the filter" verticalAlignment="top" />
     {/if}
-    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
+    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} verticalAlignment="bottom"><MiniPlayer /></gridlayout>
 </AppScreen>

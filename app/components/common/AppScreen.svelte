@@ -34,8 +34,7 @@
         [key: string]: any;
     }
     const { actions, backgroundColor, bottom = true, children, hero = false, heroHeight = 200, large = false, menu = undefined, miniPlayer = false, modal = false, onBack, rows = '*', scrollOffset = 0, subtitle, title, ...page }: Props = $props();
-    // the mini player pill (64) and its bottom margin (8)
-    const contentBottom = $derived((bottom ? $windowInset.bottom : 0) + (miniPlayer && !isIOS && $playerState.track ? 72 : 0));
+    const contentBottom = $derived(bottom ? $windowInset.bottom : 0);
 </script>
 
 <appPage actionBarHidden={hero ? true : undefined} class="mpScreen" {backgroundColor} iosOverflowSafeArea={hero ? true : undefined} {...page}>

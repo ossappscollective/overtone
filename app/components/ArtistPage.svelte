@@ -257,5 +257,5 @@
     {:else if !topTracks.length && !page.albums.length}
         <EmptyState icon="ph-microphone-stage" marginTop={HERO + 80} title="Nothing to show for this artist" />
     {/if}
-    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
+    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} verticalAlignment="bottom"><MiniPlayer /></gridlayout>
 </AppScreen>

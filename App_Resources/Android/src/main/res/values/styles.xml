@@ -28,9 +28,9 @@
         <item name="android:elevation">0dp</item>
         <item name="backgroundTint">@color/md_theme_eink_background</item>
     </style>
-    <!-- Material 3 Expressive draws the navigation bar 64dp high: a label clips at a larger font scale. The design (and the M3 spec) is 80dp. -->
+    <!-- The design: 64dp of bar above the system inset (the mini player sits 88 from the bottom with a 24dp gesture area). Kept explicit so a theme change cannot move it. -->
     <style name="Widget.App.BottomNavigationView" parent="Widget.Material3Expressive.BottomNavigationView">
-        <item name="android:minHeight">80dp</item>
+        <item name="android:minHeight">64dp</item>
     </style>
     <style name="DialogAnimation">
         <item name="android:windowEnterAnimation">@anim/slide_up</item>

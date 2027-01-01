@@ -79,7 +79,7 @@ Use or extend the existing components in `app/components/common`. New ones are m
 
 ### Android (Material 3 Expressive)
 
-- **Navigation bar**: `Theme.Material3Expressive`, height 80, `surface` with a 1 px `hair` top line, items: indicator pill 64 x 32 (radius 16, `tint` when selected, fill glyph in `onTint`) over a 12 label (600 selected `ink`, 500 `ink2`).
+- **Navigation bar**: `Theme.Material3Expressive`, height 64 above the system inset (88 with the 24 gesture area), `surface` with a 1 px `hair` top line, items: indicator pill 64 x 32 (radius 16, `tint` when selected, fill glyph in `onTint`) over a 12 label (600 selected `ink`, 500 `ink2`).
 - **Mini player**: tonal pill above the bar: left / right 12, bottom 88, height 64, radius 24, `surface2`. Cover as an 8-lobe cookie 46, title 15 / 600, artist 13 `ink2`, a 44 `primary` cookie play / pause button, next glyph 26. A 3 high progress line sits 5 from the bottom, 16 inset each side (track `hair` x 1.75, fill `primary`).
 - **Large app bar**: title 32 / 700 tracking -0.5, row height 48, top padding 52 (edge to edge, `windowInset` owns the real value), trailing 44 round buttons in `surface2`.
 - **ScopeControl**: filter chips, height 36, radius 12, padding 0 12, gap 8. Selected: `tint` fill, `onTint` text, leading check; unselected: 1 px `outline`, `ink2` text, leading source dot 8 (`All` = three 6 pt dots).

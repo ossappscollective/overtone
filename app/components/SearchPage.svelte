@@ -13,6 +13,7 @@
     import { openPastedLink } from '~/services/tidal/tidalLinks';
     import { isIOS } from '~/utils/platform';
     import { windowInset } from '~/variables';
+    import { tabBottom } from './common/pageInsets';
     import Callout from './common/Callout.svelte';
     import EmptyState from './common/EmptyState.svelte';
     import ScopeControl from './common/ScopeControl.svelte';
@@ -190,7 +191,7 @@
 </script>
 
 <scrollview onloaded={onScrollLoaded}>
-    <stacklayout paddingBottom={24} paddingTop={$windowInset.top + 8}>
+    <stacklayout paddingBottom={24 + $tabBottom} paddingTop={$windowInset.top + 8}>
         {#if isIOS}
             <FindField hint="Songs, albums, artists" margin="8 16 0" onChange={(text) => onTextChange({ text })} onSubmit={submit} text={query} />
         {:else}

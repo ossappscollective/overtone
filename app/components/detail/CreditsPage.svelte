@@ -36,7 +36,7 @@
     onDestroy(() => controller.abort());
 </script>
 
-<AppScreen onBack={() => goBack()} rows="*,auto" subtitle={entity.title} title="Credits">
+<AppScreen bottom={false} onBack={() => goBack()} rows="*,auto" subtitle={entity.title} title="Credits">
     <scrollview>
         <stacklayout paddingBottom={($pageBottom?.list ?? 0) + 16}>
             {#each credits ?? [] as credit (credit.role)}
@@ -54,5 +54,5 @@
     {:else if !credits.length}
         <EmptyState icon="ph-list-bullets" text="Tidal lists no credits for this one." title="No credits" />
     {/if}
-    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} row={1}><MiniPlayer /></gridlayout>
+    <gridlayout paddingBottom={$pageBottom?.miniPlayer ?? 0} verticalAlignment="bottom"><MiniPlayer /></gridlayout>
 </AppScreen>

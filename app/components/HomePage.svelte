@@ -7,6 +7,7 @@
     import { pick } from '~/utils/platform';
     import { openExplore, openFeed } from './browse/navigation';
     import AlbumCard from './common/AlbumCard.svelte';
+    import { tabBottom } from './common/pageInsets';
     import ArtistCircle from './common/ArtistCircle.svelte';
     import { openEntityMenu } from './common/entityMenu';
     import LargeHeader from './common/LargeHeader.svelte';
@@ -57,7 +58,7 @@
 
 <uirefreshlayout {refreshing} onrefresh={refresh}>
     <scrollview>
-        <stacklayout paddingBottom={pick(150, 24)}>
+        <stacklayout paddingBottom={pick(150, 24 + $tabBottom)}>
             <LargeHeader
                 actions={[
                     { icon: 'ph-compass', label: 'Explore', onTap: () => void openExplore() },

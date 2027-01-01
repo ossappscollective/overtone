@@ -22,13 +22,12 @@
     import { tidalSession } from '~/services/tidal/TidalLoginService';
     import { tidalName, tidalPlan } from '~/services/tidal/tidalSettings';
     import { planLine } from '~/core/tidal/account';
-    import { windowInset } from '~/variables';
     import Button from './common/Button.svelte';
     import Icon from './common/Icon.svelte';
     import IconButton from './common/IconButton.svelte';
     import LargeHeader from './common/LargeHeader.svelte';
     import ListRow from './common/ListRow.svelte';
-    import { drawUnderPadding } from './common/pageInsets';
+    import { drawUnderPadding, tabBottom } from './common/pageInsets';
     import { type Segment, segmentOf } from './common/segment';
     import SectionHeader from './common/SectionHeader.svelte';
     import ShapedIcon from './common/ShapedIcon.svelte';
@@ -259,7 +258,7 @@
     onitemReorderStarting={onReorderStarting}
     onitemReordered={onReordered}
     onloaded={drawUnderPadding}
-    paddingBottom={$windowInset.bottom}
+    paddingBottom={$tabBottom}
     reorderEnabled={true}
     reorderLongPressEnabled={true}>
     {#snippet template_header({ item })}
